@@ -46,7 +46,7 @@ LoanOps-Agent/
     LoanOps.Common/packages/common/    Settings, schemas, provider factories (incl. CredentialBroker)
     LoanOps.CapabilityKg/packages/capability_kg/
     LoanOps.Eakg/packages/eakg/
-  provider_contracts/     Sibling repo (editable path dep)
+  provider_contracts/     In-repo workspace member (provider ABCs + adapters)
   data/                   SOPs, golden, EAKG fixtures (repo root)
   graphify-out/           Offline code/doc graph (not runtime)
   infra/terraform/        AWS IaC

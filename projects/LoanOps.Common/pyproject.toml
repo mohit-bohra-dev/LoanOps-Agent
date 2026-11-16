@@ -20,6 +20,3 @@ only-include = ["packages/common"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "packages/common" = "packages/common"
-
-[tool.uv.sources]
-provider-contracts = { path = "../../../provider_contracts", editable = true }

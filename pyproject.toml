@@ -104,10 +104,10 @@ markers = [
 prerelease = "allow"
 
 [tool.uv.workspace]
-members = ["projects/*"]
+members = ["projects/*", "provider_contracts"]
 
 [tool.uv.sources]
-provider-contracts = { path = "../provider_contracts", editable = true }
+provider-contracts = { workspace = true }
 loanops-common = { workspace = true }
 loanops-safety = { workspace = true }
 loanops-db = { workspace = true }
