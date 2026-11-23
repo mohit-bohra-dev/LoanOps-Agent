@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from typing import Any
 
 # Bullet lines from DocsService.search: "- [sop] path/to.md (score=0.123)"
+# (ADR-035 Phase 1: "- [sop] policy:path/to.md#anchor (score=0.123)"). The
+# captured token may carry a "policy:" prefix and/or a "#anchor" fragment;
+# both are stripped in extract_paths_and_texts so grounding compares bare
+# corpus-relative paths either way.
 _SEARCH_DOCS_PATH_RE = re.compile(
     r"^-\s*\[[^\]]+\]\s+(\S+)\s+\(score=",
     re.MULTILINE,
@@ -56,7 +60,12 @@ def extract_paths_and_texts(recorded_tools: list[Any]) -> tuple[set[str], list[s
             continue
         texts.append(summary)
         for match in _SEARCH_DOCS_PATH_RE.finditer(summary):
-            path = match.group(1).replace("\\", "/")
+            token = match.group(1).replace("\\", "/")
+            if token.startswith("policy:"):
+                token = token[len("policy:") :]
+            path = token.split("#", 1)[0]
+            if not path:
+                continue
             paths.add(path)
             # Also accept basename matches for fragment-only cites
             if "/" in path:

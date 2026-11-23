@@ -1,0 +1,47 @@
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix loanops: <https://loanops.local/ontology/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+# Core SHACL shapes for the v4 SOP document concepts (ADR-035).
+# Minimal, non-blocking constraints — intended as a quality signal,
+# not a hard gate, on BusinessConcept / BusinessRule / DocSection.
+#################################################################
+
+loanops:BusinessConceptShape a sh:NodeShape ;
+    sh:targetClass loanops:BusinessConcept ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "BusinessConcept must have an rdfs:label." ;
+    ] ;
+    sh:property [
+        sh:path rdfs:comment ;
+        sh:minCount 1 ;
+        sh:message "BusinessConcept must have a definition (rdfs:comment)." ;
+    ] .
+
+loanops:BusinessRuleShape a sh:NodeShape ;
+    sh:targetClass loanops:BusinessRule ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "BusinessRule must have an rdfs:label." ;
+    ] ;
+    sh:property [
+        sh:path rdfs:comment ;
+        sh:minCount 1 ;
+        sh:message "BusinessRule must state its rule text (rdfs:comment)." ;
+    ] .
+
+loanops:DocSectionShape a sh:NodeShape ;
+    sh:targetClass loanops:DocSection ;
+    sh:property [
+        sh:path loanops:sourcePageId ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "DocSection must have a sourcePageId." ;
+    ] .

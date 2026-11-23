@@ -28,8 +28,13 @@ Related: [`EAKG_COMMITTED_VS_LOCAL.md`](EAKG_COMMITTED_VS_LOCAL.md),
 | **OpenAPI → EAKG (KG)** | API specs | Same EAKG, richer ops + summaries | Discovery with better labels |
 | **OpenAPI → ApiIndex vectors** | API specs | Searchable operation vectors (+ sidecar) | Fast find-the-right-call |
 | **EAKG → capability embeddings** | Capability text in the KG | `embeddings.json` | Natural language → capability |
-| **SOP → docs embeddings** | Live Confluence (product) / file SOP cache | Vectors in namespace `docs` (pgvector) | Cited policy answers |
-| **SOP → GraphRAG (doc KG)** | Same Confluence SOPs | Document communities / topic map | Multi-doc policy context |
+| **Crawl Confluence spaces** | Allowlisted Confluence spaces | `sop_page_cache` + crawl manifest + raw section links | Input for link graph + embeddings |
+| **SOP → link graph** | Raw section hyperlinks | `docs.doc_links` (section edges + provenance) | One-hop linked-section expand at query time |
+| **SOP → docs embeddings** | Crawl cache / live Confluence | Vectors + tsvector in namespace `docs` (pgvector) | Hybrid cited policy answers |
+| **SOP → ontology discovery** | SOP sections (manual) | Pending ontology candidates | HITL SemVer domain packs |
+| **SOP → ontology concepts** | Approved ontology releases | `docs.section_concepts` + GraphDB | Concept boost + RDF |
+| **Ontology → concept embeddings** | Approved concepts | Namespace `ontology_concepts` | Non-citable concept match |
+| **SOP → GraphRAG (doc KG)** | `docs.doc_links` + SOP corpus | Document communities / topic map | Multi-doc context (off by default) |
 | **Code → Engineering KG** | App AST (Graphify on clones) | `engineering/graph.json` (+ links) | “Where in code is this op?” (dev; not main chat discovery) |
 
 ```text
@@ -59,12 +64,16 @@ Engineering KG is optional code navigation, not the default agent menu.
 |---|---|---|---|---|
 | **EAKG sync** (repo / nightly / audit) | Registered app repos (git), OpenAPI, TAAC, extractors | **Product:** GraphDB + Postgres. **File:** `pipeline_store/GraphDb` + `Postgres/` | OpenAPI `getPaymentSchedules` → named graph / interface row | Enterprise map of apps, APIs, capabilities, and cross-app links |
 | **API index refresh** | EAKG registry + OpenAPI specs | **Product:** Postgres ops + pgvector. **File:** `Postgres/operations/` (+ optional `Pgvector/` sidecar) | public_id `loanservices:getPaymentSchedules` | Searchable menu of callable API operations |
-| **SOP / policy ingest** | Live Confluence (product) or file SOP cache | Vector namespace `docs` (pgvector) | Confluence page → chunk in `docs` | Loads SOPs so the agent can answer with policy citations |
-| **GraphRAG build** | SOP / doc corpus | **Product:** Postgres `eakg_graphrag`. **File:** `Postgres/graphrag/` | Escrow SOP cluster → communities id `c0001` | Offline document map (topics / links) for richer doc answers |
+| **Crawl Confluence spaces** (`crawl_confluence_spaces`) | Allowlisted spaces / seeds | `sop_page_cache`, `docs.crawl_manifest`, `docs.raw_section_links` | Space SC page → section keys + links | Org-wide SOP crawl with version skip (ADR-035) |
+| **SOP → link graph** (`sop_to_link_graph`) | Raw section links + manifest | `docs.doc_links` | Section A → section B hyperlink edge | Provenance-bearing section graph for query expand |
+| **SOP / policy ingest** (`sop_to_doc_embeddings`) | Crawl cache / live Confluence | Vector namespace `docs` (pgvector + tsvector) | Confluence page → chunk in `docs` | Hybrid search; stable chunk metadata (no stamped links/concepts) |
+| **SOP ontology discovery** (`sop_to_ontology_discovery`) | SOP sections (manual) | Pending proposals `ontology:<domain>` | Heading/LLM candidate → pending_review | Never mutates approved ontology |
+| **SOP ontology concepts** (`sop_to_ontology_concepts`) | Active SemVer releases | `docs.section_concepts` + GraphDB | Section mentions approved concept | SHACL-gated RDF; query-time join |
+| **Ontology concept embeddings** | Approved concepts | Namespace `ontology_concepts` | Label+definition → vector | Non-citable boost source |
+| **GraphRAG build** | `docs.doc_links` + SOP corpus | **Product:** Postgres `eakg_graphrag`. **File:** `Postgres/graphrag/` | Escrow SOP cluster → communities id `c0001` | Soft-fails if link graph missing; off by default |
 | **EAKG capability embeddings** | Merged EAKG capability text | **Product:** Postgres embeddings table. **File:** `Postgres/embeddings.json` | capability text → vector row | Natural-language ranking for capability search |
 | **TAAC refresh** | Live TAAC config via `glab` (never committed) | Local drop under `.eakg-workspace/` | GitLab TAAC config → `.eakg-workspace/taac-client-config.json` | Pulls enterprise app inventory into the workspace |
 | **Eval gate** | Golden Q&A, MCP cases, live/fixture tools | Scores / pass-fail (CI or local report) | Golden `g001` escrow prompt → pass/fail + citation metrics | Quality bar for agent and tools |
-| **`index_docs` (on demand)** | Same local SOP markdown (or path the tool indexes) | Same `docs` vector namespace as SOP ingest | Tool `index_docs` → same writer as SOP ingest | Runtime re-index; **same writer** as ingest (`DocsService`) |
 
 ### Same purpose, one writer
 
@@ -258,15 +267,7 @@ Then nightly / TAAC ingest can turn this into enterprise app nodes.
 
 ---
 
-### 8. `index_docs` (on demand)
-
-**Source / output** — **same as §3 SOP ingest** (local markdown → `docs` namespace).
-
-**Why:** re-index without leaving the app; one writer, two entry points (batch ingest vs tool).
-
----
-
-### 9. Code → Engineering KG
+### 8. Code → Engineering KG
 
 **Source** — cloned app source under the EAKG workspace (AST extract).
 
@@ -342,7 +343,9 @@ logic — only catalog, trigger, and run history.
 | CLI (foreground) | `python -m packages.pipelines start openapi_to_api_index --env dev` |
 
 **Catalog:** `openapi_to_api_index`, `eakg_sync_nightly`, `code_to_eakg`,
-`eakg_to_capability_embeddings`, `sop_to_doc_embeddings`, `sop_to_graphrag`,
+`eakg_to_capability_embeddings`, `crawl_confluence_spaces`, `sop_to_link_graph`,
+`sop_to_doc_embeddings`, `sop_to_ontology_discovery`, `sop_to_ontology_concepts`,
+`ontology_to_concept_embeddings`, `sop_to_graphrag`,
 `code_to_engineering_kg`.
 
 **Ledger payload fields:** `status` (`queued`\|`running`\|`succeeded`\|`partial`\|`failed`),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EvalInsightsBar } from "../eval/EvalInsightsBar";
 import { EvalSpreadsheet } from "../eval/EvalSpreadsheet";
 import { DEMO_SCENARIOS } from "../eval/mockData";
+import { OntologyReviewView } from "../eval/OntologyReviewView";
 import { PipelinesView } from "../eval/PipelinesView";
 import { ScenarioBoard } from "../eval/ScenarioBoard";
 import { loadReviewerName, saveReviewerName } from "../eval/scenarios";
@@ -21,7 +22,7 @@ type Health = {
   release_gate: { ready?: boolean; reasons?: string[] };
 };
 
-type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines";
+type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines" | "ontology";
 
 function normalizeApiRow(raw: Record<string, unknown>, idx: number): EvalMatrixRow {
   return {
@@ -152,6 +153,7 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
               ["insights", "Insights & Layers"],
               ["candidates", "Golden Candidates"],
               ["pipelines", "Pipelines"],
+              ["ontology", "Ontology"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -278,6 +280,8 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
         )}
 
         {view === "pipelines" && <PipelinesView reviewer={reviewer} />}
+
+        {view === "ontology" && <OntologyReviewView reviewer={reviewer} />}
       </div>
 
       {inspect && (

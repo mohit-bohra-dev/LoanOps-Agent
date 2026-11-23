@@ -1,3 +1,22 @@
+## [2026-11-23] — ADR-035 Phase 0–3: hybrid SOP RAG + ontology governance
+
+**Session type:** Implementation
+
+**Completed:**
+- Spec packages: `.ai/specs/sop-hybrid-retrieval/`, `sop-ontology-governance/`, `sop-ontology-extraction/`
+- ADR-035 in `decisions.md`; Core Ontology v4 + `shapes/core.shapes.ttl` + `pyshacl`
+- Phase 1: `crawl_confluence_spaces`, `sop_to_link_graph`, hybrid pgvector/mock RRF, query-time link expand, runner heartbeat + params + multi-hop cascade, `sop_to_graphrag` soft-fail on missing links
+- Phase 2: `sop_to_ontology_discovery`, `ontology_review` (+ CLI), `/ontology/*` routes with API-key scopes, `OntologyReviewView` portal tab
+- Phase 3: `sop_to_ontology_concepts`, `ontology_to_concept_embeddings`, query-time concept boost + non-citable capability hints
+- Org golden slice: `data/golden_org_hybrid.jsonl` (~30 items)
+- `docs/PIPELINES.md` updated; `pyshacl` allowlisted in `check_project_refs.py`
+
+**Risk:** Live Gate 1–3 eval still SSO/Bedrock gated.
+
+**Next:** Live Gate 1 on org slice when Bedrock available; publish first domain release (Gate 2).
+
+---
+
 ## [2026-11-13] — AWS draw.io + agent-plugins skills
 
 **Session type:** Docs / skills

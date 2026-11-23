@@ -96,9 +96,18 @@ def build_modular_tools_client(cfg: Settings, *, role: str) -> ToolsClientProvid
         from packages.docs.link_graph import DocLinkGraph
 
         link_graph = None
-        links_path = Path("data/docs/doc_links.json")
-        if links_path.is_file():
-            link_graph = DocLinkGraph.from_json_file(links_path)
+        try:
+            from packages.eakg.artifact_store import get_eakg_artifact_store
+
+            kv_payload = get_eakg_artifact_store().get_kv("docs.doc_links")
+            if kv_payload:
+                link_graph = DocLinkGraph.from_payload(kv_payload)
+        except Exception:  # noqa: BLE001 — artifact KV optional; file fallback below
+            link_graph = None
+        if link_graph is None:
+            links_path = Path("data/docs/doc_links.json")
+            if links_path.is_file():
+                link_graph = DocLinkGraph.from_json_file(links_path)
         reranker = None
         try:
             reranker = get_reranker_provider()

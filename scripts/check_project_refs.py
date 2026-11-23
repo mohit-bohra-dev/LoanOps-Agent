@@ -55,6 +55,7 @@ _DOMAIN_THIRD_PARTY_ALLOW: frozenset[str] = frozenset(
         "aioodbc",
         "networkx",
         "rdflib",
+        "pyshacl",
         "pyyaml",
         "tree-sitter",
         "tree-sitter-javascript",

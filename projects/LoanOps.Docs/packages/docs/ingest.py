@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import logging
 from pathlib import Path
+from typing import Any
 
 from packages.common.providers.factory import (
     get_embedding_provider,
@@ -60,7 +61,7 @@ async def ingest_from_policy_provider() -> int:
         )
         if arts is not None:
             arts.put_sop_page(rel_path, page.content)
-        total += await svc.index_markdown_text(
+        chunk_ids = await svc.index_markdown_text(
             page.content,
             rel_path=rel_path,
             corpus="sop",
@@ -69,6 +70,7 @@ async def ingest_from_policy_provider() -> int:
                 **{k: v for k, v in page.metadata.items() if isinstance(v, str)},
             },
         )
+        total += len(chunk_ids)
     logger.info("Indexed %s chunks from %s policy page(s).", total, len(pages))
     return total
 
@@ -88,6 +90,137 @@ async def ingest_default() -> int:
     raise FileNotFoundError(
         "No SOP corpus: set DATA__SOP_CONFLUENCE_MODE=live or pass a markdown directory"
     )
+
+
+async def run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
+    """Incremental SOP → embeddings sync driven by ``docs.crawl_manifest``.
+
+    Re-embeds only pages whose ``version``/``crawl_hash`` changed since the
+    last run (tracked in ``docs.embed_manifest``: ``{page_id: {version,
+    chunk_ids, crawl_hash}}``), and deletes vector chunks for pages the
+    latest crawl removed (``docs.removed_pages`` or simply absent from the
+    manifest). Falls back to the legacy full ingest (``ingest_default``)
+    when no crawl manifest exists yet (local/file SOP flows that never ran
+    ``crawl_confluence_spaces``).
+    """
+    heartbeat = params.pop("_heartbeat", None)
+    from packages.eakg.artifact_store import get_eakg_artifact_store
+
+    try:
+        arts = get_eakg_artifact_store()
+        arts.ensure_schema()
+    except Exception as exc:  # noqa: BLE001
+        return {"status": "failed", "error": f"artifact_store_unavailable:{str(exc)[:200]}"}
+
+    manifest = arts.get_kv("docs.crawl_manifest")
+    pages = manifest.get("pages") if isinstance(manifest, dict) else None
+    if not isinstance(pages, dict) or not pages:
+        try:
+            n = await ingest_default()
+        except FileNotFoundError as exc:
+            return {"status": "failed", "error": str(exc)[:300]}
+        return {"status": "ok", "chunks_indexed": n, "mode": "fallback_full_ingest"}
+
+    crawl_hash = str(manifest.get("crawl_hash") or "")
+    embed_manifest_raw = arts.get_kv("docs.embed_manifest")
+    embed_manifest: dict[str, Any] = (
+        embed_manifest_raw if isinstance(embed_manifest_raw, dict) else {}
+    )
+
+    svc = DocsService(get_embedding_provider(), get_vector_store_provider())
+    await svc.ensure_collection()
+
+    new_embed_manifest: dict[str, Any] = {}
+    pages_indexed = 0
+    pages_skipped = 0
+    chunks_indexed = 0
+    chunks_deleted = 0
+
+    for page_id, entry in pages.items():
+        if not isinstance(entry, dict):
+            continue
+        path = str(entry.get("path") or "")
+        if not path:
+            continue
+        old = embed_manifest.get(page_id)
+        old = old if isinstance(old, dict) else None
+        version = str(entry.get("version") or "")
+        unchanged = bool(
+            old
+            and version
+            and str(old.get("version") or "") == version
+            and old.get("crawl_hash") == crawl_hash
+        )
+        if unchanged and old is not None:
+            new_embed_manifest[page_id] = old
+            pages_skipped += 1
+            continue
+
+        body = arts.get_sop_page(path)
+        if body is None:
+            logger.warning("sop_to_doc_embeddings: missing cached body for %s", path)
+            continue
+
+        if old and old.get("chunk_ids"):
+            try:
+                await svc.delete_chunks(list(old["chunk_ids"]))
+                chunks_deleted += len(old["chunk_ids"])
+            except Exception:  # noqa: BLE001
+                logger.warning("failed deleting stale chunks for page %s", page_id)
+
+        chunk_ids = await svc.index_markdown_text(
+            body,
+            rel_path=path,
+            corpus="sop",
+            extra_metadata={
+                "title": str(entry.get("title") or ""),
+                "page_id": page_id,
+                "source_url": str(entry.get("source_url") or ""),
+                "space_key": str(entry.get("space_key") or ""),
+            },
+        )
+        chunks_indexed += len(chunk_ids)
+        pages_indexed += 1
+        new_embed_manifest[page_id] = {
+            "version": version,
+            "chunk_ids": chunk_ids,
+            "crawl_hash": crawl_hash,
+        }
+        if heartbeat is not None and callable(heartbeat) and pages_indexed % 10 == 0:
+            try:
+                heartbeat()
+            except Exception:  # noqa: BLE001
+                logger.warning("embed heartbeat callback failed", exc_info=True)
+
+    removed_payload = arts.get_kv("docs.removed_pages")
+    removed_ids = removed_payload.get("removed") if isinstance(removed_payload, dict) else None
+    removed_ids = removed_ids if isinstance(removed_ids, list) else []
+    # Belt-and-suspenders: also catch any embed_manifest entry whose page_id
+    # no longer appears in the latest crawl manifest at all.
+    stale_ids = set(embed_manifest) - set(pages)
+    for page_id in {str(p) for p in removed_ids} | stale_ids:
+        old = embed_manifest.get(page_id)
+        if not isinstance(old, dict):
+            continue
+        chunk_ids = old.get("chunk_ids") or []
+        if chunk_ids:
+            try:
+                await svc.delete_chunks(list(chunk_ids))
+                chunks_deleted += len(chunk_ids)
+            except Exception:  # noqa: BLE001
+                logger.warning("failed deleting removed-page chunks for page %s", page_id)
+        new_embed_manifest.pop(page_id, None)
+
+    arts.put_kv("docs.embed_manifest", new_embed_manifest)
+
+    return {
+        "status": "ok",
+        "pages_indexed": pages_indexed,
+        "pages_skipped": pages_skipped,
+        "chunks_indexed": chunks_indexed,
+        "chunks_deleted": chunks_deleted,
+        "crawl_hash": crawl_hash,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

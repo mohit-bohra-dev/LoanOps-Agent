@@ -50,6 +50,13 @@ async def _boom(_params: dict[str, Any]) -> dict[str, Any]:
     raise RuntimeError("explode")
 
 
+async def _calls_heartbeat(params: dict[str, Any]) -> dict[str, Any]:
+    heartbeat = params.get("_heartbeat")
+    if callable(heartbeat):
+        heartbeat()
+    return {"status": "ok"}
+
+
 @pytest.mark.asyncio
 async def test_success_queued_running_succeeded(
     file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
@@ -176,3 +183,103 @@ async def test_stale_running_does_not_block(
     )
     with pytest.raises(PipelineBusyError):
         create_run("fake_stale", {}, triggered_by="test")
+
+
+@pytest.mark.asyncio
+async def test_stale_sweep_uses_heartbeat_at_not_just_started_at(
+    file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A long-running pipeline with a recent heartbeat must not be swept,
+    even though ``started_at`` alone is well past the stale timeout."""
+    monkeypatch.setitem(
+        catalog_mod.PIPELINES,
+        "fake_heartbeat_fresh",
+        PipelineSpec(
+            pipeline_id="fake_heartbeat_fresh",
+            title="Fake Heartbeat Fresh",
+            description="test",
+            entrypoint=_ok,
+        ),
+    )
+    old_started = (datetime.now(UTC) - timedelta(minutes=45)).isoformat().replace("+00:00", "Z")
+    recent_heartbeat = datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    file_store.put_pipeline_run(
+        "run_alive",
+        "fake_heartbeat_fresh",
+        {
+            "status": "running",
+            "started_at": old_started,
+            "heartbeat_at": recent_heartbeat,
+            "params": {},
+        },
+    )
+    swept = sweep_stale_runs(file_store, "fake_heartbeat_fresh")
+    assert "run_alive" not in swept
+    row = file_store.get_pipeline_run("run_alive")
+    assert row is not None
+    assert row["status"] == "running"
+
+    # Still blocks new runs — it is genuinely alive, not stale.
+    with pytest.raises(PipelineBusyError):
+        create_run("fake_heartbeat_fresh", {}, triggered_by="test")
+
+
+@pytest.mark.asyncio
+async def test_stale_sweep_sweeps_on_stale_heartbeat(
+    file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A heartbeat that itself is older than the timeout is swept, even if
+    ``started_at`` is more recent than ``heartbeat_at``."""
+    monkeypatch.setitem(
+        catalog_mod.PIPELINES,
+        "fake_heartbeat_stale",
+        PipelineSpec(
+            pipeline_id="fake_heartbeat_stale",
+            title="Fake Heartbeat Stale",
+            description="test",
+            entrypoint=_ok,
+        ),
+    )
+    old_heartbeat = (datetime.now(UTC) - timedelta(minutes=45)).isoformat().replace("+00:00", "Z")
+    file_store.put_pipeline_run(
+        "run_dead",
+        "fake_heartbeat_stale",
+        {
+            "status": "running",
+            "started_at": old_heartbeat,
+            "heartbeat_at": old_heartbeat,
+            "params": {},
+        },
+    )
+    swept = sweep_stale_runs(file_store, "fake_heartbeat_stale")
+    assert "run_dead" in swept
+    row = file_store.get_pipeline_run("run_dead")
+    assert row is not None
+    assert row["status"] == "failed"
+    assert row["error"] == "stale_timeout"
+
+
+@pytest.mark.asyncio
+async def test_execute_run_updates_heartbeat_at_when_entrypoint_calls_it(
+    file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``execute_run`` wires ``params["_heartbeat"]`` and the callback persists
+    a fresh ``heartbeat_at`` on the run row — without polluting stored params."""
+    monkeypatch.setitem(
+        catalog_mod.PIPELINES,
+        "fake_calls_heartbeat",
+        PipelineSpec(
+            pipeline_id="fake_calls_heartbeat",
+            title="Fake Calls Heartbeat",
+            description="test",
+            entrypoint=_calls_heartbeat,
+        ),
+    )
+    run_id = create_run("fake_calls_heartbeat", {}, triggered_by="test")
+    done = await execute_run(run_id)
+    assert done["status"] == "succeeded"
+    assert done.get("heartbeat_at")
+    # Stored params must never carry the callable.
+    stored = file_store.get_pipeline_run(run_id)
+    assert stored is not None
+    assert "_heartbeat" not in (stored.get("params") or {})

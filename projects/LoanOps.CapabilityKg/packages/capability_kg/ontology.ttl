@@ -1,0 +1,590 @@
+@prefix loanops: <https://loanops.local/ontology/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+# LoanOps capability / EAKG ontology (ADR-014 / ADR-015 / ADR-028 / ADR-035)
+# Canonical with packages/capability_kg/ontology.py CLASS_* / PRED_*.
+#################################################################
+
+loanops: a owl:Ontology ;
+    rdfs:label "LoanOps Capability Ontology" ;
+    owl:versionInfo "4.0.0" ;
+    rdfs:comment "Closed vocabulary for EAKG facts: capabilities, API operations, cross-app edges, evidence, SOP processes, and SOP document concepts (ADR-035)." .
+
+# ----- Classes (v1) -----
+loanops:Capability a owl:Class ;
+    rdfs:label "Capability" ;
+    rdfs:comment "Business-facing capability an agent may invoke." .
+loanops:BusinessDomain a owl:Class ;
+    rdfs:label "BusinessDomain" ;
+    rdfs:comment "Business domain such as Loan Servicing." .
+loanops:Application a owl:Class ;
+    rdfs:label "Application" ;
+    rdfs:comment "Enterprise application that owns operations." .
+loanops:MCPServer a owl:Class ;
+    rdfs:label "MCPServer" ;
+    rdfs:comment "MCP server that exposes capabilities." .
+loanops:API a owl:Class ;
+    rdfs:label "API" ;
+    rdfs:comment "API surface." .
+loanops:APIOperation a owl:Class ;
+    rdfs:label "APIOperation" ;
+    rdfs:comment "HTTP operation (method + path) from code or OpenAPI." .
+loanops:Permission a owl:Class ;
+    rdfs:label "Permission" ;
+    rdfs:comment "Authorization atom or policy name." .
+loanops:Role a owl:Class ;
+    rdfs:label "Role" ;
+    rdfs:comment "Role that may use a capability." .
+loanops:Principal a owl:Class ;
+    rdfs:label "Principal" ;
+    rdfs:comment "User or service principal." .
+loanops:Documentation a owl:Class ;
+    rdfs:label "Documentation" ;
+    rdfs:comment "Documentation pointer (page, URL, version)." .
+loanops:Repository a owl:Class ;
+    rdfs:label "Repository" ;
+    rdfs:comment "Source repository pointer." .
+loanops:ReviewStatus a owl:Class ;
+    rdfs:label "ReviewStatus" ;
+    rdfs:comment "Governance state resource (usually stored as literal via hasReviewStatus)." .
+
+# ----- Classes (v2) -----
+loanops:Enterprise a owl:Class ;
+    rdfs:label "Enterprise" ;
+    rdfs:comment "Tenant or company root." .
+loanops:Deployable a owl:Class ;
+    rdfs:label "Deployable" ;
+    rdfs:comment "Deployable unit inside a repository." .
+loanops:ApiSurface a owl:Class ;
+    rdfs:label "ApiSurface" ;
+    rdfs:comment "HTTP API host surface." .
+loanops:CodeUnit a owl:Class ;
+    rdfs:label "CodeUnit" ;
+    rdfs:comment "Class or method implementing an operation." .
+loanops:DataStore a owl:Class ;
+    rdfs:label "DataStore" ;
+    rdfs:comment "Database or catalog." .
+loanops:EventTopic a owl:Class ;
+    rdfs:label "EventTopic" ;
+    rdfs:comment "SNS/SQS or message topic." .
+loanops:SdkPackage a owl:Class ;
+    rdfs:label "SdkPackage" ;
+    rdfs:comment "Published NuGet or npm package." .
+loanops:ServiceProxy a owl:Class ;
+    rdfs:label "ServiceProxy" ;
+    rdfs:comment "Proxy class that calls another application." .
+loanops:RouteComposition a owl:Class ;
+    rdfs:label "RouteComposition" ;
+    rdfs:comment "Composed outbound route string found in code." .
+loanops:AuthProvider a owl:Class ;
+    rdfs:label "AuthProvider" ;
+    rdfs:comment "Shared authentication provider." .
+loanops:CrossAppRelationship a owl:Class ;
+    rdfs:label "CrossAppRelationship" ;
+    rdfs:comment "First-class cross-application edge; requires Evidence." .
+loanops:Evidence a owl:Class ;
+    rdfs:label "Evidence" ;
+    rdfs:comment "Provenance: repository, commit, file, line, detector." .
+loanops:Proposal a owl:Class ;
+    rdfs:label "Proposal" ;
+    rdfs:comment "Semantic overlay pending human review." .
+
+# ----- Classes (v3) -----
+loanops:BusinessProcess a owl:Class ;
+    rdfs:label "BusinessProcess" ;
+    rdfs:comment "SOP or procedure workflow." .
+loanops:ProcessStep a owl:Class ;
+    rdfs:label "ProcessStep" ;
+    rdfs:comment "Ordered step or decision in a process." .
+loanops:Transition a owl:Class ;
+    rdfs:label "Transition" ;
+    rdfs:comment "Labeled edge between process steps." .
+loanops:CapabilityLink a owl:Class ;
+    rdfs:label "CapabilityLink" ;
+    rdfs:comment "Reified step-to-capability link with status." .
+loanops:BusinessSystem a owl:Class ;
+    rdfs:label "BusinessSystem" ;
+    rdfs:comment "Operational system named in SOPs (not an API Application)." .
+loanops:Regulation a owl:Class ;
+    rdfs:label "Regulation" ;
+    rdfs:comment "Governing law or policy named in SOPs." .
+
+# ----- Classes (v4 — ADR-035) -----
+loanops:DocSection a owl:Class ;
+    rdfs:subClassOf loanops:Documentation ;
+    rdfs:label "DocSection" ;
+    rdfs:comment "A single addressable section of an SOP/policy document, anchored by sourcePageId." .
+loanops:BusinessConcept a owl:Class ;
+    rdfs:label "BusinessConcept" ;
+    rdfs:comment "A named glossary term or domain concept defined or used in SOP documentation." .
+loanops:BusinessRule a owl:Class ;
+    rdfs:label "BusinessRule" ;
+    rdfs:comment "A policy or business rule stated in SOP documentation." .
+loanops:ConceptRelationship a owl:Class ;
+    rdfs:label "ConceptRelationship" ;
+    rdfs:comment "Reified edge between two BusinessConcepts, typed by relationshipType." .
+
+# ----- Object properties (v1) -----
+loanops:hasDomain a owl:ObjectProperty ;
+    rdfs:label "hasDomain" ;
+    rdfs:comment "Capability belongs to a business domain." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range loanops:BusinessDomain .
+loanops:implementedBy a owl:ObjectProperty ;
+    rdfs:label "implementedBy" ;
+    rdfs:comment "Capability is implemented by an API operation." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range loanops:APIOperation .
+loanops:exposedBy a owl:ObjectProperty ;
+    rdfs:label "exposedBy" ;
+    rdfs:comment "Capability is exposed by an MCP server." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range loanops:MCPServer .
+loanops:requiresPermission a owl:ObjectProperty ;
+    rdfs:label "requiresPermission" ;
+    rdfs:comment "Capability or operation requires a Permission resource." ;
+    rdfs:range loanops:Permission .
+loanops:availableTo a owl:ObjectProperty ;
+    rdfs:label "availableTo" ;
+    rdfs:comment "Capability is available to a Role." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range loanops:Role .
+loanops:dependsOn a owl:ObjectProperty ;
+    rdfs:label "dependsOn" ;
+    rdfs:comment "Capability depends on another capability." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range loanops:Capability .
+loanops:relatedTo a owl:ObjectProperty ;
+    rdfs:label "relatedTo" ;
+    rdfs:comment "Capability is related to another capability." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range loanops:Capability .
+loanops:documentedBy a owl:ObjectProperty ;
+    rdfs:label "documentedBy" ;
+    rdfs:comment "Resource is documented by a Documentation node." ;
+    rdfs:range loanops:Documentation .
+loanops:derivedFrom a owl:ObjectProperty ;
+    rdfs:label "derivedFrom" ;
+    rdfs:comment "Capability derived from an application or documentation source." ;
+    rdfs:domain loanops:Capability ;
+    rdfs:range rdfs:Resource .
+loanops:reviewedBy a owl:ObjectProperty ;
+    rdfs:label "reviewedBy" ;
+    rdfs:comment "Reviewer principal for a capability or process." ;
+    rdfs:range loanops:Principal .
+loanops:belongsToApp a owl:ObjectProperty ;
+    rdfs:label "belongsToApp" ;
+    rdfs:comment "Resource belongs to an Application." ;
+    rdfs:range loanops:Application .
+
+# ----- Datatype properties (v1) -----
+loanops:operationId a owl:DatatypeProperty ;
+    rdfs:label "operationId" ;
+    rdfs:comment "OpenAPI or extractor operation id." ;
+    rdfs:domain loanops:APIOperation ;
+    rdfs:range xsd:string .
+loanops:httpMethod a owl:DatatypeProperty ;
+    rdfs:label "httpMethod" ;
+    rdfs:comment "HTTP method." ;
+    rdfs:range xsd:string .
+loanops:httpPath a owl:DatatypeProperty ;
+    rdfs:label "httpPath" ;
+    rdfs:comment "HTTP path template." ;
+    rdfs:range xsd:string .
+loanops:readOnly a owl:DatatypeProperty ;
+    rdfs:label "readOnly" ;
+    rdfs:comment "True when the operation is safe for read-only agent calls." ;
+    rdfs:range xsd:boolean .
+loanops:intent a owl:DatatypeProperty ;
+    rdfs:label "intent" ;
+    rdfs:comment "Human-readable intent text." ;
+    rdfs:range xsd:string .
+loanops:examples a owl:DatatypeProperty ;
+    rdfs:label "examples" ;
+    rdfs:comment "Example usage text." ;
+    rdfs:range xsd:string .
+loanops:hasReviewStatus a owl:DatatypeProperty ;
+    rdfs:label "hasReviewStatus" ;
+    rdfs:comment "Governance status literal (discovered, approved, …)." ;
+    rdfs:range xsd:string .
+loanops:source a owl:DatatypeProperty ;
+    rdfs:label "source" ;
+    rdfs:comment "Origin of the fact (extractor id or openapi)." ;
+    rdfs:range xsd:string .
+loanops:confidence a owl:DatatypeProperty ;
+    rdfs:label "confidence" ;
+    rdfs:comment "Confidence score 0..1." ;
+    rdfs:range xsd:decimal .
+loanops:version a owl:DatatypeProperty ;
+    rdfs:label "version" ;
+    rdfs:comment "Version string." ;
+    rdfs:range xsd:string .
+
+# ----- Object properties (v2) -----
+loanops:hasEvidence a owl:ObjectProperty ;
+    rdfs:label "hasEvidence" ;
+    rdfs:comment "Links a claim to Evidence. Required on CrossAppRelationship." ;
+    rdfs:range loanops:Evidence .
+loanops:implementedByCodeUnit a owl:ObjectProperty ;
+    rdfs:label "implementedByCodeUnit" ;
+    rdfs:comment "Operation implemented by a CodeUnit." ;
+    rdfs:domain loanops:APIOperation ;
+    rdfs:range loanops:CodeUnit .
+loanops:belongsToRepository a owl:ObjectProperty ;
+    rdfs:label "belongsToRepository" ;
+    rdfs:comment "Application belongs to a Repository." ;
+    rdfs:domain loanops:Application ;
+    rdfs:range loanops:Repository .
+loanops:hasDeployable a owl:ObjectProperty ;
+    rdfs:label "hasDeployable" ;
+    rdfs:comment "Repository or application has a Deployable." ;
+    rdfs:range loanops:Deployable .
+loanops:hasApiSurface a owl:ObjectProperty ;
+    rdfs:label "hasApiSurface" ;
+    rdfs:comment "Application has an ApiSurface." ;
+    rdfs:domain loanops:Application ;
+    rdfs:range loanops:ApiSurface .
+loanops:fromApplication a owl:ObjectProperty ;
+    rdfs:label "fromApplication" ;
+    rdfs:comment "Source application of a cross-app relationship." ;
+    rdfs:domain loanops:CrossAppRelationship ;
+    rdfs:range loanops:Application .
+loanops:toApplication a owl:ObjectProperty ;
+    rdfs:label "toApplication" ;
+    rdfs:comment "Target application of a cross-app relationship." ;
+    rdfs:domain loanops:CrossAppRelationship ;
+    rdfs:range loanops:Application .
+loanops:toAuthProvider a owl:ObjectProperty ;
+    rdfs:label "toAuthProvider" ;
+    rdfs:comment "Target auth provider of a relationship." ;
+    rdfs:range loanops:AuthProvider .
+loanops:hosts a owl:ObjectProperty ;
+    rdfs:label "hosts" ;
+    rdfs:comment "Application hosts a package, topic, proxy, or route." ;
+    rdfs:domain loanops:Application ;
+    rdfs:range rdfs:Resource .
+
+# ----- Datatype properties (v2) -----
+loanops:relationshipKind a owl:DatatypeProperty ;
+    rdfs:label "relationshipKind" ;
+    rdfs:comment "Kind of CrossAppRelationship (callsApplication, consumesSdk, …)." ;
+    rdfs:domain loanops:CrossAppRelationship ;
+    rdfs:range xsd:string .
+loanops:toOperation a owl:DatatypeProperty ;
+    rdfs:label "toOperation" ;
+    rdfs:comment "Target operation key or id (literal)." ;
+    rdfs:range xsd:string .
+loanops:toPackage a owl:DatatypeProperty ;
+    rdfs:label "toPackage" ;
+    rdfs:comment "Target package id (literal)." ;
+    rdfs:range xsd:string .
+loanops:toTopic a owl:DatatypeProperty ;
+    rdfs:label "toTopic" ;
+    rdfs:comment "Target topic name (literal)." ;
+    rdfs:range xsd:string .
+loanops:toDataStore a owl:DatatypeProperty ;
+    rdfs:label "toDataStore" ;
+    rdfs:comment "Target datastore key (literal)." ;
+    rdfs:range xsd:string .
+loanops:authzSource a owl:DatatypeProperty ;
+    rdfs:label "authzSource" ;
+    rdfs:comment "Where authorization was detected (attribute, class-level, …)." ;
+    rdfs:range xsd:string .
+loanops:repositoryId a owl:DatatypeProperty ;
+    rdfs:label "repositoryId" ;
+    rdfs:comment "Repository id on Evidence." ;
+    rdfs:domain loanops:Evidence ;
+    rdfs:range xsd:string .
+loanops:commitSha a owl:DatatypeProperty ;
+    rdfs:label "commitSha" ;
+    rdfs:comment "Commit SHA on Evidence or Repository." ;
+    rdfs:range xsd:string .
+loanops:filePath a owl:DatatypeProperty ;
+    rdfs:label "filePath" ;
+    rdfs:comment "Source file path on Evidence." ;
+    rdfs:domain loanops:Evidence ;
+    rdfs:range xsd:string .
+loanops:lineStart a owl:DatatypeProperty ;
+    rdfs:label "lineStart" ;
+    rdfs:comment "Evidence line start." ;
+    rdfs:domain loanops:Evidence ;
+    rdfs:range xsd:integer .
+loanops:lineEnd a owl:DatatypeProperty ;
+    rdfs:label "lineEnd" ;
+    rdfs:comment "Evidence line end." ;
+    rdfs:domain loanops:Evidence ;
+    rdfs:range xsd:integer .
+loanops:detectorId a owl:DatatypeProperty ;
+    rdfs:label "detectorId" ;
+    rdfs:comment "Detector or extractor id." ;
+    rdfs:range xsd:string .
+loanops:detectorVersion a owl:DatatypeProperty ;
+    rdfs:label "detectorVersion" ;
+    rdfs:comment "Detector version." ;
+    rdfs:range xsd:string .
+loanops:extractedAt a owl:DatatypeProperty ;
+    rdfs:label "extractedAt" ;
+    rdfs:comment "Extraction timestamp (ISO-8601)." ;
+    rdfs:range xsd:string .
+loanops:packageId a owl:DatatypeProperty ;
+    rdfs:label "packageId" ;
+    rdfs:comment "NuGet/npm package id." ;
+    rdfs:domain loanops:SdkPackage ;
+    rdfs:range xsd:string .
+loanops:topicName a owl:DatatypeProperty ;
+    rdfs:label "topicName" ;
+    rdfs:comment "Event topic name." ;
+    rdfs:domain loanops:EventTopic ;
+    rdfs:range xsd:string .
+loanops:connectionKey a owl:DatatypeProperty ;
+    rdfs:label "connectionKey" ;
+    rdfs:comment "Connection-string key on an Application." ;
+    rdfs:domain loanops:Application ;
+    rdfs:range xsd:string .
+loanops:serviceUrlKey a owl:DatatypeProperty ;
+    rdfs:label "serviceUrlKey" ;
+    rdfs:comment "Service URL settings key." ;
+    rdfs:range xsd:string .
+loanops:proxyClass a owl:DatatypeProperty ;
+    rdfs:label "proxyClass" ;
+    rdfs:comment "Service proxy class name." ;
+    rdfs:domain loanops:ServiceProxy ;
+    rdfs:range xsd:string .
+loanops:proxyBase a owl:DatatypeProperty ;
+    rdfs:label "proxyBase" ;
+    rdfs:comment "Service proxy base class." ;
+    rdfs:domain loanops:ServiceProxy ;
+    rdfs:range xsd:string .
+loanops:composedPath a owl:DatatypeProperty ;
+    rdfs:label "composedPath" ;
+    rdfs:comment "Composed outbound path." ;
+    rdfs:domain loanops:RouteComposition ;
+    rdfs:range xsd:string .
+loanops:callerSymbol a owl:DatatypeProperty ;
+    rdfs:label "callerSymbol" ;
+    rdfs:comment "Caller symbol for a composed route." ;
+    rdfs:domain loanops:RouteComposition ;
+    rdfs:range xsd:string .
+
+# ----- Object properties (v3) -----
+loanops:hasStep a owl:ObjectProperty ;
+    rdfs:label "hasStep" ;
+    rdfs:comment "Business process has a step." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range loanops:ProcessStep .
+loanops:firstStep a owl:ObjectProperty ;
+    rdfs:label "firstStep" ;
+    rdfs:comment "First step of a business process." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range loanops:ProcessStep .
+loanops:hasTransition a owl:ObjectProperty ;
+    rdfs:label "hasTransition" ;
+    rdfs:comment "Process step has a transition." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range loanops:Transition .
+loanops:fromStep a owl:ObjectProperty ;
+    rdfs:label "fromStep" ;
+    rdfs:comment "Transition source step." ;
+    rdfs:domain loanops:Transition ;
+    rdfs:range loanops:ProcessStep .
+loanops:toStep a owl:ObjectProperty ;
+    rdfs:label "toStep" ;
+    rdfs:comment "Transition target step." ;
+    rdfs:domain loanops:Transition ;
+    rdfs:range loanops:ProcessStep .
+loanops:subProcessOf a owl:ObjectProperty ;
+    rdfs:label "subProcessOf" ;
+    rdfs:comment "Process is a subprocess of another." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range loanops:BusinessProcess .
+loanops:hasCapabilityLink a owl:ObjectProperty ;
+    rdfs:label "hasCapabilityLink" ;
+    rdfs:comment "Step has a capability link." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range loanops:CapabilityLink .
+loanops:toCapability a owl:ObjectProperty ;
+    rdfs:label "toCapability" ;
+    rdfs:comment "Capability link targets a Capability." ;
+    rdfs:domain loanops:CapabilityLink ;
+    rdfs:range loanops:Capability .
+loanops:usesSystem a owl:ObjectProperty ;
+    rdfs:label "usesSystem" ;
+    rdfs:comment "Step uses a BusinessSystem named in SOPs." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range loanops:BusinessSystem .
+loanops:governedBy a owl:ObjectProperty ;
+    rdfs:label "governedBy" ;
+    rdfs:comment "Process is governed by a Regulation." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range loanops:Regulation .
+
+# ----- Datatype properties (v3) -----
+loanops:guardLabel a owl:DatatypeProperty ;
+    rdfs:label "guardLabel" ;
+    rdfs:comment "Transition guard label (Yes/No/…)." ;
+    rdfs:domain loanops:Transition ;
+    rdfs:range xsd:string .
+loanops:transitionKind a owl:DatatypeProperty ;
+    rdfs:label "transitionKind" ;
+    rdfs:comment "normal | override | loopback." ;
+    rdfs:domain loanops:Transition ;
+    rdfs:range xsd:string .
+loanops:stepKind a owl:DatatypeProperty ;
+    rdfs:label "stepKind" ;
+    rdfs:comment "start | task | decision | end." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range xsd:string .
+loanops:operationKey a owl:DatatypeProperty ;
+    rdfs:label "operationKey" ;
+    rdfs:comment "app|METHOD|path key on a CapabilityLink." ;
+    rdfs:domain loanops:CapabilityLink ;
+    rdfs:range xsd:string .
+loanops:linkType a owl:DatatypeProperty ;
+    rdfs:label "linkType" ;
+    rdfs:comment "Capability link type literal." ;
+    rdfs:domain loanops:CapabilityLink ;
+    rdfs:range xsd:string .
+loanops:linkStatus a owl:DatatypeProperty ;
+    rdfs:label "linkStatus" ;
+    rdfs:comment "ok | broken | unverified." ;
+    rdfs:domain loanops:CapabilityLink ;
+    rdfs:range xsd:string .
+loanops:sopRoleLabel a owl:DatatypeProperty ;
+    rdfs:label "sopRoleLabel" ;
+    rdfs:comment "Descriptive SOP role label; never grants API access." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range xsd:string .
+loanops:procedureId a owl:DatatypeProperty ;
+    rdfs:label "procedureId" ;
+    rdfs:comment "Procedure identifier." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:effectiveDate a owl:DatatypeProperty ;
+    rdfs:label "effectiveDate" ;
+    rdfs:comment "Procedure effective date." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:sourceSection a owl:DatatypeProperty ;
+    rdfs:label "sourceSection" ;
+    rdfs:comment "Source section locator." ;
+    rdfs:range xsd:string .
+loanops:sourceOrdinal a owl:DatatypeProperty ;
+    rdfs:label "sourceOrdinal" ;
+    rdfs:comment "Source ordinal within a page." ;
+    rdfs:range xsd:integer .
+loanops:sourcePageId a owl:DatatypeProperty ;
+    rdfs:label "sourcePageId" ;
+    rdfs:comment "Confluence or wiki page id." ;
+    rdfs:range xsd:string .
+loanops:sourceVersion a owl:DatatypeProperty ;
+    rdfs:label "sourceVersion" ;
+    rdfs:comment "Source document version." ;
+    rdfs:range xsd:string .
+loanops:sourceHash a owl:DatatypeProperty ;
+    rdfs:label "sourceHash" ;
+    rdfs:comment "Source content hash." ;
+    rdfs:range xsd:string .
+loanops:extractorVersion a owl:DatatypeProperty ;
+    rdfs:label "extractorVersion" ;
+    rdfs:comment "Process extractor version." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:mapsHash a owl:DatatypeProperty ;
+    rdfs:label "mapsHash" ;
+    rdfs:comment "Phrase-map hash used for extraction." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:thresholdText a owl:DatatypeProperty ;
+    rdfs:label "thresholdText" ;
+    rdfs:comment "Human threshold text on a step." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range xsd:string .
+loanops:thresholdValue a owl:DatatypeProperty ;
+    rdfs:label "thresholdValue" ;
+    rdfs:comment "Numeric threshold value." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range xsd:decimal .
+loanops:thresholdUnit a owl:DatatypeProperty ;
+    rdfs:label "thresholdUnit" ;
+    rdfs:comment "Threshold unit (calendar_days, …)." ;
+    rdfs:domain loanops:ProcessStep ;
+    rdfs:range xsd:string .
+loanops:sourceCompleteness a owl:DatatypeProperty ;
+    rdfs:label "sourceCompleteness" ;
+    rdfs:comment "lossy_unverified | verified_complete | complete_unverified." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:extractionStatus a owl:DatatypeProperty ;
+    rdfs:label "extractionStatus" ;
+    rdfs:comment "full | partial | stub." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:validationStatus a owl:DatatypeProperty ;
+    rdfs:label "validationStatus" ;
+    rdfs:comment "pass | fail." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:sourceStatus a owl:DatatypeProperty ;
+    rdfs:label "sourceStatus" ;
+    rdfs:comment "current | stale." ;
+    rdfs:domain loanops:BusinessProcess ;
+    rdfs:range xsd:string .
+loanops:lostFeatures a owl:DatatypeProperty ;
+    rdfs:label "lostFeatures" ;
+    rdfs:comment "Features lost in a lossy extraction." ;
+    rdfs:range xsd:string .
+
+# ----- Object properties (v4 — ADR-035) -----
+loanops:mentionsConcept a owl:ObjectProperty ;
+    rdfs:label "mentionsConcept" ;
+    rdfs:comment "Document section mentions a BusinessConcept." ;
+    rdfs:domain loanops:DocSection ;
+    rdfs:range loanops:BusinessConcept .
+loanops:definesRule a owl:ObjectProperty ;
+    rdfs:label "definesRule" ;
+    rdfs:comment "Document section defines a BusinessRule." ;
+    rdfs:domain loanops:DocSection ;
+    rdfs:range loanops:BusinessRule .
+loanops:conceptOf a owl:ObjectProperty ;
+    rdfs:label "conceptOf" ;
+    rdfs:comment "Optional inverse link from a DocSection back to the concept it elaborates." ;
+    rdfs:domain loanops:DocSection ;
+    rdfs:range loanops:BusinessConcept .
+loanops:ruleOf a owl:ObjectProperty ;
+    rdfs:label "ruleOf" ;
+    rdfs:comment "Links a BusinessRule to the BusinessConcept it governs." ;
+    rdfs:domain loanops:BusinessRule ;
+    rdfs:range loanops:BusinessConcept .
+loanops:relatedConcept a owl:ObjectProperty ;
+    rdfs:label "relatedConcept" ;
+    rdfs:comment "ConceptRelationship target BusinessConcept (the 'to' side; the 'from' side is the subject resource)." ;
+    rdfs:domain loanops:ConceptRelationship ;
+    rdfs:range loanops:BusinessConcept .
+loanops:replacedBy a owl:ObjectProperty ;
+    rdfs:label "replacedBy" ;
+    rdfs:comment "BusinessConcept has been superseded by another BusinessConcept." ;
+    rdfs:domain loanops:BusinessConcept ;
+    rdfs:range loanops:BusinessConcept .
+
+# ----- Datatype properties (v4 — ADR-035) -----
+loanops:ontologyVersion a owl:DatatypeProperty ;
+    rdfs:label "ontologyVersion" ;
+    rdfs:comment "Ontology version (owl:versionInfo) the fact was extracted against." ;
+    rdfs:range xsd:string .
+loanops:evidenceQuoteHash a owl:DatatypeProperty ;
+    rdfs:label "evidenceQuoteHash" ;
+    rdfs:comment "Hash of the verbatim source quote backing a concept, rule, or relationship claim." ;
+    rdfs:range xsd:string .
+loanops:relationshipType a owl:DatatypeProperty ;
+    rdfs:label "relationshipType" ;
+    rdfs:comment "Kind of ConceptRelationship (e.g. synonymOf, broaderThan, narrowerThan, contradicts)." ;
+    rdfs:domain loanops:ConceptRelationship ;
+    rdfs:range xsd:string .
+loanops:deprecated a owl:DatatypeProperty ;
+    rdfs:label "deprecated" ;
+    rdfs:comment "Marks a BusinessConcept or BusinessRule as deprecated; prefer owl:deprecated semantics." ;
+    rdfs:range xsd:boolean .

@@ -1,15 +1,58 @@
-"""Ontology terms for the LoanOps capability knowledge graph (v1 + v2)."""
+"""Ontology terms for the LoanOps capability knowledge graph (v1 + v2 + v3 + v4).
+
+v4 adds SOP document concepts — BusinessConcept, BusinessRule, DocSection, and
+ConceptRelationship — so SOP extraction can anchor glossary terms and policy
+rules back to the document section that stated them (ADR-035 Phase 2).
+"""
 
 from __future__ import annotations
 
-from rdflib import Namespace
+from pathlib import Path
+
+from rdflib import Graph, Namespace, URIRef
+from rdflib.term import Node
 
 DEFAULT_NAMESPACE = "https://loanops.local/ontology/"
+
+ONTOLOGY_TTL_PATH = Path(__file__).resolve().parent / "ontology.ttl"
 
 
 def loanops_ns(base: str = DEFAULT_NAMESPACE) -> Namespace:
     normalized = base if base.endswith("/") or base.endswith("#") else f"{base}/"
     return Namespace(normalized)
+
+
+def load_ontology_graph(namespace_base: str = DEFAULT_NAMESPACE) -> Graph:
+    """Parse ``ontology.ttl`` into an rdflib Graph.
+
+    When ``namespace_base`` differs from :data:`DEFAULT_NAMESPACE`, every
+    term minted under the canonical ``loanops:`` IRI is rewritten onto the
+    alternate base so callers (tests, alternate deployments) can reuse the
+    single canonical TTL file under a different namespace without
+    maintaining a second copy.
+    """
+    graph = Graph()
+    graph.parse(ONTOLOGY_TTL_PATH, format="turtle")
+
+    default_ns = str(loanops_ns())
+    target_ns = str(loanops_ns(namespace_base))
+    if target_ns == default_ns:
+        return graph
+
+    rewritten = Graph()
+    for prefix, ns in graph.namespaces():
+        rewritten.bind(prefix, ns)
+
+    def _rewrite(term: Node) -> Node:
+        if isinstance(term, URIRef):
+            text = str(term)
+            if text.startswith(default_ns):
+                return URIRef(target_ns + text[len(default_ns) :])
+        return term
+
+    for s, p, o in graph:
+        rewritten.add((_rewrite(s), _rewrite(p), _rewrite(o)))
+    return rewritten
 
 
 # Local names (append to Namespace) — v1
@@ -48,6 +91,12 @@ CLASS_TRANSITION = "Transition"
 CLASS_CAPABILITY_LINK = "CapabilityLink"
 CLASS_BUSINESS_SYSTEM = "BusinessSystem"
 CLASS_REGULATION = "Regulation"
+
+# v4 SOP document concepts (ADR-035)
+CLASS_DOC_SECTION = "DocSection"
+CLASS_BUSINESS_CONCEPT = "BusinessConcept"
+CLASS_BUSINESS_RULE = "BusinessRule"
+CLASS_CONCEPT_RELATIONSHIP = "ConceptRelationship"
 
 PRED_HAS_DOMAIN = "hasDomain"
 PRED_IMPLEMENTED_BY = "implementedBy"
@@ -139,6 +188,18 @@ PRED_EXTRACTION_STATUS = "extractionStatus"
 PRED_VALIDATION_STATUS = "validationStatus"
 PRED_SOURCE_STATUS = "sourceStatus"
 PRED_LOST_FEATURES = "lostFeatures"
+
+# v4 SOP document concept predicates (ADR-035)
+PRED_MENTIONS_CONCEPT = "mentionsConcept"
+PRED_DEFINES_RULE = "definesRule"
+PRED_ONTOLOGY_VERSION = "ontologyVersion"
+PRED_EVIDENCE_QUOTE_HASH = "evidenceQuoteHash"
+PRED_CONCEPT_OF = "conceptOf"  # optional DocSection -> Concept
+PRED_RULE_OF = "ruleOf"
+PRED_RELATED_CONCEPT = "relatedConcept"
+PRED_RELATIONSHIP_TYPE = "relationshipType"
+PRED_REPLACED_BY = "replacedBy"
+PRED_DEPRECATED = "deprecated"  # or use owl:deprecated in TTL only
 
 STEP_KINDS = frozenset({"start", "task", "decision", "end"})
 TRANSITION_KINDS = frozenset({"normal", "override", "loopback"})

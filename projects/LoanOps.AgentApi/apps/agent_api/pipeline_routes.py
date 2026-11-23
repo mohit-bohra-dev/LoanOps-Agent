@@ -15,7 +15,7 @@ from packages.pipelines.runner import (
     list_catalog,
     list_runs,
 )
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/pipelines", tags=["pipelines"])
 
@@ -26,6 +26,9 @@ class StartRunBody(BaseModel):
     sidecar_only: bool = False
     cascade_downstream: bool = False
     triggered_by: str = "anonymous"
+    # Free-form pipeline-specific overrides (e.g. dry_run, space_keys for
+    # crawl_confluence_spaces). Merged over the typed fields above.
+    params: dict[str, Any] = Field(default_factory=dict)
 
 
 class StartRunResponse(BaseModel):
@@ -63,6 +66,7 @@ async def start_run(pipeline_id: str, body: StartRunBody) -> StartRunResponse:
     }
     if body.repository_id:
         params["repository_id"] = body.repository_id
+    params.update(body.params)
     try:
         run_id = create_run(
             pipeline_id,

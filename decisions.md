@@ -979,3 +979,42 @@ index, and AWS (RDS Postgres) with no extra service. `qdrant_client` stays
 on the contract-test forbidden-import list to prevent silent reintroduction.
 
 **Status:** Accepted 2026-11-13.
+
+---
+
+## ADR-035 — Hyperlink-aware hybrid SOP retrieval + ontology governance
+
+**Decision:** Deliver org SOP knowledge in three gated phases. Phase 1:
+crawl allowlisted Confluence spaces, build a real section hyperlink graph
+with provenance, hybrid (vector + keyword/RRF) search over stable chunks,
+and one-hop link expand that always fetches target section text. Phase 2:
+LLM+clustering ontology discovery with HITL SemVer governance; Core
+Ontology v4 changes only via git+ADR. Phase 3: approved-only extraction,
+SHACL, concept boost joined at query time (never stamped into chunk
+metadata). Community GraphRAG summaries stay **off by default** and are
+never citation sources.
+
+**Context:** ADR-025 banned GraphRAG for a small static corpus. The org
+now has many linked Confluence pages; seed-only crawl and vector-only
+search miss exact codes and linked-section answers. ADR-028/029 cover
+deterministic process KG for a pilot; they do not cover open ontology
+discovery or hybrid retrieval. Stamping concepts/links into chunk
+metadata would force full re-embeds on every ontology publish because
+chunk ids hash all metadata.
+
+**Alternatives:** Keep ADR-025 ban and grow seed lists only; enable full
+GraphRAG community summaries as primary retrieval; auto-approve ontology
+candidates; stamp concepts into embeddings.
+
+**Reasoning:** Real hyperlinks + hybrid search deliver most value without
+ontology. Ontology is human-gated so approved terms stay trustworthy.
+Query-time joins keep embeddings stable. Eval thresholds never lower;
+each phase has a measurement gate. Supersedes ADR-025 for **retrieval
+over real Confluence links**; does not authorize treating community
+summaries as citable policy. Extends ADR-028/029 for discovery + SemVer
+domain packs. No new env vars; new API-key scopes `ontology.review` /
+`ontology.publish`; `pyshacl` and pgvector `tsvector` approved as part of
+this ADR.
+
+**Status:** Accepted 2026-11-23.
+

@@ -10,6 +10,7 @@ dependencies = [
     "loanops-safety",
     "loanops-sse",
     "loanops-eval",
+    "loanops-eakg",
     "loanops-pipelines",
     "fastapi==0.133.0",
     "uvicorn[standard]==0.47.0",

@@ -17,7 +17,14 @@ from packages.common.providers.vector_store import (
 )
 
 DOCS_NAMESPACE = "docs"
-DOCS_TOOL_NAMES = ("search_docs", "index_docs")
+DOCS_TOOL_NAMES = ("search_docs",)
+
+# ADR-035 Phase 3: query-time concept hint source. Vectors here are hints, not
+# a citation source; the join into docs happens by ``section_key`` only — never
+# by stamping concepts into chunk metadata.
+ONTOLOGY_CONCEPTS_NAMESPACE = "ontology_concepts"
+SECTION_CONCEPTS_KV = "docs.section_concepts"
+_CONCEPT_BOOST_MIN_CONFIDENCE = 0.8
 
 # Frozen chunk metadata keys (doc-graphrag P1). Changing the set requires re-index.
 FROZEN_META_KEYS = ("corpus", "path", "category", "state", "heading_path")
@@ -95,6 +102,7 @@ class DocsService:
         reranker: RerankerProvider | None = None,
         link_graph: DocLinkGraph | None = None,
         candidate_k: int = 20,
+        section_concepts: dict[str, Any] | None = None,
     ) -> None:
         self._embedding = embedding
         self._store = vector_store
@@ -102,7 +110,11 @@ class DocsService:
         self._chunker = MarkdownChunker()
         self._reranker = reranker
         self._link_graph = link_graph
+        self._link_graph_attempted = link_graph is not None
         self._candidate_k = candidate_k
+        # ADR-035 Phase 3: ``{section_key: [{concept_id, confidence, capability_ids}]}``.
+        self._section_concepts = section_concepts
+        self._section_concepts_attempted = section_concepts is not None
 
     async def ensure_collection(self) -> None:
         dims = await self._embedding.get_dimensions()
@@ -115,8 +127,15 @@ class DocsService:
         rel_path: str,
         corpus: str = "sop",
         extra_metadata: dict[str, Any] | None = None,
-    ) -> int:
-        """Index markdown body (live Confluence / cache) into the docs namespace."""
+    ) -> list[str]:
+        """Index markdown body (live Confluence / cache) into the docs namespace.
+
+        Embeds with a ``title > heading`` prefix for retrieval signal, but
+        stores the chunk's verbatim text on the ``VectorDocument`` (no
+        prefix pollution in search snippets / rerank input).
+
+        Returns the chunk ids written (empty list for an empty document).
+        """
         fm = _parse_frontmatter(text)
         meta = build_chunk_metadata(
             corpus=corpus,
@@ -125,20 +144,29 @@ class DocsService:
             extra=extra_metadata,
         )
         chunks = self._chunker.chunk(text, meta)
-        docs: list[VectorDocument] = []
-        for chunk in chunks:
-            emb = await self._embedding.embed(chunk.content)
-            docs.append(
-                VectorDocument(
-                    id=chunk.chunk_id,
-                    embedding=emb.vector,
-                    metadata={**chunk.metadata, "corpus": corpus},
-                    text=chunk.content,
-                )
+        if not chunks:
+            return []
+
+        title = str((extra_metadata or {}).get("title") or fm.get("title") or "")
+        heading = str(meta.get("heading_path") or "")
+        prefix = " > ".join(p for p in (title, heading) if p)
+
+        embed_inputs = [
+            f"{prefix}\n\n{chunk.content}" if prefix else chunk.content for chunk in chunks
+        ]
+        embeddings = await self._embedding.embed_batch(embed_inputs)
+
+        docs: list[VectorDocument] = [
+            VectorDocument(
+                id=chunk.chunk_id,
+                embedding=emb.vector,
+                metadata={**chunk.metadata, "corpus": corpus},
+                text=chunk.content,
             )
-        if docs:
-            await self._store.upsert(docs, namespace=self._namespace)
-        return len(docs)
+            for chunk, emb in zip(chunks, embeddings, strict=True)
+        ]
+        await self._store.upsert(docs, namespace=self._namespace)
+        return [d.id for d in docs]
 
     async def index_markdown_file(
         self,
@@ -147,7 +175,7 @@ class DocsService:
         corpus: str = "sop",
         corpus_root: Path | None = None,
         extra_metadata: dict[str, Any] | None = None,
-    ) -> int:
+    ) -> list[str]:
         text = path.read_text(encoding="utf-8")
         root = corpus_root if corpus_root is not None else path.parent
         rel = relative_corpus_path(path, root)
@@ -170,10 +198,15 @@ class DocsService:
                 continue
             if any(part.startswith("_") for part in rel_parts[:-1]):
                 continue
-            total += await self.index_markdown_file(
-                path, corpus=corpus, corpus_root=root
-            )
+            ids = await self.index_markdown_file(path, corpus=corpus, corpus_root=root)
+            total += len(ids)
         return total
+
+    async def delete_chunks(self, chunk_ids: list[str]) -> None:
+        """Delete previously-indexed chunk ids (removed/re-indexed pages)."""
+        if not chunk_ids:
+            return
+        await self._store.delete(chunk_ids, namespace=self._namespace)
 
     async def _fetch_by_path(
         self, query_vector: list[float], path: str
@@ -185,6 +218,113 @@ class DocsService:
             filter={"path": path},
         )
         return hits[0] if hits else None
+
+    async def _fetch_by_section_key(
+        self, query_vector: list[float], section_key: str
+    ) -> SearchResult | None:
+        hits = await self._store.search(
+            query_vector,
+            namespace=self._namespace,
+            top_k=1,
+            filter={"section_key": section_key},
+        )
+        return hits[0] if hits else None
+
+    async def _get_link_graph(self) -> DocLinkGraph | None:
+        """Lazily load the link graph from artifact KV ``docs.doc_links``.
+
+        Tried at most once per ``DocsService`` instance — a constructor-
+        provided graph (tests, file-based factory wiring) always wins and
+        skips the KV lookup entirely.
+        """
+        if self._link_graph is not None:
+            return self._link_graph
+        if self._link_graph_attempted:
+            return None
+        self._link_graph_attempted = True
+        try:
+            from packages.eakg.artifact_store import get_eakg_artifact_store
+
+            payload = get_eakg_artifact_store().get_kv("docs.doc_links")
+            if payload:
+                self._link_graph = DocLinkGraph.from_payload(payload)
+        except Exception:  # noqa: BLE001 — link expand is best-effort
+            pass
+        return self._link_graph
+
+    async def _get_section_concepts(self) -> dict[str, Any] | None:
+        """Lazily load the ``docs.section_concepts`` join table from artifact KV.
+
+        Tried at most once per ``DocsService`` instance. A constructor-provided
+        map (tests) always wins. Returns the inner ``{section_key: [...]}`` map,
+        or ``None``/empty when Phase 3 concepts have not been written yet
+        (Phase 1 behavior — concept boost is skipped silently).
+        """
+        if self._section_concepts is not None:
+            return self._section_concepts
+        if self._section_concepts_attempted:
+            return None
+        self._section_concepts_attempted = True
+        try:
+            from packages.eakg.artifact_store import get_eakg_artifact_store
+
+            payload = get_eakg_artifact_store().get_kv(SECTION_CONCEPTS_KV)
+            if isinstance(payload, dict):
+                inner = payload.get("sections")
+                self._section_concepts = inner if isinstance(inner, dict) else payload
+        except Exception:  # noqa: BLE001 — concept boost is best-effort
+            pass
+        return self._section_concepts
+
+    async def _apply_concept_boost(
+        self, query_vector: list[float], candidates: list[SearchResult]
+    ) -> tuple[list[SearchResult], list[str]]:
+        """Reorder candidates whose ``section_key`` is tagged with a query-matched
+        concept (confidence ≥ 0.8) ahead of the rest, and collect related
+        capability-id hints. No-op (silent) when section_concepts are absent."""
+        section_concepts = await self._get_section_concepts()
+        if not section_concepts:
+            return candidates, []
+        try:
+            hits = await self._store.search(
+                query_vector,
+                namespace=ONTOLOGY_CONCEPTS_NAMESPACE,
+                top_k=5,
+            )
+        except Exception:  # noqa: BLE001 — namespace may not exist yet
+            return candidates, []
+        if not hits:
+            return candidates, []
+
+        matched_caps: dict[str, list[str]] = {}
+        for h in hits:
+            meta = h.metadata or {}
+            cid = str(meta.get("concept_id") or h.id)
+            caps = meta.get("capability_ids") or []
+            matched_caps[cid] = [str(c) for c in caps]
+        matched_ids = set(matched_caps)
+
+        boosted: list[SearchResult] = []
+        rest: list[SearchResult] = []
+        related: list[str] = []
+        for cand in candidates:
+            meta = cand.metadata or {}
+            section_key = str(meta.get("section_key") or "")
+            tags = section_concepts.get(section_key) or [] if section_key else []
+            is_boost = False
+            for tag in tags:
+                if not isinstance(tag, dict):
+                    continue
+                cid = str(tag.get("concept_id") or "")
+                if cid in matched_ids and float(tag.get("confidence") or 0.0) >= (
+                    _CONCEPT_BOOST_MIN_CONFIDENCE
+                ):
+                    is_boost = True
+                    for cap in matched_caps.get(cid, []):
+                        if cap and cap not in related:
+                            related.append(cap)
+            (boosted if is_boost else rest).append(cand)
+        return boosted + rest, related
 
     async def search(self, query: str, *, top_k: int = 5) -> str:
         from contextlib import asynccontextmanager
@@ -233,33 +373,63 @@ class DocsService:
             vs_span.attributes["hits"] = hit_paths
             vs_span.output = {"hit_count": len(hits), "hits": hit_paths}
 
-        by_path: dict[str, SearchResult] = {}
+        by_key: dict[str, SearchResult] = {}
         for hit in hits:
-            p = str((hit.metadata or {}).get("path") or hit.id)
-            by_path.setdefault(p, hit)
+            meta = hit.metadata or {}
+            section_key = meta.get("section_key")
+            key = str(section_key) if section_key else str(meta.get("path") or hit.id)
+            by_key.setdefault(key, hit)
 
-        if self._link_graph is not None and by_path:
+        # "Linked from {from} via {anchor_text}" notes keyed by the fetched
+        # SearchResult.id (stable across rerank reordering below).
+        link_notes: dict[str, str] = {}
+
+        link_graph = await self._get_link_graph()
+        if link_graph is not None and by_key:
             async with _docs_span("docs.link_expand") as link_span:
-                seed_paths = list(by_path.keys())[:3]
+                seed_keys = list(by_key.keys())[:3]
                 added = 0
-                for seed in seed_paths:
-                    for neighbor in self._link_graph.neighbors(seed):
-                        if neighbor in by_path:
+                for seed in seed_keys:
+                    # Cap 5 neighbors per seed; neighbor_edges already sorts
+                    # hyperlink edges ahead of parent_child/legacy ones.
+                    for edge in link_graph.neighbor_edges(seed)[:5]:
+                        to_key = str(edge.get("to") or "")
+                        if not to_key or to_key in by_key:
                             continue
-                        fetched = await self._fetch_by_path(emb.vector, neighbor)
-                        if fetched is not None:
-                            by_path[neighbor] = fetched
-                            added += 1
-                link_span.attributes["seed_count"] = len(seed_paths)
+                        if "#" in to_key:
+                            fetched = await self._fetch_by_section_key(emb.vector, to_key)
+                        else:
+                            fetched = await self._fetch_by_path(emb.vector, to_key)
+                        if fetched is None:
+                            continue
+                        by_key[to_key] = fetched
+                        added += 1
+                        anchor_text = str(edge.get("anchor_text") or "").strip()
+                        from_key = str(edge.get("from") or seed)
+                        link_notes[fetched.id] = (
+                            f'Linked from {from_key} via "{anchor_text}"'
+                            if anchor_text
+                            else f"Linked from {from_key}"
+                        )
+                link_span.attributes["seed_count"] = len(seed_keys)
                 link_span.attributes["added_neighbors"] = added
                 link_span.output = {
-                    "seed_count": len(seed_paths),
+                    "seed_count": len(seed_keys),
                     "added_neighbors": added,
                 }
 
-        candidates = list(by_path.values())
+        candidates = list(by_key.values())
         if not candidates:
             return "No matching documents."
+
+        # ADR-035 Phase 3: concept boost (reorder before rerank) — joins by
+        # section_key only; silently skipped when section_concepts are absent.
+        related_capabilities: list[str] = []
+        async with _docs_span("docs.concept_boost") as cb_span:
+            candidates, related_capabilities = await self._apply_concept_boost(
+                emb.vector, candidates
+            )
+            cb_span.attributes["related_capabilities"] = related_capabilities
 
         if self._reranker is not None and len(candidates) > 1:
             async with _docs_span(
@@ -289,10 +459,19 @@ class DocsService:
 
         lines: list[str] = []
         for hit in candidates[:top_k]:
-            path = (hit.metadata or {}).get("path", hit.id)
-            corpus = (hit.metadata or {}).get("corpus", "docs")
+            meta = hit.metadata or {}
+            path = meta.get("path", hit.id)
+            anchor = meta.get("anchor") or "root"
+            corpus = meta.get("corpus", "docs")
             snippet = (hit.text or "")[:400]
+            line = f"- [{corpus}] policy:{path}#{anchor} (score={hit.score:.3f})\n  {snippet}"
+            note = link_notes.get(hit.id)
+            if note:
+                line += f"\n{note}"
+            lines.append(line)
+        if related_capabilities:
             lines.append(
-                f"- [{corpus}] {path} (score={hit.score:.3f})\n  {snippet}"
+                "related_capabilities (hints, not citable): "
+                + ", ".join(related_capabilities)
             )
         return "\n".join(lines)

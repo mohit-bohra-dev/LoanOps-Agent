@@ -119,6 +119,18 @@ async def _run_capability_embeddings(params: dict[str, Any]) -> dict[str, Any]:
     return {"status": "ok", "path": str(path)}
 
 
+async def _run_crawl(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.docs.crawl_pipeline import run_crawl_confluence_spaces
+
+    return await run_crawl_confluence_spaces(params)
+
+
+async def _run_link_graph(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.docs.link_pipeline import run_sop_to_link_graph
+
+    return await run_sop_to_link_graph(params)
+
+
 async def _run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
     from packages.docs.ingest import ingest_default
 
@@ -148,6 +160,24 @@ async def _run_sop_to_graphrag(params: dict[str, Any]) -> dict[str, Any]:
         rebuild=rebuild,
     )
     return {"status": "ok", "communities": n}
+
+
+async def _run_sop_to_ontology_discovery(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.ontology_discovery import run_sop_to_ontology_discovery
+
+    return await run_sop_to_ontology_discovery(params)
+
+
+async def _run_sop_to_ontology_concepts(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.ontology_concepts import run_sop_to_ontology_concepts
+
+    return await run_sop_to_ontology_concepts(params)
+
+
+async def _run_ontology_to_concept_embeddings(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.ontology_concepts import run_ontology_to_concept_embeddings
+
+    return await run_ontology_to_concept_embeddings(params)
 
 
 async def _run_code_to_engineering_kg(params: dict[str, Any]) -> dict[str, Any]:
@@ -218,13 +248,39 @@ PIPELINES: dict[str, PipelineSpec] = {
         entrypoint=_run_capability_embeddings,
         default_params={},
     ),
+    "crawl_confluence_spaces": PipelineSpec(
+        pipeline_id="crawl_confluence_spaces",
+        title="Crawl Confluence spaces",
+        description=(
+            "Crawls configured Confluence spaces (or a space_keys override), writes "
+            "the SOP page cache + crawl manifest, and captures raw section links "
+            "for the downstream link graph and embeddings pipelines."
+        ),
+        entrypoint=_run_crawl,
+        default_params={"dry_run": False, "cascade_downstream": False},
+        downstream=("sop_to_link_graph", "sop_to_doc_embeddings"),
+        long_running=True,
+    ),
+    "sop_to_link_graph": PipelineSpec(
+        pipeline_id="sop_to_link_graph",
+        title="SOP → link graph",
+        description=(
+            "Rebuilds the cross-page doc link graph from crawl-captured hyperlinks "
+            "(falls back to a deterministic markdown-link corpus scan)."
+        ),
+        entrypoint=_run_link_graph,
+        default_params={},
+    ),
     "sop_to_doc_embeddings": PipelineSpec(
         pipeline_id="sop_to_doc_embeddings",
         title="SOP → doc embeddings",
-        description="Ingest Confluence/file SOP corpus into the docs vector namespace.",
+        description=(
+            "Incrementally embeds crawled SOP/Confluence pages into the docs vector "
+            "namespace, re-embedding only changed pages and deleting removed ones. "
+            "Falls back to a full ingest when no crawl manifest exists yet."
+        ),
         entrypoint=_run_sop_to_doc_embeddings,
         default_params={},
-        downstream=("sop_to_graphrag",),
     ),
     "sop_to_graphrag": PipelineSpec(
         pipeline_id="sop_to_graphrag",
@@ -235,6 +291,62 @@ PIPELINES: dict[str, PipelineSpec] = {
             "doc_links": "data/docs/doc_links.json",
             "extract": False,
             "rebuild": False,
+        },
+    ),
+    "sop_to_ontology_discovery": PipelineSpec(
+        pipeline_id="sop_to_ontology_discovery",
+        title="SOP → ontology discovery",
+        description=(
+            "Manual ADR-035 Phase 2 discovery: structural + grounded-LLM extract "
+            "and embedding clustering over crawled SOP sections, writing "
+            "pending_review ontology candidates only. Never cascades from crawl; "
+            "never mutates an approved ontology."
+        ),
+        entrypoint=_run_sop_to_ontology_discovery,
+        default_params={
+            "domain": None,
+            "space_keys": None,
+            "max_sections": 50,
+            "sample_ratio": 1.0,
+            "similarity_threshold": 0.82,
+            "dry_run": False,
+            "force": False,
+        },
+        long_running=True,
+    ),
+    "sop_to_ontology_concepts": PipelineSpec(
+        pipeline_id="sop_to_ontology_concepts",
+        title="SOP → ontology concepts",
+        description=(
+            "Manual ADR-035 Phase 3 annotation: matches the active approved "
+            "ontology release's concept labels/synonyms against crawled SOP "
+            "sections, SHACL-validates per section (quarantining failures), "
+            "optionally uploads passing graphs to GraphDB, and writes the "
+            "docs.section_concepts join table. Never cascades from crawl; "
+            "only reads approved concepts (never pending/rejected)."
+        ),
+        entrypoint=_run_sop_to_ontology_concepts,
+        default_params={
+            "domain": "escrow",
+            "space_keys": None,
+            "write_graph": True,
+        },
+        downstream=("ontology_to_concept_embeddings",),
+        long_running=True,
+    ),
+    "ontology_to_concept_embeddings": PipelineSpec(
+        pipeline_id="ontology_to_concept_embeddings",
+        title="Ontology → concept embeddings",
+        description=(
+            "Manual ADR-035 Phase 3: embeds label+definition+synonyms for every "
+            "approved concept across one or more domains into the "
+            "'ontology_concepts' vector namespace. Query-time hint source only; "
+            "never a citation source. Never cascades from crawl."
+        ),
+        entrypoint=_run_ontology_to_concept_embeddings,
+        default_params={
+            "domain": None,
+            "domains": None,
         },
     ),
     "code_to_engineering_kg": PipelineSpec(

@@ -1,0 +1,501 @@
+"""Event-sourced ontology review + SemVer publish (ADR-035 Phase 2).
+
+This module intentionally does **not** reuse ``review.decide`` (which only
+supports approve/reject and rewrites the proposals jsonl in place). Instead it
+appends decision *events* and folds current state via
+:func:`packages.eakg.ontology_state.fold_candidates`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from packages.eakg.artifact_store import AbstractEakgArtifactStore, get_eakg_artifact_store
+from packages.eakg.models import utc_now_iso
+from packages.eakg.ontology_state import (
+    CANDIDATE_KINDS,
+    DECISION_EVENT,
+    CandidateState,
+    fold_candidates,
+    normalize_label,
+    ontology_repository_id,
+)
+
+_DECIDE_ACTIONS = frozenset({"approve", "reject", "merge", "modify", "unstage"})
+_DOMAINS_KV = "ontology.domains"
+_ROUGH_IRI_BASE = "https://loanops.local/ontology/"
+
+
+class RevisionConflict(RuntimeError):
+    """Raised when ``expected_revision`` does not match current state (HTTP 409)."""
+
+    def __init__(self, candidate_id: str, expected: int, actual: int) -> None:
+        super().__init__(
+            f"revision conflict for {candidate_id}: expected {expected}, found {actual}"
+        )
+        self.candidate_id = candidate_id
+        self.expected = expected
+        self.actual = actual
+
+
+# ---------------------------------------------------------------------------
+# Store helpers
+# ---------------------------------------------------------------------------
+def _store(arts: AbstractEakgArtifactStore | None) -> AbstractEakgArtifactStore:
+    store = arts or get_eakg_artifact_store()
+    store.ensure_schema()
+    return store
+
+
+def register_domain(arts: AbstractEakgArtifactStore, domain: str) -> None:
+    index = arts.get_kv(_DOMAINS_KV) or {}
+    domains = list(index.get("domains") or [])
+    if domain not in domains:
+        domains.append(domain)
+        domains.sort()
+        arts.put_kv(_DOMAINS_KV, {"domains": domains})
+
+
+def list_domains(arts: AbstractEakgArtifactStore | None = None) -> list[str]:
+    store = _store(arts)
+    index = store.get_kv(_DOMAINS_KV) or {}
+    return [str(d) for d in (index.get("domains") or [])]
+
+
+def _rebuild(arts: AbstractEakgArtifactStore, domain: str) -> dict[str, CandidateState]:
+    proposals = arts.read_proposals(ontology_repository_id(domain))
+    decisions = arts.read_decisions()
+    return fold_candidates(proposals, decisions, domain=domain)
+
+
+def _resolve_domain(arts: AbstractEakgArtifactStore, candidate_id: str) -> str | None:
+    for domain in list_domains(arts):
+        if candidate_id in _rebuild(arts, domain):
+            return domain
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Read API
+# ---------------------------------------------------------------------------
+def list_candidates(
+    domain: str,
+    status: str | None = None,
+    *,
+    arts: AbstractEakgArtifactStore | None = None,
+) -> list[dict[str, Any]]:
+    store = _store(arts)
+    states = _rebuild(store, domain)
+    rows = [s.to_dict() for s in states.values()]
+    if status:
+        rows = [r for r in rows if r["status"] == status]
+    rows.sort(key=lambda r: (r["kind"], r["normalized_label"]))
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# Decide (append-only events + revision locks)
+# ---------------------------------------------------------------------------
+def decide(
+    candidate_id: str,
+    action: str,
+    *,
+    reviewer: str,
+    expected_revision: int,
+    patch: dict[str, Any] | None = None,
+    merge_into: str | None = None,
+    domain: str | None = None,
+    arts: AbstractEakgArtifactStore | None = None,
+) -> dict[str, Any]:
+    if action not in _DECIDE_ACTIONS:
+        raise ValueError(f"action must be one of {sorted(_DECIDE_ACTIONS)}")
+    store = _store(arts)
+    resolved = domain or _resolve_domain(store, candidate_id)
+    if resolved is None:
+        raise KeyError(f"unknown candidate: {candidate_id}")
+    states = _rebuild(store, resolved)
+    current = states.get(candidate_id)
+    if current is None:
+        raise KeyError(f"unknown candidate: {candidate_id}")
+    if int(expected_revision) != current.revision:
+        raise RevisionConflict(candidate_id, int(expected_revision), current.revision)
+
+    event: dict[str, Any] = {
+        "event": DECISION_EVENT,
+        "domain": resolved,
+        "candidate_id": candidate_id,
+        "action": action,
+        "reviewer": reviewer,
+        "prior_revision": current.revision,
+        "decided_at": utc_now_iso(),
+    }
+    if patch is not None:
+        event["patch"] = patch
+    if merge_into is not None:
+        event["merge_into"] = merge_into
+    store.append_decision(event)
+
+    # Refresh draft staging (approved/modified candidates only).
+    _restage_draft(store, resolved)
+
+    updated = _rebuild(store, resolved).get(candidate_id)
+    return updated.to_dict() if updated is not None else event
+
+
+# ---------------------------------------------------------------------------
+# Draft staging
+# ---------------------------------------------------------------------------
+def _staged_states(states: dict[str, CandidateState]) -> list[CandidateState]:
+    return [s for s in states.values() if s.status in {"approved", "modified"}]
+
+
+def _restage_draft(arts: AbstractEakgArtifactStore, domain: str) -> dict[str, Any]:
+    states = _rebuild(arts, domain)
+    staged = _staged_states(states)
+    draft = {
+        "domain": domain,
+        "updated_at": utc_now_iso(),
+        "candidates": [s.to_dict() for s in staged],
+    }
+    arts.put_kv(f"ontology.draft.{domain}", draft)
+    return draft
+
+
+def get_draft(domain: str, *, arts: AbstractEakgArtifactStore | None = None) -> dict[str, Any]:
+    store = _store(arts)
+    return store.get_kv(f"ontology.draft.{domain}") or _restage_draft(store, domain)
+
+
+# ---------------------------------------------------------------------------
+# SemVer
+# ---------------------------------------------------------------------------
+def parse_semver(version: str) -> tuple[int, int, int]:
+    parts = (version or "0.0.0").split(".")
+    nums = [int(p) if p.isdigit() else 0 for p in parts[:3]]
+    while len(nums) < 3:
+        nums.append(0)
+    return nums[0], nums[1], nums[2]
+
+
+def bump_semver(previous: str, change: str) -> str:
+    """Bump ``previous`` by ``change`` in {patch, minor, major}."""
+    major, minor, patch = parse_semver(previous)
+    if change == "major":
+        return f"{major + 1}.0.0"
+    if change == "minor":
+        return f"{major}.{minor + 1}.0"
+    if change == "patch":
+        return f"{major}.{minor}.{patch + 1}"
+    raise ValueError("change must be major|minor|patch")
+
+
+def classify_change(
+    staged: list[CandidateState], previous_concepts: set[str]
+) -> str:
+    """Decide the SemVer bump from staged candidates vs the previous release.
+
+    - rename/remove (a modified or deprecated concept) -> major
+    - any brand-new concept/rule/relationship -> minor
+    - only synonym additions -> patch
+    """
+    has_new_concept = False
+    for st in staged:
+        if st.kind == "synonym_add":
+            continue
+        # An explicit modify of an existing-but-renamed concept is breaking.
+        if st.status == "modified" and st.normalized_label not in previous_concepts:
+            return "major"
+        if st.normalized_label not in previous_concepts:
+            has_new_concept = True
+    if has_new_concept:
+        return "minor"
+    return "patch"
+
+
+# ---------------------------------------------------------------------------
+# Turtle generation (string IRIs — works before Core v4 classes land)
+# ---------------------------------------------------------------------------
+def _slug(text: str) -> str:
+    return normalize_label(text).replace(" ", "_") or "unnamed"
+
+
+def build_domain_turtle(manifest: dict[str, Any]) -> str:
+    """Serialize a release manifest to Turtle using ``loanops:`` string IRIs."""
+    from rdflib import Graph, Literal, Namespace, URIRef
+    from rdflib.namespace import OWL, RDF, RDFS
+
+    loanops = Namespace(_ROUGH_IRI_BASE)
+    domain = str(manifest.get("domain") or "domain")
+    g = Graph()
+    g.bind("loanops", loanops)
+    g.bind("owl", OWL)
+
+    concept_cls = URIRef(loanops["BusinessConcept"])
+    rule_cls = URIRef(loanops["BusinessRule"])
+    rel_cls = URIRef(loanops["ConceptRelationship"])
+    kind_map = {"concept": concept_cls, "rule": rule_cls, "relationship": rel_cls}
+
+    for cand in manifest.get("candidates") or []:
+        if not isinstance(cand, dict):
+            continue
+        kind = str(cand.get("kind") or "concept")
+        label = str(cand.get("label") or "")
+        iri = URIRef(loanops[f"{domain}/{kind}/{_slug(label)}"])
+        g.add((iri, RDF.type, kind_map.get(kind, concept_cls)))
+        g.add((iri, RDFS.label, Literal(label)))
+        if cand.get("deprecated"):
+            g.add((iri, OWL.deprecated, Literal(True)))
+            replaced = cand.get("replaced_by")
+            if replaced:
+                g.add((iri, URIRef(loanops["replacedBy"]), Literal(str(replaced))))
+    turtle: str = g.serialize(format="turtle")
+    return turtle
+
+
+def _shacl_self_check(turtle: str) -> dict[str, Any]:
+    """Best-effort SHACL self-check; soft-fail when pyshacl/shapes unavailable."""
+    try:
+        import pyshacl
+    except Exception:  # noqa: BLE001
+        return {"ran": False, "ok": True, "detail": "pyshacl_unavailable"}
+
+    shapes_path = (
+        Path("projects/LoanOps.CapabilityKg/packages/capability_kg/shapes/core.shapes.ttl")
+    )
+    if not shapes_path.is_file():
+        return {"ran": False, "ok": True, "detail": "shapes_missing"}
+    try:
+        conforms, _graph, text = pyshacl.validate(
+            turtle,
+            shacl_graph=str(shapes_path),
+            data_graph_format="turtle",
+            shacl_graph_format="turtle",
+            inference="none",
+        )
+        return {"ran": True, "ok": bool(conforms), "detail": str(text)[:500]}
+    except Exception as exc:  # noqa: BLE001 — soft fail on invalid shapes
+        return {"ran": True, "ok": False, "error": str(exc)[:300]}
+
+
+# ---------------------------------------------------------------------------
+# Publish / rollback
+# ---------------------------------------------------------------------------
+def _active_version(arts: AbstractEakgArtifactStore, domain: str) -> str | None:
+    pointer = arts.get_kv(f"ontology.active.{domain}")
+    if isinstance(pointer, dict) and pointer.get("version"):
+        return str(pointer["version"])
+    return None
+
+
+def _release(arts: AbstractEakgArtifactStore, domain: str, version: str) -> dict[str, Any] | None:
+    return arts.get_kv(f"ontology.release.{domain}.{version}")
+
+
+def publish(
+    domain: str,
+    *,
+    reviewer: str,
+    arts: AbstractEakgArtifactStore | None = None,
+) -> dict[str, Any]:
+    store = _store(arts)
+    states = _rebuild(store, domain)
+    staged = _staged_states(states)
+    if not staged:
+        return {"status": "failed", "error": "no_approved_candidates", "domain": domain}
+
+    prev_version = _active_version(store, domain)
+    prev_release = _release(store, domain, prev_version) if prev_version else None
+    previous_concepts: set[str] = set()
+    if isinstance(prev_release, dict):
+        for c in prev_release.get("candidates") or []:
+            if isinstance(c, dict) and c.get("kind") != "synonym_add":
+                previous_concepts.add(normalize_label(str(c.get("label") or "")))
+
+    change = classify_change(staged, previous_concepts)
+    new_version = bump_semver(prev_version or "0.0.0", change)
+
+    manifest: dict[str, Any] = {
+        "domain": domain,
+        "version": new_version,
+        "semver_change": change,
+        "previous_version": prev_version,
+        "reviewer": reviewer,
+        "published_at": utc_now_iso(),
+        "candidates": [s.to_dict() for s in staged],
+    }
+    turtle = build_domain_turtle(manifest)
+    manifest["turtle"] = turtle
+    shacl = _shacl_self_check(turtle)
+    manifest["shacl"] = shacl
+
+    store.put_kv(f"ontology.release.{domain}.{new_version}", manifest)
+    store.put_kv(
+        f"ontology.active.{domain}",
+        {"domain": domain, "version": new_version, "published_at": manifest["published_at"]},
+    )
+    register_domain(store, domain)
+    store.append_decision(
+        {
+            "event": "ontology.publish",
+            "domain": domain,
+            "version": new_version,
+            "semver_change": change,
+            "reviewer": reviewer,
+            "decided_at": manifest["published_at"],
+        }
+    )
+    return {
+        "status": "ok",
+        "domain": domain,
+        "version": new_version,
+        "semver_change": change,
+        "concepts": len(staged),
+        "shacl": shacl,
+    }
+
+
+def rollback(
+    domain: str,
+    version: str,
+    *,
+    reviewer: str,
+    arts: AbstractEakgArtifactStore | None = None,
+) -> dict[str, Any]:
+    store = _store(arts)
+    release = _release(store, domain, version)
+    if release is None:
+        return {"status": "failed", "error": f"unknown_release:{version}", "domain": domain}
+    now = utc_now_iso()
+    store.put_kv(
+        f"ontology.active.{domain}",
+        {"domain": domain, "version": version, "rolled_back_at": now},
+    )
+    store.append_decision(
+        {
+            "event": "ontology.rollback",
+            "domain": domain,
+            "version": version,
+            "reviewer": reviewer,
+            "decided_at": now,
+        }
+    )
+    return {"status": "ok", "domain": domain, "version": version}
+
+
+def export_git(
+    domain: str,
+    version: str,
+    root: Path = Path("data/ontology/domains"),
+    *,
+    arts: AbstractEakgArtifactStore | None = None,
+) -> dict[str, Any]:
+    store = _store(arts)
+    release = _release(store, domain, version)
+    if release is None:
+        return {"status": "failed", "error": f"unknown_release:{version}"}
+    dest = Path(root) / domain / version
+    dest.mkdir(parents=True, exist_ok=True)
+    turtle = str(release.get("turtle") or build_domain_turtle(release))
+    (dest / "extension.ttl").write_text(turtle, encoding="utf-8")
+    (dest / "manifest.json").write_text(
+        json.dumps({k: v for k, v in release.items() if k != "turtle"}, indent=2),
+        encoding="utf-8",
+    )
+    return {"status": "ok", "path": str(dest), "domain": domain, "version": version}
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    parser = argparse.ArgumentParser(prog="python -m packages.eakg.ontology_review")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_list = sub.add_parser("list", help="List candidates for a domain")
+    p_list.add_argument("--domain", required=True)
+    p_list.add_argument("--status", default="")
+
+    p_dec = sub.add_parser("decide", help="Decide one candidate")
+    p_dec.add_argument("--id", required=True)
+    p_dec.add_argument("--action", required=True, choices=sorted(_DECIDE_ACTIONS))
+    p_dec.add_argument("--reviewer", default="cli")
+    p_dec.add_argument("--revision", type=int, required=True)
+    p_dec.add_argument("--label", default="", help="modify: new label")
+    p_dec.add_argument("--kind", default="", help="modify: new kind")
+    p_dec.add_argument("--merge-into", default="")
+
+    p_pub = sub.add_parser("publish", help="Publish the approved draft")
+    p_pub.add_argument("--domain", required=True)
+    p_pub.add_argument("--reviewer", default="cli")
+
+    p_rb = sub.add_parser("rollback", help="Flip active pointer to a prior version")
+    p_rb.add_argument("--domain", required=True)
+    p_rb.add_argument("--version", required=True)
+    p_rb.add_argument("--reviewer", default="cli")
+
+    p_ex = sub.add_parser("export-git", help="Write extension.ttl + manifest.json")
+    p_ex.add_argument("--domain", required=True)
+    p_ex.add_argument("--version", required=True)
+    p_ex.add_argument("--root", default="data/ontology/domains")
+
+    args = parser.parse_args(argv)
+
+    if args.cmd == "list":
+        rows = list_candidates(args.domain, args.status or None)
+        print(json.dumps(rows, indent=2))
+        return 0
+
+    if args.cmd == "decide":
+        patch: dict[str, Any] | None = None
+        if args.label or args.kind:
+            patch = {}
+            if args.label:
+                patch["label"] = args.label
+            if args.kind:
+                patch["kind"] = args.kind
+        try:
+            out = decide(
+                args.id,
+                args.action,
+                reviewer=args.reviewer,
+                expected_revision=args.revision,
+                patch=patch,
+                merge_into=args.merge_into or None,
+            )
+        except RevisionConflict as exc:
+            print(json.dumps({"status": "conflict", "error": str(exc)}))
+            return 2
+        print(json.dumps(out, indent=2))
+        return 0
+
+    if args.cmd == "publish":
+        print(json.dumps(publish(args.domain, reviewer=args.reviewer), indent=2))
+        return 0
+
+    if args.cmd == "rollback":
+        print(json.dumps(rollback(args.domain, args.version, reviewer=args.reviewer), indent=2))
+        return 0
+
+    if args.cmd == "export-git":
+        print(
+            json.dumps(
+                export_git(args.domain, args.version, Path(args.root)),
+                indent=2,
+            )
+        )
+        return 0
+
+    return 1
+
+
+# Keep a reference so linters don't flag the imported constants as unused.
+_ = (CANDIDATE_KINDS,)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

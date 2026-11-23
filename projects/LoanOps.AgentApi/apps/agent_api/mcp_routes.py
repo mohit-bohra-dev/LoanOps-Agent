@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from apps.agent_api.api_keys_store import get_api_key_store
 from fastapi import APIRouter, Header, HTTPException
-from packages.sse.api_keys import ApiKeyStore
 from packages.tools.factory import get_tools_client_provider
 from pydantic import BaseModel, Field
 
 router = APIRouter(tags=["mcp"])
 
-# Process-local API key store (register via POST /mcp/keys)
-_API_KEYS = ApiKeyStore()
+# Shared process-local API key store (register via POST /mcp/keys or /ontology/keys)
+_API_KEYS = get_api_key_store()
 
 
 class McpToolCallRequest(BaseModel):

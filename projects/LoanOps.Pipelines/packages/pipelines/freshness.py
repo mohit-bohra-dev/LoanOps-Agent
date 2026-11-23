@@ -71,6 +71,38 @@ def store_api_index_hashes(
     )
 
 
+_DOC_PIPELINE_KV_KEYS: dict[str, str] = {
+    "sop_to_link_graph": "docs.doc_links",
+    "sop_to_doc_embeddings": "docs.embed_manifest",
+}
+
+
+def _evaluate_doc_pipeline_freshness(arts: Any, pipeline_id: str) -> dict[str, Any]:
+    """Fresh when the pipeline's stored ``crawl_hash`` matches the crawl manifest."""
+    manifest = arts.get_kv("docs.crawl_manifest")
+    current_hash = str(manifest.get("crawl_hash") or "") if isinstance(manifest, dict) else ""
+    if not current_hash:
+        return {"status": "unknown", "reason": "no_crawl_manifest"}
+
+    stored = arts.get_kv(_DOC_PIPELINE_KV_KEYS[pipeline_id])
+    stored_hash = ""
+    if pipeline_id == "sop_to_link_graph" and isinstance(stored, dict):
+        stored_hash = str(stored.get("crawl_hash") or "")
+    elif isinstance(stored, dict):
+        # docs.embed_manifest has no single top-level crawl_hash — any
+        # per-page entry's crawl_hash reflects the last successful sync.
+        for entry in stored.values():
+            if isinstance(entry, dict) and entry.get("crawl_hash"):
+                stored_hash = str(entry["crawl_hash"])
+                break
+
+    if not stored_hash:
+        return {"status": "stale", "reason": "never_materialized"}
+    if stored_hash != current_hash:
+        return {"status": "stale", "reason": "crawl_hash_changed"}
+    return {"status": "fresh", "reason": "crawl_hash_match"}
+
+
 def evaluate_freshness(
     arts: Any,
     pipeline_id: str,
@@ -78,6 +110,8 @@ def evaluate_freshness(
     environment: str = "dev",
 ) -> dict[str, Any]:
     """Return freshness status for a catalog card."""
+    if pipeline_id in _DOC_PIPELINE_KV_KEYS:
+        return _evaluate_doc_pipeline_freshness(arts, pipeline_id)
     if pipeline_id != "openapi_to_api_index":
         return {"status": "unknown", "reason": "no_hash_policy"}
     key = asset_key_api_index(environment)

@@ -68,7 +68,10 @@ def sweep_stale_runs(
     for row in arts.list_pipeline_runs(pipeline_id, limit=50):
         if row.get("status") not in _ACTIVE:
             continue
-        started = _parse_started_at(row.get("started_at"))
+        # Prefer heartbeat_at (long-running entrypoints update it mid-flight)
+        # so an actively-progressing run is not swept just because it has
+        # been running longer than ``timeout`` since ``started_at``.
+        started = _parse_started_at(row.get("heartbeat_at") or row.get("started_at"))
         if started is None or current - started < timeout:
             continue
         run_id = str(row.get("run_id") or "")
@@ -120,6 +123,7 @@ def create_run(
         "log_path": log_path,
         "quality_status": None,
         "cascade_runs": [],
+        "heartbeat_at": None,
     }
     arts.put_pipeline_run(run_id, pipeline_id, payload)
     return run_id
@@ -162,8 +166,27 @@ async def execute_run(run_id: str) -> dict[str, Any]:
         **{k: v for k, v in row.items() if k not in ("run_id", "pipeline_id")},
         "status": "running",
         "started_at": row.get("started_at") or _now_iso(),
+        "heartbeat_at": _now_iso(),
     }
     arts.put_pipeline_run(run_id, pipeline_id, running)
+
+    def heartbeat() -> None:
+        """Touch ``heartbeat_at`` so a slow-but-alive run is not swept as stale.
+
+        Long-running entrypoints (e.g. ``crawl_confluence_spaces``) may call
+        this zero or more times during execution. Never persisted into the
+        run's stored ``params`` — only the local ``params`` dict passed to
+        the entrypoint carries it.
+        """
+        try:
+            current = arts.get_pipeline_run(run_id)
+            if current is None:
+                return
+            payload = {k: v for k, v in current.items() if k not in ("run_id", "pipeline_id")}
+            payload["heartbeat_at"] = _now_iso()
+            arts.put_pipeline_run(run_id, pipeline_id, payload)
+        except Exception:  # noqa: BLE001
+            logger.warning("heartbeat update failed run_id=%s", run_id, exc_info=True)
 
     cfg = get_settings()
     # Share ApiIndex lock with in-process nightly scheduler; other pipelines get own lock.
@@ -191,6 +214,7 @@ async def execute_run(run_id: str) -> dict[str, Any]:
         return failed
 
     try:
+        params["_heartbeat"] = heartbeat
         report = await spec.entrypoint(params)
         report_status = str(report.get("status") or "ok")
         if report_status == "ok":
@@ -212,21 +236,46 @@ async def execute_run(run_id: str) -> dict[str, Any]:
 
         cascade_ids: list[str] = []
         if exec_status in ("succeeded", "partial") and bool(params.get("cascade_downstream")):
-            for dep_id in spec.downstream:
+            # Multi-hop topological walk: BFS over the downstream DAG with a
+            # visited set so diamonds (shared deps) run once and cycles
+            # cannot loop. Each child run is created with
+            # cascade_downstream=False — this top-level walk already
+            # expands the full transitive closure, so children must not
+            # re-cascade on their own (that would double-run grandchildren).
+            visited: set[str] = {pipeline_id}
+            queue: list[str] = list(spec.downstream)
+            while queue:
+                dep_id = queue.pop(0)
+                if dep_id in visited:
+                    continue
+                visited.add(dep_id)
+                dep_spec = get_pipeline(dep_id)
+                if dep_spec is None:
+                    logger.warning(
+                        "cascade: unknown downstream pipeline %s (parent=%s)", dep_id, run_id
+                    )
+                    continue
+                dep_params: dict[str, Any] = {
+                    **dep_spec.default_params,
+                    "environment": params.get("environment") or "dev",
+                    "cascade_downstream": False,
+                }
+                if params.get("repository_id"):
+                    dep_params["repository_id"] = params["repository_id"]
+                if params.get("space_keys"):
+                    dep_params["space_keys"] = params["space_keys"]
                 try:
-                    dep_params = {
-                        "environment": params.get("environment") or "dev",
-                        "cascade_downstream": False,
-                    }
-                    if params.get("repository_id"):
-                        dep_params["repository_id"] = params["repository_id"]
                     child_id = create_run(
                         dep_id,
                         dep_params,
                         triggered_by=f"cascade:{run_id}",
                     )
-                    await execute_run(child_id)
+                    child_report = await execute_run(child_id)
                     cascade_ids.append(child_id)
+                    if child_report.get("status") in ("succeeded", "partial"):
+                        for grand_dep in dep_spec.downstream:
+                            if grand_dep not in visited:
+                                queue.append(grand_dep)
                 except Exception as exc:  # noqa: BLE001
                     logger.exception("cascade failed parent=%s dep=%s", run_id, dep_id)
                     done["error"] = f"cascade:{dep_id}:{str(exc)[:120]}"

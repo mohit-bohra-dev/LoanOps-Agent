@@ -16,6 +16,9 @@ class _Emb:
     async def embed(self, text: str) -> EmbeddingResult:
         return EmbeddingResult(vector=[0.1, 0.2], dimensions=2, model="test")
 
+    async def embed_batch(self, texts: list[str]) -> list[EmbeddingResult]:
+        return [await self.embed(t) for t in texts]
+
     async def get_dimensions(self) -> int:
         return 2
 
