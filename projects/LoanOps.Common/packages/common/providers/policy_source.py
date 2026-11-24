@@ -193,7 +193,7 @@ def _extract_dp_code(text: str) -> str:
 
 
 class ConfluencePolicyProvider(AbstractPolicySourceProvider):
-    """Fetch curated Confluence pages, scrub, save local markdown, return PolicyPages."""
+    """Fetch Confluence pages (seeds and/or whole spaces), scrub, return PolicyPages."""
 
     def __init__(self, config: ConfluenceConfig) -> None:
         if not config.base_url:
@@ -211,9 +211,9 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
                 "DATA__CONFLUENCE__API_TOKEN is required when "
                 "DATA__SOP_CONFLUENCE_MODE=live"
             )
-        if not config.page_ids and not config.ancestor_ids:
+        if not config.page_ids and not config.ancestor_ids and not config.space_keys:
             raise ValueError(
-                "DATA__CONFLUENCE__PAGE_IDS or DATA__CONFLUENCE__ANCESTOR_IDS required"
+                "DATA__CONFLUENCE__PAGE_IDS, ANCESTOR_IDS, or SPACE_KEYS required"
             )
         self._config = config
         base = config.base_url.rstrip("/")
@@ -224,8 +224,11 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
             self._wiki_base = f"{base}/wiki"
         self._api_base = f"{self._wiki_base}/api/v2"
         self._artifact_dir = Path(config.artifact_dir)
+        # Collision tracking within one fetch_pages run (ADR-035 path identity).
+        self._used_paths: set[str] = set()
 
     async def fetch_pages(self) -> list[PolicyPage]:
+        self._used_paths = set()
         targets = await self._resolve_targets()
         logger.info("Resolved %d Confluence page(s) for ingest", len(targets))
 
@@ -237,9 +240,11 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
         async with httpx.AsyncClient(
             timeout=timeout, auth=auth, headers=headers, follow_redirects=True
         ) as client:
-            for page_id, ancestor_id in targets:
+            for page_id, ancestor_id, space_key in targets:
                 try:
-                    page = await self._fetch_one(client, page_id, ancestor_id)
+                    page = await self._fetch_one(
+                        client, page_id, ancestor_id, space_key=space_key
+                    )
                 except Exception as exc:
                     logger.warning("Skipping Confluence page %s: %s", page_id, exc)
                     continue
@@ -247,15 +252,94 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
                     pages.append(page)
         return pages
 
-    async def _resolve_targets(self) -> list[tuple[str, str | None]]:
-        """Return (page_id, ancestor_id) pairs; expand books to direct leaf children."""
+    async def list_space_page_ids(
+        self, client: httpx.AsyncClient, space_key: str
+    ) -> list[dict[str, Any]]:
+        """List pages in a space via Confluence REST v2 (paginated, 429 backoff)."""
+        space_id = await self._resolve_space_id(client, space_key)
+        if not space_id:
+            logger.warning("Confluence space not found: %s", space_key)
+            return []
+        results: list[dict[str, Any]] = []
+        url: str | None = f"{self._api_base}/spaces/{space_id}/pages"
+        params: dict[str, str] | None = {"limit": "250"}
+        while url:
+            payload = await self._get_json_with_retry(client, url, params=params)
+            for row in payload.get("results") or []:
+                if isinstance(row, dict) and row.get("id"):
+                    results.append(row)
+            next_link = (payload.get("_links") or {}).get("next")
+            if not next_link:
+                break
+            url = (
+                str(next_link)
+                if str(next_link).startswith("http")
+                else f"{self._wiki_base}{next_link}"
+            )
+            params = None
+        return results
+
+    async def _resolve_space_id(
+        self, client: httpx.AsyncClient, space_key: str
+    ) -> str | None:
+        payload = await self._get_json_with_retry(
+            client,
+            f"{self._api_base}/spaces",
+            params={"keys": space_key, "limit": "1"},
+        )
+        rows = payload.get("results") or []
+        if not rows or not isinstance(rows[0], dict):
+            return None
+        return str(rows[0].get("id") or "") or None
+
+    async def _get_json_with_retry(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        *,
+        params: dict[str, str] | None = None,
+        max_attempts: int = 3,
+    ) -> dict[str, Any]:
+        import asyncio
+
+        last_exc: Exception | None = None
+        for attempt in range(max_attempts):
+            resp = await client.get(url, params=params)
+            if resp.status_code == 429:
+                wait_s = 2 ** attempt
+                logger.warning(
+                    "Confluence 429 on %s; retry in %ss (%s/%s)",
+                    url,
+                    wait_s,
+                    attempt + 1,
+                    max_attempts,
+                )
+                await asyncio.sleep(wait_s)
+                last_exc = httpx.HTTPStatusError(
+                    "429 Too Many Requests",
+                    request=resp.request,
+                    response=resp,
+                )
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            return data if isinstance(data, dict) else {}
+        if last_exc is not None:
+            raise last_exc
+        return {}
+
+    async def _resolve_targets(self) -> list[tuple[str, str | None, str | None]]:
+        """Return (page_id, ancestor_id, space_key); expand books + crawl spaces."""
         seen: set[str] = set()
-        targets: list[tuple[str, str | None]] = []
+        targets: list[tuple[str, str | None, str | None]] = []
 
         timeout = httpx.Timeout(60.0)
         auth = httpx.BasicAuth(self._config.username, self._config.api_token)
         async with httpx.AsyncClient(
-            timeout=timeout, auth=auth, headers={"Accept": "application/json"}, follow_redirects=True
+            timeout=timeout,
+            auth=auth,
+            headers={"Accept": "application/json"},
+            follow_redirects=True,
         ) as client:
             for ancestor_id in self._config.ancestor_ids:
                 if self._config.expand_children:
@@ -266,16 +350,29 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
                     for leaf_id in leaves:
                         if leaf_id not in seen:
                             seen.add(leaf_id)
-                            targets.append((leaf_id, ancestor_id))
-                # Also include the book page itself (may have useful overview text)
+                            targets.append((leaf_id, ancestor_id, None))
                 if ancestor_id not in seen:
                     seen.add(ancestor_id)
-                    targets.append((ancestor_id, ancestor_id))
+                    targets.append((ancestor_id, ancestor_id, None))
 
             for page_id in self._config.page_ids:
                 if page_id not in seen:
                     seen.add(page_id)
-                    targets.append((page_id, None))
+                    targets.append((page_id, None, None))
+
+            for space_key in self._config.space_keys:
+                space_pages = await self.list_space_page_ids(client, space_key)
+                logger.info(
+                    "Space %s → %d page(s)", space_key, len(space_pages)
+                )
+                for row in space_pages:
+                    page_id = str(row.get("id") or "")
+                    if not page_id or page_id in seen:
+                        continue
+                    seen.add(page_id)
+                    parent = row.get("parentId") or row.get("parent_id")
+                    parent_id = str(parent) if parent else None
+                    targets.append((page_id, parent_id, space_key))
 
         return targets
 
@@ -319,12 +416,56 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
             params = None  # cursor already embedded in next link
         return results
 
+    def _path_for(
+        self,
+        *,
+        page_id: str,
+        ancestor_id: str | None,
+        space_key: str | None,
+        title: str,
+    ) -> tuple[str, str, str]:
+        """Return (category_or_space, slug, source without .md).
+
+        Seed escrow/hardship pages keep legacy ``escrow/<slug>`` paths so golden
+        ``must_cite`` stays stable. Space-crawled pages use ``{space}/{slug}``
+        with ``-{page_id}`` on collision.
+        """
+        slug = _slugify(title)
+        seed_cat = _category_for(page_id, ancestor_id)
+        if page_id in _ESCROW_SEED_IDS or page_id in _HARDSHIP_SEED_IDS or (
+            ancestor_id
+            and (
+                ancestor_id in _ESCROW_SEED_IDS or ancestor_id in _HARDSHIP_SEED_IDS
+            )
+        ):
+            category = seed_cat if seed_cat in ("escrow", "hardship") else "confluence"
+            rel = f"{category}/{slug}"
+            source = f"confluence/{rel}"
+            return category, slug, source
+
+        folder = (space_key or seed_cat or "confluence").strip() or "confluence"
+        rel = f"{folder}/{slug}"
+        if rel in self._used_paths:
+            rel = f"{folder}/{slug}-{page_id}"
+        self._used_paths.add(rel)
+        source = f"confluence/{rel}"
+        return folder, Path(rel).name, source
+
     async def _fetch_one(
         self,
         client: httpx.AsyncClient,
         page_id: str,
         ancestor_id: str | None,
+        *,
+        space_key: str | None = None,
     ) -> PolicyPage | None:
+        import json
+
+        from packages.common.html_sections import (
+            extract_section_links,
+            split_html_sections,
+        )
+
         url = f"{self._api_base}/pages/{page_id}"
         resp = await client.get(url, params={"body-format": "export_view"})
         if resp.status_code == 404:
@@ -343,14 +484,44 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
             logger.warning("Empty body for Confluence page %s (%s)", page_id, title)
             return None
 
+        parent_obj = data.get("parentId") or data.get("parent_id") or ancestor_id
+        parent_id = str(parent_obj) if parent_obj else ""
+
+        # Section + link capture BEFORE MarkItDown (absolute URLs survive in HTML).
+        sections = split_html_sections(html, page_id=page_id)
+        all_links: list[dict[str, Any]] = []
+        for sec in sections:
+            for link in extract_section_links(
+                sec["html"], from_section_key=sec["section_key"]
+            ):
+                all_links.append(dict(link))
+
         markdown = self._html_to_markdown(html)
         markdown = await _scrub_async(markdown, self._config.pii_scrub)
 
-        category = _category_for(page_id, ancestor_id)
-        slug = _slugify(title)
+        category, slug, source = self._path_for(
+            page_id=page_id,
+            ancestor_id=ancestor_id,
+            space_key=space_key,
+            title=title,
+        )
+        space_for_url = space_key or (
+            "SC" if category in ("escrow", "hardship", "confluence") else category
+        )
         dp_code = _extract_dp_code(markdown) or f"confluence-{page_id}"
-        source = f"confluence/{category}/{slug}"
-        source_url = f"{self._wiki_base}/spaces/SC/pages/{page_id}/{quote(title)}"
+        source_url = (
+            f"{self._wiki_base}/spaces/{space_for_url}/pages/{page_id}/{quote(title)}"
+        )
+
+        sections_meta = [
+            {
+                "section_key": s["section_key"],
+                "anchor": s["anchor"],
+                "heading": s["heading"],
+                "heading_path": s["heading_path"],
+            }
+            for s in sections
+        ]
 
         metadata: dict[str, str] = {
             "source": source,
@@ -361,6 +532,11 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
             "title": title,
             "source_url": source_url,
             "confluence_page_id": page_id,
+            "page_id": page_id,
+            "space_key": space_for_url,
+            "parent_id": parent_id,
+            "sections_json": json.dumps(sections_meta),
+            "raw_links_json": json.dumps(all_links),
         }
 
         self._write_artifact(category, slug, metadata, markdown)

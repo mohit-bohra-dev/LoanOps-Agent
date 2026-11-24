@@ -165,11 +165,68 @@ def test_pgvector_filter_sql_scalar_and_any_of() -> None:
     sql, params = provider._filter_sql(
         {"read_only": True, "application_id": ["fees", "escrow"]}
     )
-    assert "(metadata->'read_only') = (:f0)::jsonb" in sql
-    assert "(metadata->'application_id') <@ (:f1)::jsonb" in sql
+    assert "CAST(:f0 AS jsonb)" in sql
+    assert "CAST(:f1 AS jsonb)" in sql
     assert params["f0"] == "true"
     assert params["f1"] == '["fees", "escrow"]'
     _ = sqlalchemy
+
+
+@pytest.mark.asyncio
+async def test_mock_hybrid_search_ranks_exact_code_match_first(
+    mock_store: MockVectorStoreProvider,
+) -> None:
+    """With flat embeddings, query_text boost must surface the exact code doc."""
+    await mock_store.ensure_namespace("hybrid", vector_size=3)
+    flat = [1.0, 0.0, 0.0]
+    await mock_store.upsert(
+        [
+            VectorDocument(
+                id="noise",
+                embedding=flat,
+                metadata={"path": "a.md"},
+                text="general escrow overage guidance",
+            ),
+            VectorDocument(
+                id="code",
+                embedding=flat,
+                metadata={"path": "b.md"},
+                text="Procedure DP17-TEST.v1 applies to annual analysis",
+            ),
+        ],
+        namespace="hybrid",
+    )
+    hits = await mock_store.search(
+        flat, query_text="DP17-TEST.v1", namespace="hybrid", top_k=2
+    )
+    assert hits
+    assert hits[0].id == "code"
+
+
+@pytest.mark.asyncio
+async def test_mock_search_without_query_text_unchanged(
+    mock_store: MockVectorStoreProvider,
+) -> None:
+    await mock_store.ensure_namespace("plain", vector_size=3)
+    await mock_store.upsert(
+        [
+            VectorDocument(
+                id="near",
+                embedding=[1.0, 0.0, 0.0],
+                metadata={},
+                text="DP17-TEST.v1 buried code",
+            ),
+            VectorDocument(
+                id="far",
+                embedding=[0.0, 1.0, 0.0],
+                metadata={},
+                text="unrelated",
+            ),
+        ],
+        namespace="plain",
+    )
+    hits = await mock_store.search([1.0, 0.0, 0.0], namespace="plain", top_k=2)
+    assert hits[0].id == "near"
 
 
 def test_azure_odata_filter_scalar_and_any_of() -> None:

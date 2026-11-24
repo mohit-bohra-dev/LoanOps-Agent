@@ -35,9 +35,12 @@ class PgVectorProvider(AbstractVectorStoreProvider):
 
     supports_any_of_filter: ClassVar[bool] = True
 
-    def __init__(self, engine: AsyncEngine, *, dimensions: int = 1536) -> None:
+    def __init__(
+        self, engine: AsyncEngine, *, dimensions: int = 1536, rrf_k: int = 60
+    ) -> None:
         self._engine = engine
         self._dimensions = dimensions
+        self._rrf_k = rrf_k
         self._initialised: set[str] = set()
 
     def _table_name(self, namespace: str) -> str:
@@ -101,11 +104,36 @@ class PgVectorProvider(AbstractVectorStoreProvider):
                         f"Table {table!r} exists with vector_size "
                         f"{current}, requested {vector_size}"
                     )
+                await self._ensure_tsv(namespace)
                 self._initialised.add(namespace)
                 return
 
         self._dimensions = vector_size
         await self._ensure_table(namespace)
+
+    async def _ensure_tsv(self, namespace: str) -> None:
+        """Idempotent tsvector column + GIN index for hybrid keyword search."""
+        table = self._table_name(namespace)
+        async with self._engine.begin() as conn:
+            await conn.execute(
+                text(
+                    f"""
+                    ALTER TABLE {table}
+                    ADD COLUMN IF NOT EXISTS tsv tsvector
+                    GENERATED ALWAYS AS (
+                        to_tsvector('english', coalesce(text, ''))
+                    ) STORED
+                    """
+                )
+            )
+            await conn.execute(
+                text(
+                    f"""
+                    CREATE INDEX IF NOT EXISTS {table}_tsv_idx
+                    ON {table} USING GIN (tsv)
+                    """
+                )
+            )
 
     async def _ensure_table(self, namespace: str) -> None:
         if namespace in self._initialised:
@@ -134,6 +162,7 @@ class PgVectorProvider(AbstractVectorStoreProvider):
                     """
                 )
             )
+        await self._ensure_tsv(namespace)
         self._initialised.add(namespace)
 
     def _filter_sql(
@@ -196,41 +225,135 @@ class PgVectorProvider(AbstractVectorStoreProvider):
         min_score: float = 0.0,
         filter: dict[str, Any] | None = None,
     ) -> list[SearchResult]:
-        _ = query_text  # hybrid FTS can be added; vector path is primary
         await self._ensure_table(namespace)
         table = self._table_name(namespace)
         filter_sql, filter_params = self._filter_sql(filter)
         embedding_str = "[" + ",".join(str(v) for v in embedding) + "]"
-        params: dict[str, Any] = {
+        q = (query_text or "").strip()
+
+        # Vector-only path when no keyword query (ApiIndex and callers that omit text).
+        if not q:
+            params: dict[str, Any] = {
+                "embedding": embedding_str,
+                "min_score": min_score,
+                "top_k": top_k,
+                **filter_params,
+            }
+            async with self._engine.connect() as conn:
+                rows = await conn.execute(
+                    text(
+                        f"""
+                        SELECT id, metadata, text,
+                               1 - (embedding <=> CAST(:embedding AS vector)) AS score
+                        FROM {table}
+                        WHERE 1 - (embedding <=> CAST(:embedding AS vector)) >= :min_score
+                        {filter_sql}
+                        ORDER BY embedding <=> CAST(:embedding AS vector)
+                        LIMIT :top_k
+                        """
+                    ),
+                    params,
+                )
+                return [
+                    SearchResult(
+                        id=row.id,
+                        score=float(row.score),
+                        metadata=row.metadata or {},
+                        text=row.text,
+                    )
+                    for row in rows
+                ]
+
+        # Hybrid: vector + keyword, fused with Reciprocal Rank Fusion.
+        fetch_k = max(top_k * 2, top_k)
+        vec_params: dict[str, Any] = {
             "embedding": embedding_str,
-            "min_score": min_score,
-            "top_k": top_k,
+            "top_k": fetch_k,
+            **filter_params,
+        }
+        kw_params: dict[str, Any] = {
+            "q": q,
+            "top_k": fetch_k,
             **filter_params,
         }
         async with self._engine.connect() as conn:
-            rows = await conn.execute(
-                text(
-                    f"""
-                    SELECT id, metadata, text,
-                           1 - (embedding <=> CAST(:embedding AS vector)) AS score
-                    FROM {table}
-                    WHERE 1 - (embedding <=> CAST(:embedding AS vector)) >= :min_score
-                    {filter_sql}
-                    ORDER BY embedding <=> CAST(:embedding AS vector)
-                    LIMIT :top_k
-                    """
-                ),
-                params,
-            )
-            return [
-                SearchResult(
-                    id=row.id,
-                    score=float(row.score),
-                    metadata=row.metadata or {},
-                    text=row.text,
+            vec_rows = (
+                await conn.execute(
+                    text(
+                        f"""
+                        SELECT id, metadata, text,
+                               1 - (embedding <=> CAST(:embedding AS vector)) AS score
+                        FROM {table}
+                        WHERE 1=1
+                        {filter_sql}
+                        ORDER BY embedding <=> CAST(:embedding AS vector)
+                        LIMIT :top_k
+                        """
+                    ),
+                    vec_params,
                 )
-                for row in rows
-            ]
+            ).fetchall()
+            kw_rows = (
+                await conn.execute(
+                    text(
+                        f"""
+                        SELECT id, metadata, text,
+                               ts_rank_cd(
+                                   tsv,
+                                   websearch_to_tsquery('english', :q)
+                               ) AS score
+                        FROM {table}
+                        WHERE tsv @@ websearch_to_tsquery('english', :q)
+                        {filter_sql}
+                        ORDER BY score DESC
+                        LIMIT :top_k
+                        """
+                    ),
+                    kw_params,
+                )
+            ).fetchall()
+
+        by_id: dict[str, dict[str, Any]] = {}
+        for rank, row in enumerate(vec_rows, start=1):
+            entry = by_id.setdefault(
+                row.id,
+                {
+                    "id": row.id,
+                    "metadata": row.metadata or {},
+                    "text": row.text,
+                    "rrf": 0.0,
+                },
+            )
+            entry["rrf"] += 1.0 / (self._rrf_k + rank)
+        for rank, row in enumerate(kw_rows, start=1):
+            entry = by_id.setdefault(
+                row.id,
+                {
+                    "id": row.id,
+                    "metadata": row.metadata or {},
+                    "text": row.text,
+                    "rrf": 0.0,
+                },
+            )
+            entry["rrf"] += 1.0 / (self._rrf_k + rank)
+
+        ranked = sorted(by_id.values(), key=lambda e: float(e["rrf"]), reverse=True)
+        out: list[SearchResult] = []
+        for entry in ranked:
+            score = float(entry["rrf"])
+            if score < min_score:
+                continue
+            out.append(
+                SearchResult(
+                    id=str(entry["id"]),
+                    score=score,
+                    metadata=dict(entry["metadata"]),
+                    text=entry["text"] if isinstance(entry["text"], str) else None,
+                )
+            )
+            if len(out) >= top_k:
+                break
+        return out
 
     async def delete(self, ids: list[str], *, namespace: str = "default") -> None:
         await self._ensure_table(namespace)
