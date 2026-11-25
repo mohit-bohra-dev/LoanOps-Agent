@@ -73,9 +73,8 @@ fast.txt
 output.json
 *.whl
 
-# Slidev Presentations
-presentations/*/node_modules/
-presentations/*/dist/
+# Presentations
+presentations/
 
 # Terraform
 .terraform/
