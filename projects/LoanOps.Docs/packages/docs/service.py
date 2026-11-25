@@ -326,6 +326,62 @@ class DocsService:
             (boosted if is_boost else rest).append(cand)
         return boosted + rest, related
 
+    def _expand_query_terms(self, query: str) -> str:
+        """ADR-036: append approved altLabels / narrower terms for keyword leg.
+
+        Caps: depth-1 taxonomy expansion, max 5 extra terms. Failures are silent.
+        """
+        try:
+            from packages.eakg.artifact_store import get_eakg_artifact_store
+            from packages.eakg.semantic.release import active_version, get_release
+            from packages.eakg.semantic.state import normalize_label
+
+            arts = get_eakg_artifact_store()
+            extras: list[str] = []
+            for domain in ("escrow", "hardship"):
+                ver = active_version(arts, domain)
+                if not ver:
+                    continue
+                release = get_release(arts, domain, ver) or {}
+                qn = normalize_label(query)
+                layers = release.get("layers") if isinstance(release.get("layers"), dict) else {}
+                vocab = list(release.get("candidates") or [])
+                if isinstance(layers, dict):
+                    vocab.extend(layers.get("vocabulary") or [])
+                for c in vocab:
+                    if not isinstance(c, dict):
+                        continue
+                    pref = str(c.get("pref_label") or c.get("label") or "")
+                    pn = normalize_label(pref)
+                    if pn and (pn in qn or qn in pn):
+                        for alt in c.get("alt_labels") or []:
+                            a = str(alt).strip()
+                            if a and a.lower() not in query.lower() and a not in extras:
+                                extras.append(a)
+                    if len(extras) >= 5:
+                        break
+                tax = layers.get("taxonomy") if isinstance(layers, dict) else None
+                if isinstance(tax, list):
+                    for edge in tax:
+                        if not isinstance(edge, dict):
+                            continue
+                        rel = edge.get("relation") if isinstance(edge.get("relation"), dict) else {}
+                        if rel.get("predicate") != "narrower":
+                            continue
+                        subj = normalize_label(str(rel.get("subject_id") or ""))
+                        obj = str(rel.get("object_id") or "")
+                        if subj and subj in qn and obj and obj not in extras:
+                            extras.append(obj)
+                        if len(extras) >= 5:
+                            break
+                if len(extras) >= 5:
+                    break
+            if not extras:
+                return query
+            return f"{query} {' '.join(extras[:5])}"
+        except Exception:  # noqa: BLE001
+            return query
+
     async def search(self, query: str, *, top_k: int = 5) -> str:
         from contextlib import asynccontextmanager
         from collections.abc import AsyncIterator
@@ -346,6 +402,8 @@ class DocsService:
             async with trace_span(name, attributes=dict(attrs), kind="subtool") as ctx:
                 yield ctx
 
+        expanded_query = self._expand_query_terms(query)
+
         async with _docs_span("docs.embed", query_len=len(query)) as emb_span:
             emb = await self._embedding.embed(query)
             emb_span.output = {"dims": len(emb.vector) if emb.vector else 0}
@@ -354,11 +412,11 @@ class DocsService:
         async with _docs_span(
             "docs.vector_search",
             retrieve_k=retrieve_k,
-            query=query[:200],
+            query=expanded_query[:200],
         ) as vs_span:
             hits = await self._store.search(
                 emb.vector,
-                query_text=query,
+                query_text=expanded_query,
                 namespace=self._namespace,
                 top_k=retrieve_k,
             )

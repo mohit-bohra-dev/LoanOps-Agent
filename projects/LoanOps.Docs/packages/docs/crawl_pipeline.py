@@ -8,9 +8,16 @@ and writes a crawl manifest + raw section links consumed by the downstream
 Params:
     dry_run (bool): estimate counts without writing anything. Default False.
     space_keys (list[str] | None): override ``DATA__CONFLUENCE__SPACE_KEYS``.
+    page_ids (list[str] | None): crawl only these Confluence page ids
+        (single-page friendly). Overrides ``DATA__CONFLUENCE__PAGE_IDS`` when set.
+    ancestor_ids (list[str] | None): expand book pages to leaf children.
     _heartbeat (Callable[[], None] | None): wired by the pipeline runner
         (``runner.execute_run``); this entrypoint calls it periodically
         during long crawls. Never persisted to the run ledger.
+
+When only ``page_ids`` / ``ancestor_ids`` are set (no ``space_keys``), the
+crawl **merges** into the existing manifest instead of treating missing
+pages as removed.
 """
 
 from __future__ import annotations
@@ -73,18 +80,30 @@ def _parse_local_frontmatter(text: str) -> dict[str, str]:
     return out
 
 
+def _as_str_list(raw: object) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    return [str(x).strip() for x in raw if str(x).strip()]
+
+
 async def _crawl_live(
     *,
     space_keys: list[str],
+    page_ids: list[str],
+    ancestor_ids: list[str],
     old_pages: dict[str, Any],
     heartbeat: Any,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], int, int]:
-    """Fetch every page in ``space_keys`` via the live Confluence REST API."""
+    """Fetch pages via Confluence REST (spaces and/or page_ids / ancestors)."""
     from packages.common.providers.policy_source import ConfluencePolicyProvider
 
     cfg = get_settings()
     crawl_cfg = cfg.data.confluence.model_copy(
-        update={"space_keys": space_keys, "page_ids": [], "ancestor_ids": []}
+        update={
+            "space_keys": space_keys,
+            "page_ids": page_ids,
+            "ancestor_ids": ancestor_ids,
+        }
     )
     provider = ConfluencePolicyProvider(crawl_cfg)
     pages = await provider.fetch_pages()
@@ -111,6 +130,18 @@ async def _crawl_live(
         else:
             fetched += 1
 
+        meta_keys = (
+            "owner_id",
+            "author_id",
+            "created_at",
+            "modified_at",
+            "labels",
+            "effective_date",
+            "expiration_date",
+        )
+        page_metadata = {
+            k: page.metadata[k] for k in meta_keys if page.metadata.get(k)
+        }
         new_pages[page_id] = {
             "path": rel_path,
             "space_key": page.metadata.get("space_key", ""),
@@ -119,6 +150,7 @@ async def _crawl_live(
             "source_url": page.metadata.get("source_url", ""),
             "parent_id": page.metadata.get("parent_id", ""),
             "section_keys": _section_keys(page.metadata.get("sections_json")),
+            "metadata": page_metadata,
             "_body": page.content,
             "_unchanged": unchanged,
         }
@@ -185,25 +217,37 @@ async def _crawl_cache(
 
 
 async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
-    """Crawl Confluence spaces, persisting the SOP cache + crawl manifest.
+    """Crawl Confluence spaces or selected pages; write SOP cache + manifest.
 
-    Live mode (``DATA__SOP_CONFLUENCE_MODE=live`` + space keys configured)
-    fetches every page in the target spaces via REST. Otherwise falls back
-    to re-scanning the offline artifact cache
-    (``DATA__CONFLUENCE__ARTIFACT_DIR``). Returns ``status="failed"`` with a
-    clear error when neither source is available.
+    Live fetch when credentials are set and targets exist:
+    ``space_keys`` and/or ``page_ids`` and/or ``ancestor_ids`` (params override
+    settings). Explicit ``page_ids`` / ``ancestor_ids`` / ``space_keys`` in
+    params force live even if ``DATA__SOP_CONFLUENCE_MODE=cache``.
+
+    Otherwise falls back to re-scanning the offline artifact cache
+    (``DATA__CONFLUENCE__ARTIFACT_DIR``).
     """
     dry_run = bool(params.get("dry_run") or False)
     heartbeat = params.pop("_heartbeat", None)
     cfg = get_settings()
     confluence_cfg = cfg.data.confluence
 
-    override_space_keys = params.get("space_keys")
-    space_keys = (
-        [str(s) for s in override_space_keys]
-        if isinstance(override_space_keys, list) and override_space_keys
-        else list(confluence_cfg.space_keys)
+    # Any explicit target key isolates the crawl from .env defaults for the
+    # other target lists (Scenario C: ancestor_ids alone must not inherit
+    # DATA__CONFLUENCE__PAGE_IDS).
+    explicit_targets = any(
+        k in params and params.get(k) is not None
+        for k in ("space_keys", "page_ids", "ancestor_ids")
     )
+    if explicit_targets:
+        space_keys = _as_str_list(params.get("space_keys"))
+        page_ids = _as_str_list(params.get("page_ids"))
+        ancestor_ids = _as_str_list(params.get("ancestor_ids"))
+    else:
+        space_keys = list(confluence_cfg.space_keys)
+        page_ids = list(confluence_cfg.page_ids)
+        ancestor_ids = list(confluence_cfg.ancestor_ids)
+    has_targets = bool(space_keys or page_ids or ancestor_ids)
 
     try:
         arts = get_eakg_artifact_store()
@@ -220,18 +264,28 @@ async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
         old_manifest.get("pages") if isinstance(old_manifest.get("pages"), dict) else {}
     )
 
-    use_live = bool(
-        space_keys
-        and cfg.data.sop_confluence_mode == "live"
-        and confluence_cfg.base_url
+    creds_ok = bool(
+        confluence_cfg.base_url
         and confluence_cfg.username
         and confluence_cfg.api_token
     )
+    use_live = bool(
+        has_targets
+        and creds_ok
+        and (cfg.data.sop_confluence_mode == "live" or explicit_targets)
+    )
 
+    # Scoped live crawl (page_ids/ancestors, no space) merges; full space/cache replaces.
+    scoped = False
     if use_live:
+        scoped = bool(page_ids or ancestor_ids) and not space_keys
         try:
             new_pages, raw_links, fetched, skipped = await _crawl_live(
-                space_keys=space_keys, old_pages=old_pages, heartbeat=heartbeat
+                space_keys=space_keys,
+                page_ids=page_ids,
+                ancestor_ids=ancestor_ids,
+                old_pages=old_pages,
+                heartbeat=heartbeat,
             )
         except Exception as exc:  # noqa: BLE001
             logger.exception("crawl_confluence_spaces: live fetch failed")
@@ -244,12 +298,12 @@ async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
         cache_dir = Path(confluence_cfg.artifact_dir)
         has_cache = cache_dir.is_dir() and any(cache_dir.rglob("*.md"))
         if not has_cache and not old_pages:
-            # Never crawled before and nothing cached — genuinely no source.
             return {
                 "status": "failed",
                 "error": (
                     "no_confluence_source: set DATA__SOP_CONFLUENCE_MODE=live with "
-                    "DATA__CONFLUENCE__SPACE_KEYS (or pass a space_keys param), or "
+                    "SPACE_KEYS / PAGE_IDS / ANCESTOR_IDS (or pass page_ids / "
+                    "space_keys params), or "
                     f"populate the offline cache at {cache_dir}"
                 ),
                 "dry_run": dry_run,
@@ -259,17 +313,40 @@ async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
                 cache_dir=cache_dir, old_pages=old_pages, heartbeat=heartbeat
             )
         else:
-            # Cache emptied since the last crawl — report everything removed.
             new_pages, raw_links, fetched, skipped = {}, [], 0, 0
 
-    removed_ids = sorted(set(old_pages) - set(new_pages))
-
-    # Hash the stable manifest shape only (exclude ephemeral page bodies /
-    # per-run flags) so dry-run and real-run hashes match for the same crawl.
-    stored_pages = {
+    batch_pages = {
         pid: {k: v for k, v in entry.items() if not k.startswith("_")}
         for pid, entry in new_pages.items()
     }
+
+    if scoped:
+        # Keep previously crawled pages; only upsert this batch.
+        stored_pages = {
+            **{
+                str(k): v
+                for k, v in old_pages.items()
+                if isinstance(v, dict)
+            },
+            **batch_pages,
+        }
+        removed_ids: list[str] = []
+        # Merge raw links: drop old edges from pages in this batch, keep others.
+        old_raw = arts.get_kv("docs.raw_section_links") or {}
+        old_links = old_raw.get("links") if isinstance(old_raw.get("links"), list) else []
+        batch_ids = set(batch_pages)
+        kept = [
+            link
+            for link in old_links
+            if isinstance(link, dict)
+            and str(link.get("from_page_id") or "") not in batch_ids
+        ]
+        merged_links = kept + list(raw_links)
+    else:
+        stored_pages = batch_pages
+        removed_ids = sorted(set(old_pages) - set(new_pages))
+        merged_links = list(raw_links)
+
     crawl_hash = content_hash_payload(stored_pages)
 
     if dry_run:
@@ -280,6 +357,10 @@ async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
             "pages_removed": len(removed_ids),
             "dry_run": True,
             "crawl_hash": crawl_hash,
+            "scoped": scoped,
+            "page_ids": page_ids,
+            "ancestor_ids": ancestor_ids,
+            "space_keys": space_keys,
         }
 
     for entry in new_pages.values():
@@ -290,9 +371,15 @@ async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
             arts.put_sop_page(str(entry["path"]), body)
 
     arts.put_kv("docs.crawl_manifest", {"crawl_hash": crawl_hash, "pages": stored_pages})
-    arts.put_kv("docs.raw_section_links", {"crawl_hash": crawl_hash, "links": raw_links})
+    arts.put_kv(
+        "docs.raw_section_links",
+        {"crawl_hash": crawl_hash, "links": merged_links},
+    )
     if removed_ids:
-        arts.put_kv("docs.removed_pages", {"crawl_hash": crawl_hash, "removed": removed_ids})
+        arts.put_kv(
+            "docs.removed_pages",
+            {"crawl_hash": crawl_hash, "removed": removed_ids},
+        )
 
     return {
         "status": "ok",
@@ -301,4 +388,17 @@ async def run_crawl_confluence_spaces(params: dict[str, Any]) -> dict[str, Any]:
         "pages_removed": len(removed_ids),
         "dry_run": False,
         "crawl_hash": crawl_hash,
+        "scoped": scoped,
+        "page_ids": page_ids,
+        "ancestor_ids": ancestor_ids,
+        "space_keys": space_keys,
+        "pages": [
+            {
+                "page_id": pid,
+                "title": str(entry.get("title") or ""),
+                "path": str(entry.get("path") or ""),
+                "version": str(entry.get("version") or ""),
+            }
+            for pid, entry in batch_pages.items()
+        ],
     }

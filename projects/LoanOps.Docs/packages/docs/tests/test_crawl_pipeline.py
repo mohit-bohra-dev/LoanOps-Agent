@@ -134,6 +134,155 @@ async def test_crawl_no_source_fails_clearly(
 
 
 @pytest.mark.asyncio
+async def test_crawl_page_ids_merges_scoped_without_removing_others(
+    tmp_path: Path, file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Single-page live crawl must merge, not wipe the rest of the manifest."""
+    cache_dir = tmp_path / "confluence_cache"
+    cache_dir.mkdir()
+    _set_cache_dir(monkeypatch, cache_dir)
+    monkeypatch.setenv("DATA__SOP_CONFLUENCE_MODE", "cache")
+    monkeypatch.setenv("DATA__CONFLUENCE__BASE_URL", "https://example.atlassian.net")
+    monkeypatch.setenv("DATA__CONFLUENCE__USERNAME", "u")
+    monkeypatch.setenv("DATA__CONFLUENCE__API_TOKEN", "t")
+    from packages.common.settings import get_settings
+
+    get_settings.cache_clear()
+
+    file_store.put_kv(
+        "docs.crawl_manifest",
+        {
+            "crawl_hash": "old",
+            "pages": {
+                "111": {"path": "a.md", "version": "1", "section_keys": []},
+                "222": {"path": "b.md", "version": "1", "section_keys": []},
+            },
+        },
+    )
+    file_store.put_kv(
+        "docs.raw_section_links",
+        {
+            "crawl_hash": "old",
+            "links": [
+                {"from_page_id": "111", "from_section_key": "111#root", "to_page_id": "222"},
+                {"from_page_id": "222", "from_section_key": "222#root", "to_page_id": "111"},
+            ],
+        },
+    )
+
+    async def _fake_live(**kwargs: object) -> tuple[dict, list, int, int]:
+        return (
+            {
+                "222": {
+                    "path": "confluence/escrow/updated.md",
+                    "space_key": "SC",
+                    "title": "Updated",
+                    "version": "9",
+                    "source_url": "https://example/wiki",
+                    "parent_id": "",
+                    "section_keys": ["222#root"],
+                    "_body": "# Updated\n",
+                    "_unchanged": False,
+                }
+            },
+            [
+                {
+                    "from_page_id": "222",
+                    "from_section_key": "222#root",
+                    "to_page_id": "999",
+                    "anchor_text": "x",
+                }
+            ],
+            1,
+            0,
+        )
+
+    monkeypatch.setattr(
+        "packages.docs.crawl_pipeline._crawl_live",
+        _fake_live,
+    )
+
+    report = await run_crawl_confluence_spaces(
+        {"dry_run": False, "page_ids": ["222"], "space_keys": [], "ancestor_ids": []}
+    )
+
+    assert report["status"] == "ok"
+    assert report["scoped"] is True
+    assert report["pages_removed"] == 0
+    assert report["pages_fetched"] == 1
+
+    manifest = file_store.get_kv("docs.crawl_manifest")
+    assert manifest is not None
+    assert set(manifest["pages"]) == {"111", "222"}
+    assert manifest["pages"]["222"]["version"] == "9"
+    assert manifest["pages"]["111"]["path"] == "a.md"
+
+    raw = file_store.get_kv("docs.raw_section_links")
+    assert raw is not None
+    links = raw["links"]
+    assert any(link.get("from_page_id") == "111" for link in links)
+    assert any(link.get("to_page_id") == "999" for link in links)
+    # Old edges from page 222 replaced by the new batch.
+    assert sum(1 for link in links if link.get("from_page_id") == "222") == 1
+
+
+@pytest.mark.asyncio
+async def test_crawl_ancestor_ids_only_ignores_env_page_ids(
+    tmp_path: Path, file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Explicit ancestor_ids must not inherit DATA__CONFLUENCE__PAGE_IDS."""
+    cache_dir = tmp_path / "confluence_cache"
+    cache_dir.mkdir()
+    _set_cache_dir(monkeypatch, cache_dir)
+    monkeypatch.setenv("DATA__SOP_CONFLUENCE_MODE", "cache")
+    monkeypatch.setenv("DATA__CONFLUENCE__BASE_URL", "https://example.atlassian.net")
+    monkeypatch.setenv("DATA__CONFLUENCE__USERNAME", "u")
+    monkeypatch.setenv("DATA__CONFLUENCE__API_TOKEN", "t")
+    monkeypatch.setenv("DATA__CONFLUENCE__PAGE_IDS", '["999","888"]')
+    monkeypatch.setenv("DATA__CONFLUENCE__SPACE_KEYS", '["SC"]')
+    from packages.common.settings import get_settings
+
+    get_settings.cache_clear()
+
+    captured: dict[str, object] = {}
+
+    async def _fake_live(**kwargs: object) -> tuple[dict, list, int, int]:
+        captured.update(kwargs)
+        return (
+            {
+                "417": {
+                    "path": "confluence/escrow/leaf.md",
+                    "space_key": "SC",
+                    "title": "Leaf",
+                    "version": "1",
+                    "source_url": "https://example/wiki",
+                    "parent_id": "188",
+                    "section_keys": ["417#root"],
+                    "_body": "# Leaf\n",
+                    "_unchanged": False,
+                }
+            },
+            [],
+            1,
+            0,
+        )
+
+    monkeypatch.setattr("packages.docs.crawl_pipeline._crawl_live", _fake_live)
+
+    report = await run_crawl_confluence_spaces(
+        {"dry_run": False, "ancestor_ids": ["1887175360"]}
+    )
+
+    assert report["status"] == "ok"
+    assert report["scoped"] is True
+    assert captured.get("page_ids") == []
+    assert captured.get("space_keys") == []
+    assert captured.get("ancestor_ids") == ["1887175360"]
+    assert report.get("ancestor_ids") == ["1887175360"]
+    assert report.get("page_ids") == []
+
+
+@pytest.mark.asyncio
 async def test_crawl_calls_heartbeat_periodically(
     tmp_path: Path, file_store: FileEakgArtifactStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:

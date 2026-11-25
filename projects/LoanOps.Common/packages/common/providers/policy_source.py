@@ -192,6 +192,21 @@ def _extract_dp_code(text: str) -> str:
     return match.group(1) if match else ""
 
 
+_EFFECTIVE_RE = re.compile(
+    r"(?i)effective\s+date\s*[:\-]\s*([0-9]{1,4}[-/][0-9]{1,2}[-/][0-9]{1,4})"
+)
+_EXPIRATION_RE = re.compile(
+    r"(?i)(?:expiration|expiry)\s+date\s*[:\-]\s*([0-9]{1,4}[-/][0-9]{1,2}[-/][0-9]{1,4})"
+)
+
+
+def _extract_dates_from_text(text: str) -> tuple[str, str]:
+    """Return (effective_date, expiration_date) when explicitly present in body."""
+    eff = _EFFECTIVE_RE.search(text)
+    exp = _EXPIRATION_RE.search(text)
+    return (eff.group(1) if eff else "", exp.group(1) if exp else "")
+
+
 class ConfluencePolicyProvider(AbstractPolicySourceProvider):
     """Fetch Confluence pages (seeds and/or whole spaces), scrub, return PolicyPages."""
 
@@ -394,6 +409,21 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
             leaves.append(child_id)
         return leaves
 
+    async def _fetch_labels(
+        self, client: httpx.AsyncClient, page_id: str
+    ) -> list[str]:
+        try:
+            payload = await self._get_json_with_retry(
+                client, f"{self._api_base}/pages/{page_id}/labels", params={"limit": "50"}
+            )
+        except Exception:  # noqa: BLE001
+            return []
+        out: list[str] = []
+        for row in payload.get("results") or []:
+            if isinstance(row, dict) and row.get("name"):
+                out.append(str(row["name"]))
+        return out
+
     async def _list_children(
         self, client: httpx.AsyncClient, page_id: str
     ) -> list[dict[str, Any]]:
@@ -487,6 +517,23 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
         parent_obj = data.get("parentId") or data.get("parent_id") or ancestor_id
         parent_id = str(parent_obj) if parent_obj else ""
 
+        # Source-backed metadata only (ADR-036) — never invent missing fields.
+        owner_id = str(data.get("ownerId") or data.get("owner_id") or "")
+        author_id = str(
+            (data.get("version") or {}).get("authorId")
+            or data.get("authorId")
+            or data.get("author_id")
+            or ""
+        )
+        created_at = str(data.get("createdAt") or data.get("created_at") or "")
+        modified_at = str(
+            (data.get("version") or {}).get("createdAt")
+            or data.get("modifiedAt")
+            or data.get("modified_at")
+            or ""
+        )
+        labels = await self._fetch_labels(client, page_id)
+
         # Section + link capture BEFORE MarkItDown (absolute URLs survive in HTML).
         sections = split_html_sections(html, page_id=page_id)
         all_links: list[dict[str, Any]] = []
@@ -498,6 +545,7 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
 
         markdown = self._html_to_markdown(html)
         markdown = await _scrub_async(markdown, self._config.pii_scrub)
+        effective_date, expiration_date = _extract_dates_from_text(markdown)
 
         category, slug, source = self._path_for(
             page_id=page_id,
@@ -538,6 +586,21 @@ class ConfluencePolicyProvider(AbstractPolicySourceProvider):
             "sections_json": json.dumps(sections_meta),
             "raw_links_json": json.dumps(all_links),
         }
+        # Optional Confluence / body facts — omit empty to avoid inventing values.
+        if owner_id:
+            metadata["owner_id"] = owner_id
+        if author_id:
+            metadata["author_id"] = author_id
+        if created_at:
+            metadata["created_at"] = created_at
+        if modified_at:
+            metadata["modified_at"] = modified_at
+        if labels:
+            metadata["labels"] = json.dumps(labels)
+        if effective_date:
+            metadata["effective_date"] = effective_date
+        if expiration_date:
+            metadata["expiration_date"] = expiration_date
 
         self._write_artifact(category, slug, metadata, markdown)
 
