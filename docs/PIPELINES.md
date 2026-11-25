@@ -31,8 +31,11 @@ Related: [`EAKG_COMMITTED_VS_LOCAL.md`](EAKG_COMMITTED_VS_LOCAL.md),
 | **Crawl Confluence spaces** | Allowlisted Confluence spaces | `sop_page_cache` + crawl manifest + raw section links | Input for link graph + embeddings |
 | **SOP → link graph** | Raw section hyperlinks | `docs.doc_links` (section edges + provenance) | One-hop linked-section expand at query time |
 | **SOP → docs embeddings** | Crawl cache / live Confluence | Vectors + tsvector in namespace `docs` (pgvector) | Hybrid cited policy answers |
-| **SOP → ontology discovery** | SOP sections (manual) | Pending ontology candidates | HITL SemVer domain packs |
-| **SOP → ontology concepts** | Approved ontology releases | `docs.section_concepts` + GraphDB | Concept boost + RDF |
+| **Semantic discover** | Crawled SOP sections (manual) | Proposed candidates per layer (vocab/meta/taxo/thes/onto/CQ) | HITL semantic packs (ADR-036) |
+| **Semantic assist** | Active pack + SOP sections | Findings + proposed gap terms/edges only | Never publishes (ADR-036 amend) |
+| **SOP → ontology discovery** | SOP sections (manual) | Pending ontology-layer candidates | HITL SemVer domain packs |
+| **SOP → knowledge graph** | Active semantic pack + SOPs | GraphDB `sop_kg/*` + `docs.section_concepts` | Governed facts + concept boost |
+| **SOP → ontology concepts** | Approved releases (alias: KG mentions) | `docs.section_concepts` | Concept boost + RDF |
 | **Ontology → concept embeddings** | Approved concepts | Namespace `ontology_concepts` | Non-citable concept match |
 | **SOP → GraphRAG (doc KG)** | `docs.doc_links` + SOP corpus | Document communities / topic map | Multi-doc context (off by default) |
 | **Code → Engineering KG** | App AST (Graphify on clones) | `engineering/graph.json` (+ links) | “Where in code is this op?” (dev; not main chat discovery) |
@@ -67,8 +70,14 @@ Engineering KG is optional code navigation, not the default agent menu.
 | **Crawl Confluence spaces** (`crawl_confluence_spaces`) | Allowlisted spaces / seeds | `sop_page_cache`, `docs.crawl_manifest`, `docs.raw_section_links` | Space SC page → section keys + links | Org-wide SOP crawl with version skip (ADR-035) |
 | **SOP → link graph** (`sop_to_link_graph`) | Raw section links + manifest | `docs.doc_links` | Section A → section B hyperlink edge | Provenance-bearing section graph for query expand |
 | **SOP / policy ingest** (`sop_to_doc_embeddings`) | Crawl cache / live Confluence | Vector namespace `docs` (pgvector + tsvector) | Confluence page → chunk in `docs` | Hybrid search; stable chunk metadata (no stamped links/concepts) |
-| **SOP ontology discovery** (`sop_to_ontology_discovery`) | SOP sections (manual) | Pending proposals `ontology:<domain>` | Heading/LLM candidate → pending_review | Never mutates approved ontology |
-| **SOP ontology concepts** (`sop_to_ontology_concepts`) | Active SemVer releases | `docs.section_concepts` + GraphDB | Section mentions approved concept | SHACL-gated RDF; query-time join |
+| **Semantic vocabulary** (`semantic_vocabulary`) | Crawled SOPs | Proposals `semantic:vocabulary:<domain>` | Term → proposed | ADR-036 Stage 1; never mutates packs |
+| **Semantic metadata schema** (`semantic_metadata_schema`) | Crawl page/section fields | Proposals `semantic:metadata_schema:<domain>` | Field → proposed | ADR-036 Stage 2 |
+| **Semantic taxonomy** (`semantic_taxonomy`) | Approved vocabulary + headings | Proposals `semantic:taxonomy:<domain>` | broader/narrower → proposed | ADR-036 Stage 3; requires approved vocab |
+| **Semantic thesaurus** (`semantic_thesaurus`) | Approved vocab + embeddings + links | Proposals `semantic:thesaurus:<domain>` | related/closeMatch → proposed | ADR-036 Stage 4; no auto-merge |
+| **Semantic ontology** (`semantic_ontology`) | SOP sections (manual) | Proposals `ontology:<domain>` | Class/property → proposed | ADR-036 Stage 5; no embedding auto-merge |
+| **Semantic competency questions** (`semantic_competency_questions`) | Pack + SOPs | Proposals `semantic:competency_question:<domain>` | CQ → proposed | ADR-036 amend; coverage checks |
+| **Semantic assist** (`semantic_assist`) | Pack + SOPs | `semantic.assist.<domain>` findings + proposed vocab/taxo | Gap note → proposed | ADR-036 amend; never decide/publish |
+| **SOP → knowledge graph** (`sop_to_knowledge_graph`) | Active pack + crawl | GraphDB named graphs + section_concepts | Page fact + quote hash | Stage 6; `mode=full\|mentions`; requires ontology |
 | **Ontology concept embeddings** | Approved concepts | Namespace `ontology_concepts` | Label+definition → vector | Non-citable boost source |
 | **GraphRAG build** | `docs.doc_links` + SOP corpus | **Product:** Postgres `eakg_graphrag`. **File:** `Postgres/graphrag/` | Escrow SOP cluster → communities id `c0001` | Soft-fails if link graph missing; off by default |
 | **EAKG capability embeddings** | Merged EAKG capability text | **Product:** Postgres embeddings table. **File:** `Postgres/embeddings.json` | capability text → vector row | Natural-language ranking for capability search |
@@ -344,7 +353,9 @@ logic — only catalog, trigger, and run history.
 
 **Catalog:** `openapi_to_api_index`, `eakg_sync_nightly`, `code_to_eakg`,
 `eakg_to_capability_embeddings`, `crawl_confluence_spaces`, `sop_to_link_graph`,
-`sop_to_doc_embeddings`, `sop_to_ontology_discovery`, `sop_to_ontology_concepts`,
+`sop_to_doc_embeddings`, `semantic_vocabulary`, `semantic_metadata_schema`,
+`semantic_taxonomy`, `semantic_thesaurus`, `semantic_ontology`,
+`semantic_competency_questions`, `semantic_assist`, `sop_to_knowledge_graph`,
 `ontology_to_concept_embeddings`, `sop_to_graphrag`,
 `code_to_engineering_kg`.
 

@@ -1,3 +1,114 @@
+## [2026-11-25] — Split semantic pipelines per layer (ADR-036)
+
+**Session type:** Implementation
+
+**Completed:**
+- One catalog pipeline per layer: `semantic_vocabulary`, `semantic_metadata_schema`,
+  `semantic_taxonomy`, `semantic_thesaurus`, `semantic_ontology`,
+  `semantic_competency_questions`
+- Deleted aliases: `semantic_discover`, `sop_to_ontology_discovery`,
+  `sop_to_ontology_concepts`
+- `PipelineSpec.requires_approved_layers` (informational); listed in runner catalog
+- `LAYER_PIPELINES` map; `POST /ontology/discover` returns real `pipeline_id`
+- No inter-layer `downstream` cascade (HITL gates hops)
+- Docs: PIPELINES.md, CAPABILITY_KNOWLEDGE_GRAPH.md, sop-semantic-foundation /
+  governance / extraction READMEs; ADR-036 amendment in decisions.md
+- Tests: `test_semantic_catalog.py` + focused suite — 36 passed
+
+---
+
+## [2026-11-25] — LLM audit follow-ups (labels, counters, thesaurus, assist, ontology props)
+
+**Session type:** Implementation
+
+**Completed:**
+- KG unknowns: `proposed_by=kg_extraction` (not llm); thesaurus scores `embedding`
+- Vocab + ontology discovery reports: `llm_attempted` / `llm_failed` / `llm_kept` / …
+- Thesaurus: link-graph `related` from `docs.doc_links`; closeMatch greedy cap (default 5/term)
+- Assist: Governance tab **Run assist** button only (no auto POST); hierarchy requires approved vocab both ends
+- Ontology LLM: `class` / `object_property` / `data_property`; domain+range kept only if both substrings in quote
+- Tests: thesaurus cap/link-graph, ontology property grounding; 15 focused green
+
+---
+
+## [2026-11-25] — ADR-036 amendment: governance + AI assist
+
+**Session type:** Implementation
+
+**Completed:**
+- `semantic/governance.py` — owners, denylist, self-approval ban, drift, history/changelog
+- `semantic/competency.py` — CQ layer (human + grounded LLM suggest + evaluate)
+- `semantic/validation.py` — matrix; publish blocks SHACL/cycles
+- `semantic/assist.py` + pipeline `semantic_assist` — proposals/findings only
+- Metadata section fields + status/owner; taxonomy heading signal; KG relation facts + PROV-O; `facts_written` without graph write
+- Routes: governance/history/changelog/validation/assist/CQ; Semantics Governance tab
+- Tests: governance, competency, validation, assist, taxonomy heading, kg prov
+- Pilot script uses steward + AI-publish denial
+
+**Governed pilot re-run:** `escrow` **0.3.0** (steward); AI publish blocked;
+validation pass; taxo writes=4 (heading signal); KG facts_written=**71**
+(write_graph=False); CQ approved=1; meta section fields=20 candidates.
+
+**Next:** LLM pilot after SSO.
+
+---
+
+## [2026-11-25] — ADR-036 Phase 10 escrow pilot (structural)
+
+**Session type:** Pilot / eval baseline
+
+**Run id:** `escrow-semantic-pilot-2026-11-25`  
+**Script:** `scripts/run_escrow_semantic_pilot.py`  
+**Artifacts:** `data/pipeline_store/escrow_semantic_pilot_report.json`, `…/escrow_semantic_pilot_baselines.json`
+
+**Corpus:** Scenario C ancestor crawl — pages `1887175360` (Escrow Management), `4178706738` (Escrow Removal - Low UPB); `crawl_pages=2`.
+
+**Layer counts (structural-only, LLM disabled):**
+
+| Layer | candidates_written |
+|-------|-------------------|
+| vocabulary | 22 |
+| metadata_schema | 13 |
+| taxonomy | 1 |
+| thesaurus | 54 |
+| ontology | 47 |
+
+**Publish:** status=ok, version=`0.2.0`, concepts=666, pack_schema=2  
+**KG:** pages=2, facts_written=0 (no LLM), sections_tagged=14, unknowns=0, provenance_coverage=1.0 (vacuous)  
+**Concept embeddings:** 12 (stub embedder)  
+**Cost:** `$0.00` / llm_calls=0 (SSO unavailable)
+
+**Metric baselines (report-only gate = these numbers until LLM pilot):**
+- vocab_precision_vs_gold: **0.0566** (53 predicted / 5 gold)
+- vocab_duplicate_rate: **0.4151**
+- relationship P/R: **0.0 / 0.0**
+- hybrid golden lines: 31; gold files present under `data/eval/semantic/`
+
+**Risk:** Full LLM extraction + live cascade still needs `aws sso login --profile dev`.
+
+**Next:** Re-run pilot with Bedrock to lift KG facts / vocab precision; amend ADR-036 thresholds only upward from LLM baseline.
+
+---
+
+## [2026-11-25] — ADR-036 Governed SOP Semantic Foundation
+
+**Session type:** Implementation
+
+**Completed:**
+- Phase 0: crawl explicit-target isolation; `sop_to_doc_embeddings` → `run_sop_to_doc_embeddings`; ADR-036; `.ai/specs/sop-semantic-foundation/`
+- Phase 1: `packages.eakg.semantic` (state, confidence, release/SKOS, discover); embedding auto-merge removed
+- Phases 2–5: vocabulary / metadata_schema / taxonomy / thesaurus discovery; Core Ontology 4.1.0 + sop_metadata shapes; Confluence metadata capture
+- Phase 6: `sop_to_knowledge_graph` + concepts catalog alias (mentions mode)
+- Phase 7–8: query expansion, MCP `query_sop_knowledge`, `/kg/*`, Semantics portal, pipeline pages[] drawer
+- Phase 9: semantic_metrics + gold JSONL stubs; PIPELINES/prompt/TASKS updates
+- Phase 10: structural escrow pilot publish `0.2.0` + baselines recorded (LLM deferred)
+
+**Risk:** Live LLM pilot still SSO/Bedrock gated.
+
+**Next:** `aws sso login --profile dev` then re-run pilot for LLM KG facts.
+
+---
+
 ## [2026-11-23] — ADR-035 Phase 0–3: hybrid SOP RAG + ontology governance
 
 **Session type:** Implementation

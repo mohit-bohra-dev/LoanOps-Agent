@@ -1018,3 +1018,75 @@ this ADR.
 
 **Status:** Accepted 2026-11-23.
 
+## ADR-036 — Governed semantic foundation (vocabulary → KG)
+
+**Decision:** Extend ADR-035 into a six-layer Ontology Pipeline for SOP
+semantics: controlled vocabulary → metadata schema → taxonomy → thesaurus →
+ontology → knowledge graph. All layers share one event-sourced candidate model
+with a `layer` field and one SemVer **semantic pack** per domain
+(`ontology.release.<domain>.<ver>`, `pack_schema: 2`, pointer
+`ontology.active.<domain>`). Discovery writes `proposed` only; only approved
+layers of the active pack feed the next stage and KG extraction. Embedding
+similarity may suggest duplicates/closeMatch but **never** auto-merges
+candidates. Core Ontology advances to **4.1.0** (SKOS ConceptScheme alignment,
+SOP metadata / process I/O classes, PROV-O provenance). Vectors remain
+**pgvector** (ADR-034). No new env vars, providers, or services — pipeline
+params + existing `/ontology/*` scopes cover all layers. GraphRAG stays off by
+default and non-citable. Agent context tags facts as
+`documented | ontology_inferred | hypothesis | unknown`.
+
+**Context:** ADR-035 collapsed vocabulary/taxonomy/thesaurus into a single
+ontology discovery pass and auto-merged embedding-similar labels. That skips
+Jessica Talisman-style semantic maturity and violates “never merge on
+similarity alone.” Metadata from Confluence was under-captured. Process KG
+(ADR-028) and concept mentions (Phase 3) were disconnected from governed
+packs.
+
+**Alternatives:** Greenfield microservices per layer; stamp concepts into chunk
+metadata; reintroduce Qdrant; auto-approve vocabulary; treat GraphRAG summaries
+as citations.
+
+**Reasoning:** One model + pack preserves ADR-035 HITL/SemVer while adding the
+missing foundation stages. Query-time joins keep embeddings stable. Provenance
+and SHACL keep KG trustworthy. Extends ADR-028/029/035; no threshold lowering.
+
+**Status:** Accepted 2026-11-25.
+
+### Amendment — Governance + AI-assisted engineering (2026-11-25)
+
+**Decision:** Add cross-cutting **Semantic Governance** and **AI-Assisted
+Semantic Engineering** without new env vars/providers:
+
+1. **Competency questions** are a reviewable layer (`competency_question`) with
+   human add + grounded LLM suggest; SPARQL or concept-coverage evaluation.
+2. **Governance identity:** denylist reviewers (`ai`/`llm`/`system`/`pipeline`/
+   `anonymous`) may not approve/publish; no self-approval; when
+   `semantic.governance.<domain>` is configured, only owners may publish
+   (unconfigured domains keep back-compat with `governance: unconfigured`).
+3. **Validation matrix** at publish: blocking on SHACL fail, taxonomy cycles,
+   and governance identity; report-only for missing definitions, orphans,
+   duplicate labels, CQ coverage, source drift.
+4. **AI assist** (`semantic_assist` pipeline) writes proposed candidates +
+   findings only — never `decide`/`publish`.
+5. Metadata gains section-level fields + normalized status/owner; taxonomy
+   gains heading-hierarchy signal; KG gains property-guided relations +
+   PROV-O provenance and accurate `facts_written` when `write_graph=False`.
+
+**Status:** Accepted 2026-11-25 (implements Ontology Pipeline refresh —
+governance + AI partnership).
+
+### Amendment — One catalog pipeline per layer (2026-11-25)
+
+**Decision:** Replace the shared `semantic_discover` dispatcher with one
+catalog pipeline per semantic layer (`semantic_vocabulary`,
+`semantic_metadata_schema`, `semantic_taxonomy`, `semantic_thesaurus`,
+`semantic_ontology`, `semantic_competency_questions`). Delete alias pipelines
+`sop_to_ontology_discovery` (renamed to `semantic_ontology`) and
+`sop_to_ontology_concepts` (use `sop_to_knowledge_graph` with `mode=mentions`).
+`POST /ontology/discover` keeps its `layer` body field and maps to the layer
+pipeline via `LAYER_PIPELINES`. No inter-layer `downstream` cascade — HITL
+approve/publish gates every hop. `PipelineSpec.requires_approved_layers` is
+informational only.
+
+**Status:** Accepted 2026-11-25.
+

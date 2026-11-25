@@ -9,7 +9,11 @@ Use these instead of treating every open checkbox as equal priority.
 ### Now (MCP platform)
 
 - [x] **ADR-035 Phase 0–3** — hybrid SOP retrieval + ontology discovery/governance/extraction (specs, pipelines, HITL `/ontology/*`, hybrid RRF, query-time joins) (2026-11-23)
+- [x] **ADR-036 Governed semantic foundation** — layers vocab→KG, pack_schema 2, no embedding auto-merge, Semantics UI, `query_sop_knowledge`, Core Ontology 4.1.0 (2026-11-25)
 - [ ] Gate 1/2/3 live eval — `data/golden_org_hybrid.jsonl` vs baseline (SSO/Bedrock gated); thresholds unchanged
+- [x] ADR-036 escrow pilot structural run — crawl 2 pages + layers + publish 0.2.0 + KG tag + baselines (2026-11-25)
+- [x] ADR-036 amendment — governance, CQs, validation gate, AI assist, PROV-O KG, UI (2026-11-25)
+- [ ] ADR-036 escrow pilot LLM re-run — Bedrock SSO for grounded vocab/ontology/KG facts (SSO gated)
 - [x] Pipeline control plane Phase 1 PoC (ADR-033) — `openapi_to_api_index` via `/pipelines/*` + ledger + Eval Portal Pipelines tab (2026-11-10)
 - [x] Pipeline control plane next — stale sweep, corecomponents skip, full catalog, asset freshness, ApiIndex quality, EventBridge apiindex schedule (2026-11-11)
 - [x] Record Cursor validation evidence — `docs/MCP_CURSOR_VALIDATION.md` (2026-10-02)

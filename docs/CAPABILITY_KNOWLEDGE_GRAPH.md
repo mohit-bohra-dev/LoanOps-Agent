@@ -54,8 +54,18 @@ MCP should prefer `approved` / `published` capabilities when enforcement is enab
 | `get_borrower_summary` | `getBorrowerSummary` |
 | `get_delinquencies` | `getDelinquencies` |
 
+## Related: SOP semantic packs (ADR-036)
+
+Governed vocabulary → ontology → KG for SOPs lives under
+`packages.eakg.semantic` (Core Ontology **4.1.0**, pack_schema 2). KG facts
+carry PROV-O provenance (`prov:wasDerivedFrom` page, `prov:wasGeneratedBy`
+run) and quote hashes. Publish requires human steward when governance is
+configured; AI assist never publishes. See `PIPELINES.md` (`semantic_vocabulary`
+… `semantic_ontology`, `semantic_assist`, `sop_to_knowledge_graph`) and ADR-036
+amendment in `decisions.md`.
+
 ## Related docs
 
 - [`CAPABILITY_ONTOLOGY.md`](CAPABILITY_ONTOLOGY.md)
 - [`MCP_ARD_PHASE_MATRIX.md`](MCP_ARD_PHASE_MATRIX.md)
-- ADR-012 / ADR-014 in `decisions.md`
+- ADR-012 / ADR-014 / ADR-036 in `decisions.md`
