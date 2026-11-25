@@ -256,6 +256,24 @@ export function PipelinesView({ reviewer }: Props) {
                 {JSON.stringify(inspect.report ?? {}, null, 2)}
               </pre>
             </div>
+            {Array.isArray((inspect.report as { pages?: unknown } | null)?.pages) && (
+              <div>
+                <h3 className="text-[10px] uppercase tracking-wider text-text-muted mb-1">
+                  Pages scanned
+                </h3>
+                <ul className="bg-surface-1 border border-surface-3 rounded p-2 space-y-1 max-h-48 overflow-auto">
+                  {(
+                    (inspect.report as { pages: { page_id?: string; title?: string; facts?: number }[] })
+                      .pages ?? []
+                  ).map((p) => (
+                    <li key={String(p.page_id)} className="font-mono">
+                      {String(p.page_id)} — {String(p.title ?? "")}
+                      {p.facts != null ? ` · facts ${p.facts}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div>
               <h3 className="text-[10px] uppercase tracking-wider text-text-muted mb-1">
                 Log tail
