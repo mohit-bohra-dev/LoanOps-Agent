@@ -505,6 +505,23 @@ def create_app(cfg: Settings | None = None) -> Starlette:
         return await _run("search_docs", {"query": query, "top_k": top_k})
 
     @mcp.tool(
+        name="query_sop_knowledge",
+        description=(
+            "Query governed SOP knowledge graph facts (concepts/mentions) with "
+            "evidence_type tags (documented vs ontology_inferred). Cite via "
+            "policy: section provenance — never treat ontology links as loan state."
+        ),
+        annotations=_READ_ONLY,
+    )
+    async def query_sop_knowledge(
+        query: str, domain: str = "escrow", limit: int = 10
+    ) -> str:
+        return await _run(
+            "query_sop_knowledge",
+            {"query": query, "domain": domain, "limit": limit},
+        )
+
+    @mcp.tool(
         name="search_capabilities",
         description=(
             "Search the enterprise capability knowledge graph for invoke discovery. "

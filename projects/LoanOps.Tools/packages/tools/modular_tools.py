@@ -32,6 +32,7 @@ _LOCAL_TOOLS = (
     "run_read_only_sql",
     "search_docs",
     "index_docs",
+    "query_sop_knowledge",
     *WIKI_TOOL_NAMES,
 )
 
@@ -332,6 +333,13 @@ class ModularToolsClient(ToolsClientProvider):
                     top_k=int(args.get("top_k") or 5),
                 )
                 return self._ok(name, text)
+            if name == "query_sop_knowledge":
+                text = await _query_sop_knowledge(
+                    query=str(args.get("query") or ""),
+                    domain=str(args.get("domain") or "escrow"),
+                    limit=int(args.get("limit") or 10),
+                )
+                return self._ok(name, text)
             if name == "index_docs":
                 if self._docs is None:
                     return self._err(name, "docs not configured")
@@ -370,3 +378,77 @@ class ModularToolsClient(ToolsClientProvider):
             body=None,
             resolved_method=resolved,
         )
+
+
+async def _query_sop_knowledge(
+    *, query: str, domain: str = "escrow", limit: int = 10
+) -> str:
+    """Templated lookup over docs.section_concepts + optional SPARQL (ADR-036)."""
+    from packages.eakg.artifact_store import get_eakg_artifact_store
+    from packages.eakg.semantic.release import active_version
+    from packages.eakg.semantic.state import normalize_label
+    from packages.tools.semantic_context import assemble_semantic_context
+
+    arts = get_eakg_artifact_store()
+    join = arts.get_kv("docs.section_concepts") or {}
+    sections = join.get("sections") if isinstance(join, dict) else {}
+    if not isinstance(sections, dict):
+        sections = {}
+    qn = normalize_label(query)
+    facts: list[dict[str, Any]] = []
+    for sk, tags in sections.items():
+        if not isinstance(tags, list):
+            continue
+        for tag in tags:
+            if not isinstance(tag, dict):
+                continue
+            label = str(tag.get("label") or "")
+            if qn and qn not in normalize_label(label) and normalize_label(label) not in qn:
+                continue
+            facts.append(
+                {
+                    "label": label,
+                    "section_key": sk,
+                    "evidence_type": str(tag.get("evidence_type") or "documented"),
+                    "ontology_version": tag.get("ontology_version"),
+                }
+            )
+            if len(facts) >= limit:
+                break
+        if len(facts) >= limit:
+            break
+
+    # Best-effort SPARQL enrichment for process steps mentioning the query.
+    try:
+        from packages.common.providers.factory import get_graph_store
+
+        store = get_graph_store()
+        sparql = f"""
+        SELECT ?s ?label WHERE {{
+          GRAPH ?g {{
+            ?s a <https://loanops.local/ontology/BusinessConcept> ;
+               <http://www.w3.org/2000/01/rdf-schema#label> ?label .
+            FILTER(CONTAINS(LCASE(STR(?label)), LCASE("{query[:80].replace('"', '')}")))
+          }}
+        }} LIMIT {max(1, min(limit, 20))}
+        """
+        result = await store.query(sparql)
+        for binding in (result.get("results") or {}).get("bindings") or []:
+            if not isinstance(binding, dict):
+                continue
+            lab = ((binding.get("label") or {}).get("value")) if binding.get("label") else None
+            if lab:
+                facts.append(
+                    {
+                        "label": str(lab),
+                        "section_key": "",
+                        "evidence_type": "ontology_inferred",
+                    }
+                )
+    except Exception:  # noqa: BLE001
+        pass
+
+    ver = active_version(arts, domain)
+    header = f"domain={domain} ontology_version={ver or 'none'} facts={len(facts)}"
+    body = await assemble_semantic_context(query=query, docs_text="", kg_facts=facts)
+    return f"{header}\n\n{body}"
