@@ -25,6 +25,9 @@ class PipelineSpec:
     default_params: dict[str, Any] = field(default_factory=dict)
     downstream: tuple[str, ...] = ()
     long_running: bool = False
+    # Informational only (catalog listing). Layer runners already fail-fast
+    # when required approved pack layers are missing — never auto-cascaded.
+    requires_approved_layers: tuple[str, ...] = ()
 
 
 async def _run_openapi_to_api_index(params: dict[str, Any]) -> dict[str, Any]:
@@ -132,14 +135,9 @@ async def _run_link_graph(params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
-    from packages.docs.ingest import ingest_default
+    from packages.docs.ingest import run_sop_to_doc_embeddings
 
-    _ = params
-    try:
-        n = await ingest_default()
-    except FileNotFoundError as exc:
-        return {"status": "failed", "error": str(exc)[:300]}
-    return {"status": "ok", "chunks_indexed": n}
+    return await run_sop_to_doc_embeddings(params)
 
 
 async def _run_sop_to_graphrag(params: dict[str, Any]) -> dict[str, Any]:
@@ -162,16 +160,53 @@ async def _run_sop_to_graphrag(params: dict[str, Any]) -> dict[str, Any]:
     return {"status": "ok", "communities": n}
 
 
-async def _run_sop_to_ontology_discovery(params: dict[str, Any]) -> dict[str, Any]:
+async def _run_semantic_vocabulary(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.vocabulary import run_vocabulary_discovery
+
+    return await run_vocabulary_discovery(params)
+
+
+async def _run_semantic_metadata_schema(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.metadata import run_metadata_schema_discovery
+
+    return await run_metadata_schema_discovery(params)
+
+
+async def _run_semantic_taxonomy(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.taxonomy import run_taxonomy_discovery
+
+    return await run_taxonomy_discovery(params)
+
+
+async def _run_semantic_thesaurus(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.thesaurus import run_thesaurus_discovery
+
+    return await run_thesaurus_discovery(params)
+
+
+async def _run_semantic_ontology(params: dict[str, Any]) -> dict[str, Any]:
     from packages.eakg.ontology_discovery import run_sop_to_ontology_discovery
 
-    return await run_sop_to_ontology_discovery(params)
+    report = await run_sop_to_ontology_discovery(params)
+    return {**report, "layer": "ontology"}
 
 
-async def _run_sop_to_ontology_concepts(params: dict[str, Any]) -> dict[str, Any]:
-    from packages.eakg.ontology_concepts import run_sop_to_ontology_concepts
+async def _run_semantic_competency_questions(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.competency import suggest_competency_questions
 
-    return await run_sop_to_ontology_concepts(params)
+    return await suggest_competency_questions(params)
+
+
+async def _run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.kg_extract import run_sop_to_knowledge_graph
+
+    return await run_sop_to_knowledge_graph(params)
+
+
+async def _run_semantic_assist(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.semantic.assist import run_semantic_assist
+
+    return await run_semantic_assist(params)
 
 
 async def _run_ontology_to_concept_embeddings(params: dict[str, Any]) -> dict[str, Any]:
@@ -252,9 +287,10 @@ PIPELINES: dict[str, PipelineSpec] = {
         pipeline_id="crawl_confluence_spaces",
         title="Crawl Confluence spaces",
         description=(
-            "Crawls configured Confluence spaces (or a space_keys override), writes "
-            "the SOP page cache + crawl manifest, and captures raw section links "
-            "for the downstream link graph and embeddings pipelines."
+            "Crawls Confluence by space_keys and/or page_ids / ancestor_ids "
+            "(params override settings; single-page via page_ids). Writes SOP "
+            "page cache + crawl manifest + raw section links. Scoped page_ids "
+            "merges into the existing manifest."
         ),
         entrypoint=_run_crawl,
         default_params={"dry_run": False, "cascade_downstream": False},
@@ -293,18 +329,80 @@ PIPELINES: dict[str, PipelineSpec] = {
             "rebuild": False,
         },
     ),
-    "sop_to_ontology_discovery": PipelineSpec(
-        pipeline_id="sop_to_ontology_discovery",
-        title="SOP → ontology discovery",
+    "semantic_vocabulary": PipelineSpec(
+        pipeline_id="semantic_vocabulary",
+        title="Semantic vocabulary discovery",
         description=(
-            "Manual ADR-035 Phase 2 discovery: structural + grounded-LLM extract "
-            "and embedding clustering over crawled SOP sections, writing "
-            "pending_review ontology candidates only. Never cascades from crawl; "
-            "never mutates an approved ontology."
+            "ADR-036 Stage 1: controlled vocabulary from crawled SOPs. Writes "
+            "proposed candidates only; never mutates approved packs."
         ),
-        entrypoint=_run_sop_to_ontology_discovery,
+        entrypoint=_run_semantic_vocabulary,
         default_params={
-            "domain": None,
+            "domain": "escrow",
+            "space_keys": None,
+            "max_sections": 50,
+            "similarity_threshold": 0.82,
+            "dry_run": False,
+            "force": False,
+        },
+        long_running=True,
+    ),
+    "semantic_metadata_schema": PipelineSpec(
+        pipeline_id="semantic_metadata_schema",
+        title="Semantic metadata schema discovery",
+        description=(
+            "ADR-036 Stage 2: SOP / section metadata fields from crawl. Writes "
+            "proposed candidates only."
+        ),
+        entrypoint=_run_semantic_metadata_schema,
+        default_params={
+            "domain": "escrow",
+            "dry_run": False,
+        },
+        long_running=True,
+    ),
+    "semantic_taxonomy": PipelineSpec(
+        pipeline_id="semantic_taxonomy",
+        title="Semantic taxonomy discovery",
+        description=(
+            "ADR-036 Stage 3: broader/narrower from heading hierarchy over "
+            "approved vocabulary. Writes proposed candidates only."
+        ),
+        entrypoint=_run_semantic_taxonomy,
+        default_params={
+            "domain": "escrow",
+            "dry_run": False,
+        },
+        requires_approved_layers=("vocabulary",),
+        long_running=True,
+    ),
+    "semantic_thesaurus": PipelineSpec(
+        pipeline_id="semantic_thesaurus",
+        title="Semantic thesaurus discovery",
+        description=(
+            "ADR-036 Stage 4: related / closeMatch from embeddings + link graph "
+            "over approved vocabulary. Writes proposed candidates only; no auto-merge."
+        ),
+        entrypoint=_run_semantic_thesaurus,
+        default_params={
+            "domain": "escrow",
+            "similarity_threshold": 0.88,
+            "max_close_matches_per_term": 5,
+            "dry_run": False,
+        },
+        requires_approved_layers=("vocabulary",),
+        long_running=True,
+    ),
+    "semantic_ontology": PipelineSpec(
+        pipeline_id="semantic_ontology",
+        title="Semantic ontology discovery",
+        description=(
+            "ADR-036 Stage 5: classes / properties (structural + grounded LLM). "
+            "Writes proposed ontology candidates only; no embedding auto-merge."
+        ),
+        entrypoint=_run_semantic_ontology,
+        default_params={
+            "domain": "escrow",
             "space_keys": None,
             "max_sections": 50,
             "sample_ratio": 1.0,
@@ -312,26 +410,57 @@ PIPELINES: dict[str, PipelineSpec] = {
             "dry_run": False,
             "force": False,
         },
+        requires_approved_layers=("vocabulary",),
         long_running=True,
     ),
-    "sop_to_ontology_concepts": PipelineSpec(
-        pipeline_id="sop_to_ontology_concepts",
-        title="SOP → ontology concepts",
+    "semantic_competency_questions": PipelineSpec(
+        pipeline_id="semantic_competency_questions",
+        title="Semantic competency question suggest",
         description=(
-            "Manual ADR-035 Phase 3 annotation: matches the active approved "
-            "ontology release's concept labels/synonyms against crawled SOP "
-            "sections, SHACL-validates per section (quarantining failures), "
-            "optionally uploads passing graphs to GraphDB, and writes the "
-            "docs.section_concepts join table. Never cascades from crawl; "
-            "only reads approved concepts (never pending/rejected)."
+            "ADR-036 amendment: grounded LLM suggest for competency_question "
+            "candidates. Writes proposed only; never decides or publishes."
         ),
-        entrypoint=_run_sop_to_ontology_concepts,
+        entrypoint=_run_semantic_competency_questions,
         default_params={
             "domain": "escrow",
-            "space_keys": None,
+            "max_sections": 20,
+            "dry_run": False,
+        },
+        long_running=True,
+    ),
+    "semantic_assist": PipelineSpec(
+        pipeline_id="semantic_assist",
+        title="AI-assisted semantic gap analysis",
+        description=(
+            "ADR-036 amendment: structural + grounded LLM gap analysis. Writes "
+            "proposed vocabulary/taxonomy candidates and findings only — never "
+            "approves or publishes."
+        ),
+        entrypoint=_run_semantic_assist,
+        default_params={
+            "domain": "escrow",
+            "max_sections": 15,
+            "dry_run": False,
+        },
+        long_running=True,
+    ),
+    "sop_to_knowledge_graph": PipelineSpec(
+        pipeline_id="sop_to_knowledge_graph",
+        title="SOP → knowledge graph",
+        description=(
+            "ADR-036 Stage 6: ontology-guided extraction with provenance, "
+            "unknowns routed to vocabulary review, per-page GraphDB named graphs, "
+            "and docs.section_concepts join. mode=full|mentions."
+        ),
+        entrypoint=_run_sop_to_knowledge_graph,
+        default_params={
+            "domain": "escrow",
+            "mode": "full",
             "write_graph": True,
+            "force": False,
         },
         downstream=("ontology_to_concept_embeddings",),
+        requires_approved_layers=("ontology",),
         long_running=True,
     ),
     "ontology_to_concept_embeddings": PipelineSpec(

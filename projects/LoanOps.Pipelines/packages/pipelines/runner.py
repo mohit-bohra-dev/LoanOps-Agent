@@ -311,6 +311,7 @@ def list_catalog(*, environment: str = "dev") -> list[dict[str, Any]]:
                 "description": spec.description,
                 "default_params": spec.default_params,
                 "downstream": list(spec.downstream),
+                "requires_approved_layers": list(spec.requires_approved_layers),
                 "long_running": spec.long_running,
                 "last_run": runs[0] if runs else None,
                 "freshness": freshness,
