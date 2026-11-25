@@ -16,7 +16,7 @@ from packages.eakg.review import (
     publish_approved_catalog,
 )
 from packages.eakg.runtime import eakg_runtime
-from packages.eakg.semantic import propose_for_repo
+from packages.eakg.capability_proposals import propose_for_repo
 from packages.eakg.taac import ingest_taac_file
 
 

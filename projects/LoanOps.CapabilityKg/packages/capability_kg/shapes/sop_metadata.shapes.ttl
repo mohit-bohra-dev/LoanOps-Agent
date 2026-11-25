@@ -1,0 +1,55 @@
+@prefix loanops: <https://loanops.local/ontology/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+#################################################################
+# SOP metadata shapes (ADR-036) — soft validation for SopDocument
+#################################################################
+
+loanops:SopDocumentShape a sh:NodeShape ;
+    sh:targetClass loanops:SopDocument ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "SopDocument must have a label (title)." ;
+    ] ;
+    sh:property [
+        sh:path loanops:ontologyVersion ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path loanops:lifecycleStatus ;
+        sh:datatype xsd:string ;
+        sh:in ( "draft" "active" "retired" ) ;
+        sh:maxCount 1 ;
+        sh:message "lifecycleStatus must be draft|active|retired when present." ;
+    ] ;
+    sh:property [
+        sh:path loanops:owner ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .
+
+loanops:DocSectionShape a sh:NodeShape ;
+    sh:targetClass loanops:DocSection ;
+    sh:property [
+        sh:path loanops:headingLevel ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+        sh:maxInclusive 6 ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path loanops:sectionStatus ;
+        sh:datatype xsd:string ;
+        sh:in ( "draft" "active" "retired" ) ;
+        sh:maxCount 1 ;
+    ] ;
+    sh:property [
+        sh:path loanops:pageVersion ;
+        sh:datatype xsd:string ;
+        sh:maxCount 1 ;
+    ] .

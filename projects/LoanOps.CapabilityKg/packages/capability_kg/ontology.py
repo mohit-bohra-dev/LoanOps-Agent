@@ -97,6 +97,12 @@ CLASS_DOC_SECTION = "DocSection"
 CLASS_BUSINESS_CONCEPT = "BusinessConcept"
 CLASS_BUSINESS_RULE = "BusinessRule"
 CLASS_CONCEPT_RELATIONSHIP = "ConceptRelationship"
+# ADR-036 / Core 4.1.0
+CLASS_SOP_DOCUMENT = "SopDocument"
+CLASS_PROCESS_INPUT = "ProcessInput"
+CLASS_PROCESS_OUTPUT = "ProcessOutput"
+CLASS_PROCESS_EXCEPTION = "ProcessException"
+CLASS_ACTIVITY = "Activity"
 
 PRED_HAS_DOMAIN = "hasDomain"
 PRED_IMPLEMENTED_BY = "implementedBy"
@@ -200,6 +206,13 @@ PRED_RELATED_CONCEPT = "relatedConcept"
 PRED_RELATIONSHIP_TYPE = "relationshipType"
 PRED_REPLACED_BY = "replacedBy"
 PRED_DEPRECATED = "deprecated"  # or use owl:deprecated in TTL only
+# ADR-036 / Core 4.1.0
+PRED_HAS_SECTION = "hasSection"
+PRED_HAS_INPUT = "hasInput"
+PRED_HAS_OUTPUT = "hasOutput"
+PRED_RAISES_EXCEPTION = "raisesException"
+PRED_REFERENCES_SOP = "referencesSop"
+PRED_WAS_DERIVED_FROM = "wasDerivedFrom"
 
 STEP_KINDS = frozenset({"start", "task", "decision", "end"})
 TRANSITION_KINDS = frozenset({"normal", "override", "loopback"})

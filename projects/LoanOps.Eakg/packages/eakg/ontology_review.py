@@ -25,7 +25,9 @@ from packages.eakg.ontology_state import (
     ontology_repository_id,
 )
 
-_DECIDE_ACTIONS = frozenset({"approve", "reject", "merge", "modify", "unstage"})
+_DECIDE_ACTIONS = frozenset(
+    {"approve", "reject", "merge", "modify", "unstage", "claim", "defer", "comment", "deprecate"}
+)
 _DOMAINS_KV = "ontology.domains"
 _ROUGH_IRI_BASE = "https://loanops.local/ontology/"
 
@@ -109,6 +111,8 @@ def decide(
     patch: dict[str, Any] | None = None,
     merge_into: str | None = None,
     domain: str | None = None,
+    reason: str | None = None,
+    comment: str | None = None,
     arts: AbstractEakgArtifactStore | None = None,
 ) -> dict[str, Any]:
     if action not in _DECIDE_ACTIONS:
@@ -116,13 +120,41 @@ def decide(
     store = _store(arts)
     resolved = domain or _resolve_domain(store, candidate_id)
     if resolved is None:
+        # Also search semantic layer repos.
+        from packages.eakg.semantic.release import rebuild as semantic_rebuild
+        from packages.eakg.semantic.release import list_domains as sem_domains
+
+        for d in sem_domains(store):
+            if candidate_id in semantic_rebuild(store, d):
+                resolved = d
+                break
+    if resolved is None:
         raise KeyError(f"unknown candidate: {candidate_id}")
     states = _rebuild(store, resolved)
     current = states.get(candidate_id)
     if current is None:
-        raise KeyError(f"unknown candidate: {candidate_id}")
+        from packages.eakg.semantic.release import rebuild as semantic_rebuild
+
+        current_sem = semantic_rebuild(store, resolved).get(candidate_id)
+        if current_sem is None:
+            raise KeyError(f"unknown candidate: {candidate_id}")
+        current = current_sem
+        states = {candidate_id: current_sem}
     if int(expected_revision) != current.revision:
         raise RevisionConflict(candidate_id, int(expected_revision), current.revision)
+
+    from packages.eakg.semantic.governance import GovernanceError, assert_decide_allowed
+
+    try:
+        assert_decide_allowed(
+            action=action,
+            reviewer=reviewer,
+            candidate=current,
+            domain=resolved,
+            arts=store,
+        )
+    except GovernanceError:
+        raise
 
     event: dict[str, Any] = {
         "event": DECISION_EVENT,
@@ -137,6 +169,10 @@ def decide(
         event["patch"] = patch
     if merge_into is not None:
         event["merge_into"] = merge_into
+    if reason:
+        event["reason"] = reason
+    if comment:
+        event["comment"] = comment
     store.append_decision(event)
 
     # Refresh draft staging (approved/modified candidates only).
@@ -301,43 +337,38 @@ def publish(
     reviewer: str,
     arts: AbstractEakgArtifactStore | None = None,
 ) -> dict[str, Any]:
+    """Publish a pack_schema=2 semantic pack (ADR-036) with ontology back-compat."""
+    from packages.eakg.semantic import release as sem_release
+    from packages.eakg.semantic.governance import GovernanceError, assert_publish_allowed
+
     store = _store(arts)
+    try:
+        gov_status = assert_publish_allowed(
+            reviewer=reviewer, domain=domain, arts=store
+        )
+    except GovernanceError as exc:
+        return {
+            "status": "blocked",
+            "error": str(exc),
+            "code": exc.code,
+            "domain": domain,
+        }
+
     states = _rebuild(store, domain)
     staged = _staged_states(states)
-    if not staged:
+    # Also count approved candidates on other layers.
+    other_count = 0
+    for lyr in ("vocabulary", "metadata_schema", "taxonomy", "thesaurus", "competency_question"):
+        other_count += len(sem_release.approved_layer_rows(store, domain, lyr))
+    if not staged and other_count == 0:
         return {"status": "failed", "error": "no_approved_candidates", "domain": domain}
 
-    prev_version = _active_version(store, domain)
-    prev_release = _release(store, domain, prev_version) if prev_version else None
-    previous_concepts: set[str] = set()
-    if isinstance(prev_release, dict):
-        for c in prev_release.get("candidates") or []:
-            if isinstance(c, dict) and c.get("kind") != "synonym_add":
-                previous_concepts.add(normalize_label(str(c.get("label") or "")))
+    result = sem_release.publish(domain, reviewer=reviewer, arts=store)
+    if result.get("status") != "ok":
+        return {**result, "domain": domain, **gov_status}
 
-    change = classify_change(staged, previous_concepts)
-    new_version = bump_semver(prev_version or "0.0.0", change)
-
-    manifest: dict[str, Any] = {
-        "domain": domain,
-        "version": new_version,
-        "semver_change": change,
-        "previous_version": prev_version,
-        "reviewer": reviewer,
-        "published_at": utc_now_iso(),
-        "candidates": [s.to_dict() for s in staged],
-    }
-    turtle = build_domain_turtle(manifest)
-    manifest["turtle"] = turtle
-    shacl = _shacl_self_check(turtle)
-    manifest["shacl"] = shacl
-
-    store.put_kv(f"ontology.release.{domain}.{new_version}", manifest)
-    store.put_kv(
-        f"ontology.active.{domain}",
-        {"domain": domain, "version": new_version, "published_at": manifest["published_at"]},
-    )
-    register_domain(store, domain)
+    new_version = str(result.get("version") or "")
+    change = str(result.get("change") or "patch")
     store.append_decision(
         {
             "event": "ontology.publish",
@@ -345,7 +376,8 @@ def publish(
             "version": new_version,
             "semver_change": change,
             "reviewer": reviewer,
-            "decided_at": manifest["published_at"],
+            "decided_at": utc_now_iso(),
+            "pack_schema": 2,
         }
     )
     return {
@@ -353,8 +385,10 @@ def publish(
         "domain": domain,
         "version": new_version,
         "semver_change": change,
-        "concepts": len(staged),
-        "shacl": shacl,
+        "concepts": len(staged) + other_count,
+        **gov_status,
+        "shacl": result.get("shacl"),
+        "pack_schema": 2,
     }
 
 

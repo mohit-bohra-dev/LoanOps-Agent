@@ -292,14 +292,19 @@ class FileEakgArtifactStore(AbstractEakgArtifactStore):
         raw: object = json.loads(path.read_text(encoding="utf-8"))
         return raw if isinstance(raw, dict) else None
 
+    @staticmethod
+    def _safe_repo_filename(repository_id: str) -> str:
+        """Windows-safe filename: ``:`` is illegal in NTFS names."""
+        return repository_id.replace(":", "__")
+
     def append_proposal(self, repository_id: str, row: dict[str, Any]) -> None:
-        path = self.pg / "proposals" / f"{repository_id}.jsonl"
+        path = self.pg / "proposals" / f"{self._safe_repo_filename(repository_id)}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row) + "\n")
 
     def read_proposals(self, repository_id: str) -> list[dict[str, Any]]:
-        path = self.pg / "proposals" / f"{repository_id}.jsonl"
+        path = self.pg / "proposals" / f"{self._safe_repo_filename(repository_id)}.jsonl"
         if not path.is_file():
             return []
         out: list[dict[str, Any]] = []

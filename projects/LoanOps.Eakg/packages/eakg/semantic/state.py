@@ -1,0 +1,336 @@
+"""Event-sourced semantic candidate state (ADR-036).
+
+Generalizes ADR-035 ontology candidates with a ``layer`` field. Legacy
+``ontology:<domain>`` proposals are treated as ``layer=ontology``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+LAYERS = frozenset(
+    {
+        "vocabulary",
+        "metadata_schema",
+        "taxonomy",
+        "thesaurus",
+        "ontology",
+        "competency_question",
+    }
+)
+
+SEMANTIC_KINDS = frozenset(
+    {
+        # vocabulary / ontology (legacy ADR-035)
+        "concept",
+        "rule",
+        "relationship",
+        "process_step",
+        "synonym_add",
+        # vocabulary extras
+        "pref_term",
+        "alt_label",
+        "acronym",
+        "definition",
+        # metadata
+        "metadata_field",
+        "metadata_gap",
+        "allowed_value",
+        # taxonomy / thesaurus
+        "broader",
+        "narrower",
+        "related",
+        "exact_match",
+        "close_match",
+        # ontology extensions
+        "class",
+        "subclass_of",
+        "object_property",
+        "data_property",
+        "domain",
+        "range",
+        "cardinality",
+        "constraint",
+        # competency questions
+        "competency_question",
+    }
+)
+
+# New statuses + legacy aliases (pending_review ≡ proposed).
+SEMANTIC_STATUSES = frozenset(
+    {
+        "discovered",
+        "proposed",
+        "under_review",
+        "approved",
+        "rejected",
+        "deferred",
+        "deprecated",
+        "merged",
+        "modified",
+        "unstaged",
+        "pending_review",  # legacy → treated as proposed in fold
+    }
+)
+
+DECISION_EVENT = "ontology.decision"
+
+_WS = re.compile(r"[^a-z0-9]+")
+
+# Back-compat alias used by ontology_state wrappers.
+CANDIDATE_KINDS = frozenset(
+    {"concept", "rule", "relationship", "process_step", "synonym_add"}
+)
+CANDIDATE_STATUSES = frozenset(
+    {"pending_review", "approved", "rejected", "merged", "modified", "unstaged"}
+)
+
+
+def normalize_label(label: str) -> str:
+    return _WS.sub(" ", str(label).lower()).strip()
+
+
+def quote_hash(quote: str) -> str:
+    return hashlib.sha256(str(quote).encode("utf-8")).hexdigest()[:16]
+
+
+def signature(domain: str, kind: str, label: str, *, layer: str = "ontology") -> str:
+    norm = normalize_label(label)
+    blob = f"{domain}|{layer}|{kind}|{norm}".encode()
+    # Legacy ontology signatures omit layer so existing ids stay stable.
+    if layer == "ontology" and kind in CANDIDATE_KINDS:
+        blob = f"{domain}|{kind}|{norm}".encode()
+    return hashlib.sha256(blob).hexdigest()
+
+
+def ontology_repository_id(domain: str) -> str:
+    """Legacy ADR-035 proposals repository id."""
+    return f"ontology:{domain}"
+
+
+def semantic_repository_id(domain: str, layer: str = "ontology") -> str:
+    if layer == "ontology":
+        return ontology_repository_id(domain)
+    return f"semantic:{layer}:{domain}"
+
+
+def legacy_status(status: str) -> str:
+    """Map ADR-036 statuses to ADR-035 display names where needed."""
+    if status == "proposed":
+        return "pending_review"
+    return status
+
+
+def _normalize_incoming_status(status: str) -> str:
+    if status == "pending_review":
+        return "proposed"
+    return status if status in SEMANTIC_STATUSES else "proposed"
+
+
+@dataclass
+class SemanticCandidate:
+    """Folded view of one candidate across proposal + decision streams."""
+
+    candidate_id: str
+    domain: str
+    kind: str
+    label: str
+    normalized_label: str
+    signature: str
+    layer: str = "ontology"
+    status: str = "proposed"
+    source: str = "structural"
+    evidence: list[dict[str, Any]] = field(default_factory=list)
+    merge_into: str | None = None
+    revision: int = 0
+    created_at: str = ""
+    updated_at: str = ""
+    pref_label: str = ""
+    alt_labels: list[str] = field(default_factory=list)
+    hidden_labels: list[str] = field(default_factory=list)
+    definition: str = ""
+    confidence: float = 0.0
+    ambiguous: bool = False
+    relation: dict[str, Any] | None = None
+    duplicate_of_suggestions: list[dict[str, Any]] = field(default_factory=list)
+    comments: list[dict[str, Any]] = field(default_factory=list)
+    proposed_by: str = ""
+
+    @property
+    def evidence_page_count(self) -> int:
+        return len({str(e.get("page_id") or "") for e in self.evidence if e.get("page_id")})
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "candidate_id": self.candidate_id,
+            "domain": self.domain,
+            "layer": self.layer,
+            "kind": self.kind,
+            "label": self.label,
+            "normalized_label": self.normalized_label,
+            "signature": self.signature,
+            # Emit legacy pending_review for ontology UI back-compat when proposed.
+            "status": (
+                "pending_review"
+                if self.status == "proposed" and self.layer == "ontology"
+                else self.status
+            ),
+            "source": self.source,
+            "evidence": self.evidence,
+            "evidence_page_count": self.evidence_page_count,
+            "merge_into": self.merge_into,
+            "revision": self.revision,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "pref_label": self.pref_label or self.label,
+            "alt_labels": self.alt_labels,
+            "hidden_labels": self.hidden_labels,
+            "definition": self.definition,
+            "confidence": self.confidence,
+            "ambiguous": self.ambiguous,
+            "relation": self.relation,
+            "duplicate_of_suggestions": self.duplicate_of_suggestions,
+            "comments": self.comments,
+            "proposed_by": self.proposed_by,
+        }
+        return out
+
+
+# Alias for ADR-035 imports.
+CandidateState = SemanticCandidate
+
+
+def _merge_evidence(
+    base: list[dict[str, Any]], incoming: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    seen: dict[str, dict[str, Any]] = {}
+    for ev in [*base, *incoming]:
+        if not isinstance(ev, dict):
+            continue
+        key = str(ev.get("quote_hash") or quote_hash(str(ev.get("quote") or "")))
+        ev = {**ev, "quote_hash": key}
+        seen[key] = ev
+    return list(seen.values())
+
+
+def fold_candidates(
+    proposals: list[dict[str, Any]],
+    decisions: list[dict[str, Any]],
+    *,
+    domain: str,
+    layer: str | None = None,
+) -> dict[str, SemanticCandidate]:
+    """Rebuild candidate state for one domain (optionally one layer)."""
+    states: dict[str, SemanticCandidate] = {}
+
+    for row in proposals:
+        if not isinstance(row, dict):
+            continue
+        row_layer = str(row.get("layer") or "ontology")
+        if layer is not None and row_layer != layer:
+            continue
+        cid = str(row.get("candidate_id") or row.get("signature") or "")
+        if not cid:
+            continue
+        existing = states.get(cid)
+        if existing is None:
+            states[cid] = SemanticCandidate(
+                candidate_id=cid,
+                domain=str(row.get("domain") or domain),
+                layer=row_layer,
+                kind=str(row.get("kind") or "concept"),
+                label=str(row.get("label") or ""),
+                normalized_label=str(
+                    row.get("normalized_label") or normalize_label(str(row.get("label") or ""))
+                ),
+                signature=str(row.get("signature") or cid),
+                source=str(row.get("source") or "structural"),
+                evidence=_merge_evidence([], list(row.get("evidence") or [])),
+                created_at=str(row.get("created_at") or row.get("updated_at") or ""),
+                updated_at=str(row.get("updated_at") or row.get("created_at") or ""),
+                pref_label=str(row.get("pref_label") or row.get("label") or ""),
+                alt_labels=[str(x) for x in (row.get("alt_labels") or []) if x],
+                hidden_labels=[str(x) for x in (row.get("hidden_labels") or []) if x],
+                definition=str(row.get("definition") or ""),
+                confidence=float(row.get("confidence") or 0.0),
+                ambiguous=bool(row.get("ambiguous") or False),
+                relation=row.get("relation") if isinstance(row.get("relation"), dict) else None,
+                duplicate_of_suggestions=list(row.get("duplicate_of_suggestions") or []),
+                status=_normalize_incoming_status(str(row.get("status") or "proposed")),
+                proposed_by=str(row.get("proposed_by") or ""),
+            )
+        else:
+            existing.label = str(row.get("label") or existing.label)
+            existing.kind = str(row.get("kind") or existing.kind)
+            existing.evidence = _merge_evidence(existing.evidence, list(row.get("evidence") or []))
+            existing.updated_at = str(row.get("updated_at") or existing.updated_at)
+            if row.get("pref_label"):
+                existing.pref_label = str(row["pref_label"])
+            if row.get("alt_labels"):
+                existing.alt_labels = [str(x) for x in row["alt_labels"] if x]
+            if row.get("definition"):
+                existing.definition = str(row["definition"])
+            if row.get("duplicate_of_suggestions"):
+                existing.duplicate_of_suggestions = list(row["duplicate_of_suggestions"])
+            if row.get("confidence") is not None:
+                existing.confidence = float(row["confidence"])
+            if row.get("proposed_by") and not existing.proposed_by:
+                existing.proposed_by = str(row["proposed_by"])
+
+    ordered = sorted(
+        (d for d in decisions if isinstance(d, dict) and d.get("event") == DECISION_EVENT),
+        key=lambda d: str(d.get("decided_at") or ""),
+    )
+    for ev in ordered:
+        if str(ev.get("domain") or "") != domain:
+            continue
+        cid = str(ev.get("candidate_id") or "")
+        st = states.get(cid)
+        if st is None:
+            continue
+        if layer is not None and st.layer != layer:
+            continue
+        action = str(ev.get("action") or "")
+        st.revision += 1
+        st.updated_at = str(ev.get("decided_at") or st.updated_at)
+        if action == "approve":
+            st.status = "approved"
+        elif action == "reject":
+            st.status = "rejected"
+        elif action == "unstage":
+            st.status = "unstaged"
+        elif action == "merge":
+            st.status = "merged"
+            st.merge_into = str(ev.get("merge_into") or "") or None
+        elif action == "modify":
+            st.status = "modified"
+            patch = ev.get("patch")
+            if isinstance(patch, dict):
+                if patch.get("label"):
+                    st.label = str(patch["label"])
+                    st.normalized_label = normalize_label(st.label)
+                    st.pref_label = st.label
+                if patch.get("kind"):
+                    st.kind = str(patch["kind"])
+                if patch.get("definition") is not None:
+                    st.definition = str(patch["definition"])
+                if patch.get("alt_labels") is not None:
+                    st.alt_labels = [str(x) for x in patch["alt_labels"] if x]
+        elif action == "claim":
+            st.status = "under_review"
+        elif action == "defer":
+            st.status = "deferred"
+        elif action == "deprecate":
+            st.status = "deprecated"
+        elif action == "comment":
+            note = {
+                "reviewer": str(ev.get("reviewer") or ""),
+                "text": str(ev.get("reason") or ev.get("comment") or ""),
+                "at": st.updated_at,
+            }
+            st.comments = [*st.comments, note]
+
+    return states

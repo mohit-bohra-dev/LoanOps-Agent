@@ -108,12 +108,16 @@ def _make_candidate(
     return {
         "candidate_id": sig,
         "domain": domain,
+        "layer": "ontology",
         "kind": kind,
         "label": label,
+        "pref_label": label,
         "normalized_label": normalize_label(label),
         "signature": sig,
         "status": "pending_review",
         "source": source,
+        "proposed_by": "llm" if source == "llm" else "structural",
+        "duplicate_of_suggestions": [],
         "evidence": [
             {
                 "page_id": section["page_id"],
@@ -170,32 +174,61 @@ def _structural_candidates(domain: str, section: dict[str, Any]) -> list[dict[st
 
 
 # ------------------------------- LLM pass ---------------------------------
+_LLM_KINDS = frozenset(
+    {
+        "concept",
+        "rule",
+        "relationship",
+        "process_step",
+        "synonym_add",
+        "class",
+        "object_property",
+        "data_property",
+    }
+)
 _LLM_SYSTEM = (
     "You extract ontology candidates from a single SOP section. "
     "Return STRICT JSON: a list of objects with keys 'kind' "
-    "(one of concept|rule|relationship|process_step|synonym_add), 'label', and "
-    "'quote'. The quote MUST be copied verbatim from the section text. "
+    "(one of concept|rule|relationship|process_step|synonym_add|class|"
+    "object_property|data_property), 'label', and 'quote'. "
+    "For object_property or data_property you MAY add 'domain' and 'range' "
+    "only when those exact strings also appear inside the same quote. "
+    "The quote MUST be copied verbatim from the section text. "
     "Return [] when nothing is extractable."
 )
 
 
 async def _llm_candidates(
     domain: str, section: dict[str, Any], arts: AbstractEakgArtifactStore
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    stats = {
+        "llm_attempted": 0,
+        "llm_failed": 0,
+        "llm_cache_hit": 0,
+        "llm_raw_items": 0,
+        "llm_kept": 0,
+        "llm_dropped_ungrounded": 0,
+    }
     cache_key = f"ontology.extract_cache.{section['section_hash']}"
     cached = arts.get_kv(cache_key)
     if isinstance(cached, dict) and isinstance(cached.get("items"), list):
         items = cached["items"]
+        stats["llm_cache_hit"] = 1
     else:
-        chat = get_chat_provider()
+        stats["llm_attempted"] = 1
         prompt = f"SECTION TITLE: {section['title']}\n\nSECTION TEXT:\n{section['text'][:4000]}"
         try:
-            resp = await chat.complete(prompt, system=_LLM_SYSTEM, json_mode=True, max_tokens=1024)
+            chat = get_chat_provider()
+            resp = await chat.complete(
+                prompt, system=_LLM_SYSTEM, json_mode=True, max_tokens=1024
+            )
             items = _parse_llm_json(resp.content)
         except Exception:  # noqa: BLE001 — LLM failures degrade to structural-only
             items = []
+            stats["llm_failed"] = 1
         arts.put_kv(cache_key, {"items": items, "cached_at": utc_now_iso()})
 
+    stats["llm_raw_items"] = len(items) if isinstance(items, list) else 0
     out: list[dict[str, Any]] = []
     section_text = str(section["text"])
     for item in items:
@@ -204,13 +237,31 @@ async def _llm_candidates(
         kind = str(item.get("kind") or "")
         label = str(item.get("label") or "")
         quote = str(item.get("quote") or "")
-        # Ground: drop any item whose quote is not present in the section text.
-        if kind not in {"concept", "rule", "relationship", "process_step", "synonym_add"}:
+        if kind not in _LLM_KINDS:
+            stats["llm_dropped_ungrounded"] += 1
             continue
         if not label or not quote or quote not in section_text:
+            stats["llm_dropped_ungrounded"] += 1
             continue
-        out.append(_make_candidate(domain, kind, label, section, quote, "llm"))
-    return out
+        cand = _make_candidate(domain, kind, label, section, quote, "llm")
+        # Property domain/range: keep only when both strings appear in the quote.
+        if kind in {"object_property", "data_property"}:
+            dom = str(item.get("domain") or "").strip()
+            rng = str(item.get("range") or "").strip()
+            quote_l = quote.lower()
+            if dom and rng and dom.lower() in quote_l and rng.lower() in quote_l:
+                cand["relation"] = {
+                    "domain": normalize_label(dom),
+                    "range": normalize_label(rng),
+                    "predicate": normalize_label(label),
+                }
+            elif dom or rng:
+                # Partial domain/range without both in quote → drop property.
+                stats["llm_dropped_ungrounded"] += 1
+                continue
+        out.append(cand)
+        stats["llm_kept"] += 1
+    return out, stats
 
 
 def _parse_llm_json(content: str) -> list[dict[str, Any]]:
@@ -243,8 +294,12 @@ async def _cluster_and_synonym(
     active_concepts: list[str],
     arts: AbstractEakgArtifactStore,
 ) -> list[dict[str, Any]]:
-    """Embed labels, merge near-duplicates, and convert matches against active
-    release concepts into ``synonym_add`` candidates."""
+    """Embed labels and record duplicate / closeMatch *suggestions*.
+
+    ADR-036: embedding similarity must **never** auto-merge evidence or drop
+    candidates. Reviewers approve merges via HITL.
+    """
+    _ = arts
     if not candidates:
         return candidates
     try:
@@ -259,36 +314,50 @@ async def _cluster_and_synonym(
 
     n = len(candidates)
     active_vecs = vectors[n:]
-    merged_into: dict[int, int] = {}
     for i in range(n):
-        if i in merged_into:
-            continue
+        suggestions: list[dict[str, Any]] = list(
+            candidates[i].get("duplicate_of_suggestions") or []
+        )
         for j in range(i + 1, n):
-            if j in merged_into:
-                continue
             if candidates[i]["kind"] != candidates[j]["kind"]:
                 continue
-            if _cosine(vectors[i], vectors[j]) >= threshold:
-                merged_into[j] = i
-
-    # Fold merged evidence into the representative candidate.
-    for j, i in merged_into.items():
-        candidates[i]["evidence"].extend(candidates[j]["evidence"])
-    survivors = [c for idx, c in enumerate(candidates) if idx not in merged_into]
-
-    # Reclassify survivors that match an active-release concept as synonyms.
-    for idx, cand in enumerate(candidates):
-        if idx in merged_into or cand["kind"] != "concept":
-            continue
-        for ai, aconcept in enumerate(active_concepts):
-            if _cosine(vectors[idx], active_vecs[ai]) >= threshold:
-                cand["kind"] = "synonym_add"
-                cand["label"] = f"{cand['label']} (syn: {aconcept})"
-                cand["normalized_label"] = normalize_label(cand["label"])
-                cand["signature"] = signature(domain, "synonym_add", cand["label"])
-                cand["candidate_id"] = cand["signature"]
-                break
-    return survivors
+            score = _cosine(vectors[i], vectors[j])
+            if score >= threshold:
+                suggestions.append(
+                    {
+                        "candidate_id": candidates[j].get("candidate_id"),
+                        "label": candidates[j].get("label"),
+                        "score": round(score, 4),
+                        "reason": "embedding_similarity",
+                        "requires_review": True,
+                    }
+                )
+                other = list(candidates[j].get("duplicate_of_suggestions") or [])
+                other.append(
+                    {
+                        "candidate_id": candidates[i].get("candidate_id"),
+                        "label": candidates[i].get("label"),
+                        "score": round(score, 4),
+                        "reason": "embedding_similarity",
+                        "requires_review": True,
+                    }
+                )
+                candidates[j]["duplicate_of_suggestions"] = other
+        if candidates[i].get("kind") == "concept":
+            for ai, aconcept in enumerate(active_concepts):
+                score = _cosine(vectors[i], active_vecs[ai])
+                if score >= threshold:
+                    suggestions.append(
+                        {
+                            "active_concept": aconcept,
+                            "score": round(score, 4),
+                            "reason": "active_release_close_match",
+                            "kind_suggestion": "synonym_add",
+                            "requires_review": True,
+                        }
+                    )
+        candidates[i]["duplicate_of_suggestions"] = suggestions
+    return candidates
 
 
 def _active_concept_labels(arts: AbstractEakgArtifactStore, domain: str) -> list[str]:
@@ -385,9 +454,20 @@ async def run_sop_to_ontology_discovery(params: dict[str, Any]) -> dict[str, Any
         candidates.extend(_structural_candidates(domain, section))
 
     # 3. Optional LLM pass (budget: only when the section set fits max_sections).
+    llm_stats = {
+        "llm_attempted": 0,
+        "llm_failed": 0,
+        "llm_cache_hit": 0,
+        "llm_raw_items": 0,
+        "llm_kept": 0,
+        "llm_dropped_ungrounded": 0,
+    }
     if section_count <= max_sections:
         for section in sections:
-            candidates.extend(await _llm_candidates(domain, section, arts))
+            llm_cands, st = await _llm_candidates(domain, section, arts)
+            candidates.extend(llm_cands)
+            for k, v in st.items():
+                llm_stats[k] = int(llm_stats.get(k, 0)) + int(v)
 
     # 4. Clustering + synonym match against the active release.
     active_concepts = _active_concept_labels(arts, domain)
@@ -445,6 +525,7 @@ async def run_sop_to_ontology_discovery(params: dict[str, Any]) -> dict[str, Any
         "candidates_written": written,
         "candidates_suppressed": suppressed,
         "active_version": (arts.get_kv(f"ontology.active.{domain}") or {}).get("version"),
+        **llm_stats,
     }
 
 

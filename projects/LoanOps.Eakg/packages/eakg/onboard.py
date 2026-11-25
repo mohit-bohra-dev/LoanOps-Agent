@@ -21,7 +21,7 @@ from packages.eakg.models import ApiOperationFact
 from packages.eakg.openapi_enrich import enrich_interface
 from packages.eakg.patterns import load_patterns
 from packages.eakg.registry import RepositoryRecord, RepositoryRegistry
-from packages.eakg.semantic import propose_for_repo
+from packages.eakg.capability_proposals import propose_for_repo
 from packages.eakg.store import ShardStore, content_hash
 from packages.eakg.taac import (
     ingest_taac_file,

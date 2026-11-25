@@ -5,14 +5,14 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 #################################################################
-# LoanOps capability / EAKG ontology (ADR-014 / ADR-015 / ADR-028 / ADR-035)
+# LoanOps capability / EAKG ontology (ADR-014 / ADR-015 / ADR-028 / ADR-035 / ADR-036)
 # Canonical with packages/capability_kg/ontology.py CLASS_* / PRED_*.
 #################################################################
 
 loanops: a owl:Ontology ;
     rdfs:label "LoanOps Capability Ontology" ;
-    owl:versionInfo "4.0.0" ;
-    rdfs:comment "Closed vocabulary for EAKG facts: capabilities, API operations, cross-app edges, evidence, SOP processes, and SOP document concepts (ADR-035)." .
+    owl:versionInfo "4.1.0" ;
+    rdfs:comment "Closed vocabulary for EAKG facts: capabilities, API operations, cross-app edges, evidence, SOP processes, semantic packs, and SOP KG (ADR-036)." .
 
 # ----- Classes (v1) -----
 loanops:Capability a owl:Class ;
@@ -127,6 +127,24 @@ loanops:BusinessRule a owl:Class ;
 loanops:ConceptRelationship a owl:Class ;
     rdfs:label "ConceptRelationship" ;
     rdfs:comment "Reified edge between two BusinessConcepts, typed by relationshipType." .
+
+# ----- Classes (v4.1 — ADR-036) -----
+loanops:SopDocument a owl:Class ;
+    rdfs:subClassOf loanops:Documentation ;
+    rdfs:label "SopDocument" ;
+    rdfs:comment "An SOP/policy page with governed metadata and provenance." .
+loanops:ProcessInput a owl:Class ;
+    rdfs:label "ProcessInput" ;
+    rdfs:comment "An input artifact or data item consumed by a process or activity." .
+loanops:ProcessOutput a owl:Class ;
+    rdfs:label "ProcessOutput" ;
+    rdfs:comment "An output artifact produced by a process or activity." .
+loanops:ProcessException a owl:Class ;
+    rdfs:label "ProcessException" ;
+    rdfs:comment "An exceptional path or error condition in a business process." .
+loanops:Activity a owl:Class ;
+    rdfs:label "Activity" ;
+    rdfs:comment "A work activity within a process, finer-grained than ProcessStep when needed." .
 
 # ----- Object properties (v1) -----
 loanops:hasDomain a owl:ObjectProperty ;
@@ -539,6 +557,34 @@ loanops:lostFeatures a owl:DatatypeProperty ;
     rdfs:range xsd:string .
 
 # ----- Object properties (v4 — ADR-035) -----
+loanops:hasSection a owl:ObjectProperty ;
+    rdfs:label "hasSection" ;
+    rdfs:comment "SopDocument contains a DocSection." ;
+    rdfs:domain loanops:SopDocument ;
+    rdfs:range loanops:DocSection .
+loanops:hasInput a owl:ObjectProperty ;
+    rdfs:label "hasInput" ;
+    rdfs:comment "Process or activity consumes a ProcessInput." ;
+    rdfs:range loanops:ProcessInput .
+loanops:hasOutput a owl:ObjectProperty ;
+    rdfs:label "hasOutput" ;
+    rdfs:comment "Process or activity produces a ProcessOutput." ;
+    rdfs:range loanops:ProcessOutput .
+loanops:raisesException a owl:ObjectProperty ;
+    rdfs:label "raisesException" ;
+    rdfs:comment "Process or step may raise a ProcessException." ;
+    rdfs:range loanops:ProcessException .
+loanops:governedBy a owl:ObjectProperty ;
+    rdfs:label "governedBy" ;
+    rdfs:comment "Concept or process is governed by a BusinessRule or Regulation." .
+loanops:referencesSop a owl:ObjectProperty ;
+    rdfs:label "referencesSop" ;
+    rdfs:comment "Entity references an SopDocument." ;
+    rdfs:range loanops:SopDocument .
+loanops:wasDerivedFrom a owl:ObjectProperty ;
+    rdfs:label "wasDerivedFrom" ;
+    rdfs:comment "PROV-O aligned: fact derived from a DocSection or evidence resource." ;
+    rdfs:range loanops:DocSection .
 loanops:mentionsConcept a owl:ObjectProperty ;
     rdfs:label "mentionsConcept" ;
     rdfs:comment "Document section mentions a BusinessConcept." ;
