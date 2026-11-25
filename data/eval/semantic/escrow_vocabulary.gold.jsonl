@@ -1,0 +1,5 @@
+{"label": "Escrow Analysis", "kind": "concept", "domain": "escrow"}
+{"label": "Shortage", "kind": "concept", "domain": "escrow"}
+{"label": "Overage", "kind": "concept", "domain": "escrow"}
+{"label": "Unpaid Principal Balance", "alt_labels": ["UPB"], "kind": "acronym", "domain": "escrow"}
+{"label": "Annual Analysis", "kind": "concept", "domain": "escrow"}
