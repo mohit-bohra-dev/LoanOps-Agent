@@ -11,7 +11,12 @@ from packages.capability_kg.ontology import (
     PRED_SOURCE_PAGE_ID,
     loanops_ns,
 )
-from packages.capability_kg.shacl_validate import DEFAULT_SHAPES_PATH, validate_graph
+from packages.capability_kg.shacl_validate import (
+    DEFAULT_SHAPES_PATH,
+    SOP_METADATA_SHAPES_PATH,
+    load_shapes_graph,
+    validate_graph,
+)
 
 
 def test_shapes_file_parses_as_valid_turtle() -> None:
@@ -64,4 +69,40 @@ def test_validate_graph_accepts_explicit_shapes_graph() -> None:
     shapes.parse(DEFAULT_SHAPES_PATH, format="turtle")
 
     conforms, _report = validate_graph(data, shapes_graph=shapes)
+    assert conforms is True
+
+
+def test_sop_metadata_shapes_file_parses() -> None:
+    assert SOP_METADATA_SHAPES_PATH.is_file()
+    graph = Graph()
+    graph.parse(SOP_METADATA_SHAPES_PATH, format="turtle")
+    assert len(graph) > 0
+
+
+def test_load_shapes_graph_includes_sop_metadata() -> None:
+    core_only = load_shapes_graph(include_sop_metadata=False)
+    with_sop = load_shapes_graph(include_sop_metadata=True)
+    assert len(with_sop) > len(core_only)
+
+
+def test_validate_graph_sop_document_requires_label() -> None:
+    ns = loanops_ns()
+    graph = Graph()
+    doc = URIRef(ns["sop/missing_label"])
+    graph.add((doc, RDF.type, ns["SopDocument"]))
+    # Intentionally omit rdfs:label — sop_metadata SopDocumentShape fails.
+
+    conforms, report = validate_graph(graph, include_sop_metadata=True)
+    assert conforms is False
+    assert "Conforms: False" in report
+
+
+def test_validate_graph_sop_document_with_label_conforms() -> None:
+    ns = loanops_ns()
+    graph = Graph()
+    doc = URIRef(ns["sop/with_label"])
+    graph.add((doc, RDF.type, ns["SopDocument"]))
+    graph.add((doc, RDFS.label, Literal("Escrow SOP")))
+
+    conforms, _report = validate_graph(graph, include_sop_metadata=True)
     assert conforms is True

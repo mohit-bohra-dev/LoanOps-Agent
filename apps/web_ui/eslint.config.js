@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Fetch-on-mount via useEffect + setState is the app's data-load pattern.
+      'react-hooks/set-state-in-effect': 'off',
+    },
   },
 ])

@@ -13,6 +13,7 @@ Use these instead of treating every open checkbox as equal priority.
 - [ ] Gate 1/2/3 live eval — `data/golden_org_hybrid.jsonl` vs baseline (SSO/Bedrock gated); thresholds unchanged
 - [x] ADR-036 escrow pilot structural run — crawl 2 pages + layers + publish 0.2.0 + KG tag + baselines (2026-11-25)
 - [x] **Vocab Truthfulness M1** — fold labels/scores, structured_index_build, SHACL quarantine, per-page embed hash, approved_only tools, escrow gold eval (2026-11-27)
+- [x] **Ontology Pipeline M1 (Studio)** — warn-then-block definition gate + sop_metadata SHACL; `semantic_structured_index` catalog + Studio evidence/checklist/CBox; typed relation_check; CQ matched_nodes Draw-in-Graph (2026-11-27)
 - [x] ADR-036 amendment — governance, CQs, validation gate, AI assist, PROV-O KG, UI (2026-11-25)
 - [x] **Knowledge Studio UI** — stage-based Eval portal studio (Talisman-inspired); `/releases` `/artifact` `/kg/graph`; vis-network Lens port; replaces Semantics+Ontology tabs (2026-11-25)
 - [ ] ADR-036 escrow pilot LLM re-run — Bedrock SSO for grounded vocab/ontology/KG facts (SSO gated)

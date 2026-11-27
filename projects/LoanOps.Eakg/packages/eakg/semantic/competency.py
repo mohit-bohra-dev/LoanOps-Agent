@@ -207,7 +207,7 @@ async def suggest_competency_questions(params: dict[str, Any]) -> dict[str, Any]
                 "relation": {
                     "sparql": "",
                     "expected": "",
-                    "key_terms": [str(t) for t in terms if t],
+                    "key_terms": [str(t) for t in (terms or []) if t],
                 },
                 "evidence": [
                     {
@@ -269,8 +269,10 @@ async def evaluate_competency_questions(
     rows = approved_layer_rows(store, domain, "competency_question")
     if not rows:
         # Also pull from release pack.
-        layers = release.get("layers") if isinstance(release.get("layers"), dict) else {}
-        rows = list(layers.get("competency_question") or [])
+        layers_raw = release.get("layers")
+        layers: dict[str, Any] = layers_raw if isinstance(layers_raw, dict) else {}
+        cq_pack = layers.get("competency_question")
+        rows = list(cq_pack) if isinstance(cq_pack, list) else []
 
     results: list[dict[str, Any]] = []
     graph = None
@@ -285,29 +287,56 @@ async def evaluate_competency_questions(
 
     passed = 0
     for cq in rows:
+        if not isinstance(cq, dict):
+            continue
         q = str(cq.get("definition") or cq.get("question") or cq.get("label") or "")
-        rel = cq.get("relation") if isinstance(cq.get("relation"), dict) else {}
+        rel_obj = cq.get("relation")
+        rel: dict[str, Any] = rel_obj if isinstance(rel_obj, dict) else {}
         sparql = str(rel.get("sparql") or "")
         key_terms = [str(t) for t in (rel.get("key_terms") or []) if t]
         status = "fail"
         detail = ""
+        mode = "coverage"
+        row_count = 0
+        matched_nodes: list[str] = []
         if sparql and graph is not None:
+            mode = "sparql"
             try:
                 qres = graph.query(sparql)
                 # ASK → bool; SELECT → rows
                 if hasattr(qres, "askAnswer"):
                     ok = bool(qres.askAnswer)
+                    row_count = 1 if ok else 0
                 else:
-                    ok = any(True for _ in qres)
+                    rows_out: list[Any] = [r for r in qres]
+                    row_count = len(rows_out)
+                    ok = row_count > 0
+                    for row in rows_out[:20]:
+                        vals: list[Any]
+                        try:
+                            vals = [cell for cell in row]
+                        except TypeError:
+                            vals = [row]
+                        for v in vals:
+                            text = str(getattr(v, "value", None) or v).strip()
+                            if text and text not in matched_nodes:
+                                matched_nodes.append(text)
+                            if len(matched_nodes) >= 20:
+                                break
+                        if len(matched_nodes) >= 20:
+                            break
                 status = "pass" if ok else "fail"
-                detail = "sparql"
+                detail = f"sparql:rows={row_count}"
             except Exception as exc:  # noqa: BLE001
                 status = "fail"
                 detail = f"sparql_error:{exc}"[:200]
         else:
             # Coverage fallback: key terms (or tokens from question) in pack.
             terms = key_terms or [m.group(0) for m in _TERM.finditer(q)][:6]
-            hits = sum(1 for t in terms if normalize_label(t) in labels)
+            hit_terms = [t for t in terms if normalize_label(t) in labels]
+            hits = len(hit_terms)
+            matched_nodes = hit_terms[:20]
+            row_count = hits
             status = "pass" if terms and hits >= max(1, len(terms) // 2) else "fail"
             detail = f"coverage:{hits}/{len(terms)}"
         if status == "pass":
@@ -318,6 +347,10 @@ async def evaluate_competency_questions(
                 "question": q,
                 "status": status,
                 "detail": detail,
+                "mode": mode,
+                "row_count": row_count,
+                "matched_nodes": matched_nodes,
+                "sparql": sparql,
             }
         )
 

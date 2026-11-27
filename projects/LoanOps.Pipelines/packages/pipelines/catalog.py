@@ -166,6 +166,15 @@ async def _run_semantic_vocabulary(params: dict[str, Any]) -> dict[str, Any]:
     return await run_vocabulary_discovery(params)
 
 
+async def _run_semantic_structured_index(params: dict[str, Any]) -> dict[str, Any]:
+    from packages.eakg.artifact_store import get_eakg_artifact_store
+    from packages.eakg.semantic.structured_index_build import build_structured_index
+
+    arts = params.get("_arts") or get_eakg_artifact_store()
+    arts.ensure_schema()
+    return build_structured_index({**params, "_arts": arts})
+
+
 async def _run_semantic_metadata_schema(params: dict[str, Any]) -> dict[str, Any]:
     from packages.eakg.semantic.metadata import run_metadata_schema_discovery
 
@@ -351,11 +360,31 @@ PIPELINES: dict[str, PipelineSpec] = {
             "self_verify": True,
             "emit_nesting_hints": True,
             "enable_structured": False,
+            "rebuild_structured_index": False,
+            "classify_duplicates": False,
+            "save_extraction_run": True,
             "repository_ids": None,
             "domain_source_rule": None,
             "allow_unmatched_structured": False,
         },
         long_running=True,
+    ),
+    "semantic_structured_index": PipelineSpec(
+        pipeline_id="semantic_structured_index",
+        title="Build structured vocabulary index",
+        description=(
+            "Populate semantic.structured_index.{domain} from EAKG RepoInterface "
+            "and OpenAPI artifacts for corroboration (hiddenLabel + evidence)."
+        ),
+        entrypoint=_run_semantic_structured_index,
+        default_params={
+            "domain": "escrow",
+            "environment": "dev",
+            "repository_ids": None,
+            "domain_source_rule": None,
+            "dry_run": False,
+        },
+        long_running=False,
     ),
     "semantic_metadata_schema": PipelineSpec(
         pipeline_id="semantic_metadata_schema",

@@ -1,3 +1,27 @@
+## [2026-11-27] — Ontology Pipeline M1 (Studio gates)
+
+**Session type:** Implementation
+
+**Completed:**
+- SHACL: `load_shapes_graph(include_sop_metadata=True)`; kg_extract validates
+  with SOP metadata shapes
+- Definition gate: `definition_is_valid` + warn-then-block via
+  `strict_definitions` (gov / first publish / request override); turtle omits
+  label-as-comment fallback in strict mode
+- Catalog: `semantic_structured_index`; vocab optional
+  `rebuild_structured_index` / `classify_duplicates`
+- API: `GET /ontology/domains/{d}/structured-index`; publish + governance
+  accept `strict_definitions` / `style_guide`
+- Studio: EvidenceDrawer generalized locators; CandidatePanel hidden/forms +
+  relation chips; SourcesStage index + style guide; StageChecklist;
+  OntologyStage CBox→TBox→SHACL; Taxonomy Is-a; Validation CQ table +
+  Draw-in-Graph; Releases strict toggle
+- `relation_check.py` (proposed only); CQ `matched_nodes`/`row_count`
+- Tests: 19 related passed; mypy clean on touched modules; web_ui build OK;
+  `graphify update .`
+
+---
+
 ## [2026-11-27] — Vocab Truthfulness M1
 
 **Session type:** Implementation

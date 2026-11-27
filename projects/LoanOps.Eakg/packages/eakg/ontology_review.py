@@ -26,7 +26,19 @@ from packages.eakg.ontology_state import (
 )
 
 _DECIDE_ACTIONS = frozenset(
-    {"approve", "reject", "merge", "modify", "unstage", "claim", "defer", "comment", "deprecate"}
+    {
+        "approve",
+        "reject",
+        "merge",
+        "modify",
+        "unstage",
+        "claim",
+        "defer",
+        "comment",
+        "deprecate",
+        "split",
+        "alt_label",
+    }
 )
 _DOMAINS_KV = "ontology.domains"
 _ROUGH_IRI_BASE = "https://loanops.local/ontology/"
@@ -165,6 +177,76 @@ def decide(
         "prior_revision": current.revision,
         "decided_at": utc_now_iso(),
     }
+    if action == "alt_label":
+        if not merge_into:
+            raise ValueError("alt_label requires merge_into")
+        patch = dict(patch or {})
+        patch.setdefault("alt_label", current.label)
+
+    if action == "split":
+        children = (patch or {}).get("children") if isinstance(patch, dict) else None
+        if not isinstance(children, list) or len(children) < 2:
+            raise ValueError("split requires patch.children with at least 2 entries")
+        hashes_seen: set[str] = set()
+        for ch in children:
+            if not isinstance(ch, dict) or not str(ch.get("label") or "").strip():
+                raise ValueError("each split child needs a label")
+            for h in ch.get("evidence_quote_hashes") or []:
+                hs = str(h)
+                if hs in hashes_seen:
+                    raise ValueError("split evidence quote hashes must not overlap")
+                hashes_seen.add(hs)
+        # Materialize child proposals on the same layer as parent.
+        from packages.eakg.semantic.state import (
+            normalize_label,
+            semantic_repository_id,
+            signature,
+        )
+
+        layer = str(getattr(current, "layer", None) or "ontology")
+        parent_ev = list(getattr(current, "evidence", []) or [])
+        by_hash = {
+            str(e.get("quote_hash") or ""): e
+            for e in parent_ev
+            if isinstance(e, dict) and e.get("quote_hash")
+        }
+        repo = (
+            ontology_repository_id(resolved)
+            if layer == "ontology"
+            else semantic_repository_id(resolved, layer)
+        )
+        for ch in children:
+            label = str(ch["label"]).strip()
+            kind = str(ch.get("kind") or getattr(current, "kind", "concept"))
+            sig = signature(resolved, kind, label, layer=layer)
+            ev_hashes = [str(h) for h in (ch.get("evidence_quote_hashes") or [])]
+            child_ev = [by_hash[h] for h in ev_hashes if h in by_hash]
+            if not child_ev and not ev_hashes:
+                child_ev = parent_ev
+            now = utc_now_iso()
+            store.append_proposal(
+                repo,
+                {
+                    "candidate_id": sig,
+                    "domain": resolved,
+                    "layer": layer,
+                    "kind": kind,
+                    "label": label,
+                    "pref_label": label,
+                    "alt_labels": [],
+                    "hidden_labels": [],
+                    "definition": str(ch.get("definition") or ""),
+                    "normalized_label": normalize_label(label),
+                    "signature": sig,
+                    "status": "proposed",
+                    "source": "split",
+                    "proposed_by": reviewer,
+                    "evidence": child_ev,
+                    "created_at": now,
+                    "updated_at": now,
+                },
+            )
+
     if patch is not None:
         event["patch"] = patch
     if merge_into is not None:
@@ -177,6 +259,14 @@ def decide(
 
     # Refresh draft staging (approved/modified candidates only).
     _restage_draft(store, resolved)
+
+    # Prefer semantic rebuild when parent lived on a non-ontology layer.
+    layer = str(getattr(current, "layer", None) or "ontology")
+    if layer != "ontology":
+        from packages.eakg.semantic.release import rebuild as semantic_rebuild
+
+        updated = semantic_rebuild(store, resolved, layer=layer).get(candidate_id)
+        return updated.to_dict() if updated is not None else event
 
     updated = _rebuild(store, resolved).get(candidate_id)
     return updated.to_dict() if updated is not None else event
@@ -336,6 +426,7 @@ def publish(
     *,
     reviewer: str,
     arts: AbstractEakgArtifactStore | None = None,
+    strict_definitions: bool | None = None,
 ) -> dict[str, Any]:
     """Publish a pack_schema=2 semantic pack (ADR-036) with ontology back-compat."""
     from packages.eakg.semantic import release as sem_release
@@ -363,7 +454,12 @@ def publish(
     if not staged and other_count == 0:
         return {"status": "failed", "error": "no_approved_candidates", "domain": domain}
 
-    result = sem_release.publish(domain, reviewer=reviewer, arts=store)
+    result = sem_release.publish(
+        domain,
+        reviewer=reviewer,
+        arts=store,
+        strict_definitions=strict_definitions,
+    )
     if result.get("status") != "ok":
         return {**result, "domain": domain, **gov_status}
 

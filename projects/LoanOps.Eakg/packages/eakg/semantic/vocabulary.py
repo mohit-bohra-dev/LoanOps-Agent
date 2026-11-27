@@ -427,7 +427,12 @@ def _flag_ambiguity(candidates: list[dict[str, Any]]) -> None:
 
 
 async def _duplicate_suggestions(
-    candidates: list[dict[str, Any]], threshold: float, *, top_k: int = 5
+    candidates: list[dict[str, Any]],
+    threshold: float,
+    *,
+    top_k: int = 5,
+    classify_duplicates: bool = False,
+    classify_max_pairs: int = 20,
 ) -> None:
     """Nearest-neighbour style dedup suggestions (cap comparisons per item).
 
@@ -477,6 +482,13 @@ async def _duplicate_suggestions(
                 }
             )
         candidates[i]["duplicate_of_suggestions"] = suggestions
+
+    if classify_duplicates:
+        from packages.eakg.semantic.relation_check import classify_duplicate_suggestions
+
+        await classify_duplicate_suggestions(
+            candidates, max_pairs=classify_max_pairs
+        )
 
 
 def _load_sections(
@@ -595,6 +607,15 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
         params.get("emit_nesting_hints") if params.get("emit_nesting_hints") is not None else True
     )
     enable_structured = bool(params.get("enable_structured") or False)
+    rebuild_structured_index = bool(params.get("rebuild_structured_index") or False)
+    classify_duplicates = bool(params.get("classify_duplicates") or False)
+    _cap_raw = params.get("classify_max_pairs")
+    classify_max_pairs = int(_cap_raw) if _cap_raw is not None else 20
+    save_extraction_run = bool(
+        params.get("save_extraction_run")
+        if params.get("save_extraction_run") is not None
+        else True
+    )
 
     arts: AbstractEakgArtifactStore = params.get("_arts") or get_eakg_artifact_store()
     arts.ensure_schema()
@@ -669,7 +690,67 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
 
     _flag_ambiguity(candidates)
     score_candidates(candidates, corpus_stats=corpus_stats, scoring_version=scoring_version)
-    await _duplicate_suggestions(candidates, similarity_threshold)
+    await _duplicate_suggestions(
+        candidates,
+        similarity_threshold,
+        classify_duplicates=classify_duplicates,
+        classify_max_pairs=classify_max_pairs,
+    )
+
+    extraction_run_report: dict[str, Any] = {}
+    if save_extraction_run:
+        from packages.eakg.semantic.eval_metrics import Grade
+        from packages.eakg.semantic.extraction_runs import write_extraction_run
+
+        structural_cands = [
+            c for c in candidates if str(c.get("source") or "") != "llm"
+        ]
+        llm_cands = [c for c in candidates if str(c.get("source") or "") == "llm"]
+        page_ids = sorted(
+            {
+                str(s.get("page_id") or "")
+                for s in sections
+                if str(s.get("page_id") or "")
+            }
+        )
+        gold_grades: dict[str, Grade] = {}
+        gold_blob = arts.get_kv(f"semantic.vocab_gold.{domain}")
+        raw_grades = gold_blob.get("grades") if isinstance(gold_blob, dict) else None
+        if isinstance(raw_grades, dict):
+            for gk, gv in raw_grades.items():
+                if gv == "term" or gv == "near-term" or gv == "not":
+                    gold_grades[str(gk)] = gv
+        snapshot = {
+            k: params[k]
+            for k in (
+                "domain",
+                "max_sections",
+                "queue_cap",
+                "prompt_version",
+                "scoring_version",
+                "few_shot_k",
+                "self_verify",
+                "enable_structured",
+            )
+            if k in params
+        }
+        snapshot.setdefault("domain", domain)
+        snapshot.setdefault("max_sections", max_sections)
+        snapshot.setdefault("queue_cap", queue_cap)
+        snapshot.setdefault("prompt_version", prompt_version)
+        snapshot.setdefault("scoring_version", scoring_version)
+        extraction_run_report = write_extraction_run(
+            domain=domain,
+            structural=structural_cands,
+            llm=llm_cands,
+            arts=arts,
+            page_ids=page_ids,
+            section_count=len(sections),
+            prompt_version=prompt_version,
+            scoring_version=scoring_version,
+            params_snapshot=snapshot,
+            gold_grades=gold_grades or None,
+        )
 
     by_sig: dict[str, dict[str, Any]] = {}
     for cand in candidates:
@@ -715,15 +796,19 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
 
     structured_report: dict[str, Any] = {}
     if enable_structured:
-        from packages.eakg.semantic.structured_index_build import build_structured_index
         from packages.eakg.semantic.structured_vocab import run_structured_corroboration
 
-        index_report = build_structured_index({**params, "_arts": arts})
+        index_report: dict[str, Any] = {}
+        if rebuild_structured_index:
+            from packages.eakg.semantic.structured_index_build import build_structured_index
+
+            index_report = build_structured_index({**params, "_arts": arts})
         structured_report = await run_structured_corroboration({**params, "_arts": arts})
-        structured_report = {**structured_report, "index_build": index_report}
+        if index_report:
+            structured_report = {**structured_report, "index_build": index_report}
 
     register_domain(arts, domain)
-    return {
+    out: dict[str, Any] = {
         "status": "ok",
         "dry_run": False,
         "layer": "vocabulary",
@@ -738,3 +823,11 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
         "structured": structured_report,
         **llm_stats,
     }
+    if extraction_run_report:
+        out["extraction_run_id"] = extraction_run_report.get("run_id")
+        out["extraction_run_path"] = extraction_run_report.get("rel_path")
+        out["extraction_run"] = {
+            "summary": extraction_run_report.get("summary"),
+            "path": extraction_run_report.get("path"),
+        }
+    return out

@@ -105,7 +105,35 @@ def _slug(text: str) -> str:
     return normalize_label(text).replace(" ", "_") or "unnamed"
 
 
-def build_domain_turtle(manifest: dict[str, Any]) -> str:
+def definition_is_valid(label: str, definition: str) -> bool:
+    """True when definition is non-empty and not a self-referential copy of label."""
+    defn = str(definition or "").strip()
+    if not defn:
+        return False
+    return normalize_label(defn) != normalize_label(label)
+
+
+def resolve_strict_definitions(
+    domain: str,
+    *,
+    arts: AbstractEakgArtifactStore,
+    explicit: bool | None = None,
+) -> bool:
+    """Warn-then-block policy: explicit override > governance flag > first publish."""
+    if explicit is not None:
+        return bool(explicit)
+    from packages.eakg.semantic.governance import get_governance
+
+    gov = get_governance(domain, arts=arts)
+    if isinstance(gov, dict) and "strict_definitions" in gov:
+        return bool(gov.get("strict_definitions"))
+    # First publish (no active release) → strict; legacy packs → warn-only.
+    return active_version(arts, domain) is None
+
+
+def build_domain_turtle(
+    manifest: dict[str, Any], *, strict_definitions: bool = False
+) -> str:
     """Serialize a pack manifest to Turtle (SKOS concepts + OWL classes)."""
     from rdflib import Graph, Literal, Namespace, URIRef
     from rdflib.namespace import OWL, RDF, RDFS, SKOS
@@ -160,10 +188,15 @@ def build_domain_turtle(manifest: dict[str, Any]) -> str:
         for hid in cand.get("hidden_labels") or []:
             g.add((iri, SKOS.hiddenLabel, Literal(str(hid))))
         defn = str(cand.get("definition") or "").strip()
-        if defn:
+        valid_defn = definition_is_valid(label, defn)
+        if valid_defn:
             g.add((iri, SKOS.definition, Literal(defn)))
-        # Core shapes require rdfs:comment on BusinessConcept — fall back to label.
-        g.add((iri, RDFS.comment, Literal(defn or label)))
+        # Strict mode: omit label fallback so SHACL fails empty/self-ref definitions.
+        # Legacy mode: fall back to label for rdfs:comment (BusinessConceptShape).
+        if valid_defn:
+            g.add((iri, RDFS.comment, Literal(defn)))
+        elif not strict_definitions:
+            g.add((iri, RDFS.comment, Literal(label)))
         rel = cand.get("relation")
         if isinstance(rel, dict):
             pred = str(rel.get("predicate") or "")
@@ -315,6 +348,7 @@ def publish(
     reviewer: str,
     arts: AbstractEakgArtifactStore | None = None,
     layers: list[str] | None = None,
+    strict_definitions: bool | None = None,
 ) -> dict[str, Any]:
     """Publish a pack_schema=2 SemVer release from staged approved candidates."""
     store = _store(arts)
@@ -356,12 +390,16 @@ def publish(
 
     from packages.eakg.semantic.validation import build_validation_matrix
 
-    validation = build_validation_matrix(domain, arts=store)
+    strict = resolve_strict_definitions(domain, arts=store, explicit=strict_definitions)
+    validation = build_validation_matrix(
+        domain, arts=store, strict_definitions=strict
+    )
     if validation.get("status") == "fail":
         return {
             "status": "blocked",
             "error": "validation_failed",
             "validation": validation,
+            "strict_definitions": strict,
             "domain": domain,
         }
 
@@ -375,8 +413,9 @@ def publish(
         "candidates": ontology_rows,
         "layers": layer_map,
         "validation": validation,
+        "strict_definitions": strict,
     }
-    turtle = build_domain_turtle(manifest)
+    turtle = build_domain_turtle(manifest, strict_definitions=strict)
     shacl = _shacl_self_check(turtle)
     # Soft report already in validation; re-check turtle just written.
     if shacl.get("ran") and not shacl.get("ok", True):
@@ -434,3 +473,146 @@ def rollback(
         },
     )
     return {"status": "ok", "version": version}
+
+
+def _known_versions(store: AbstractEakgArtifactStore, domain: str) -> list[str]:
+    versions: set[str] = set()
+    active = store.get_kv(f"ontology.active.{domain}")
+    if isinstance(active, dict) and active.get("version"):
+        versions.add(str(active["version"]))
+    for row in store.read_decisions():
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("domain") or "") != domain:
+            continue
+        if row.get("version"):
+            versions.add(str(row["version"]))
+    return sorted(versions, key=parse_semver)
+
+
+def list_releases(
+    domain: str, *, arts: AbstractEakgArtifactStore | None = None
+) -> dict[str, Any]:
+    store = _store(arts)
+    active = active_version(store, domain)
+    releases: list[dict[str, Any]] = []
+    for ver in _known_versions(store, domain):
+        rel = get_release(store, domain, ver)
+        if not isinstance(rel, dict):
+            continue
+        raw_shacl = rel.get("shacl")
+        shacl: dict[str, Any] = raw_shacl if isinstance(raw_shacl, dict) else {}
+        raw_layers = rel.get("layers")
+        layers: dict[str, Any] = raw_layers if isinstance(raw_layers, dict) else {}
+        concepts = len(rel.get("candidates") or [])
+        if layers:
+            concepts = sum(len(v) for v in layers.values() if isinstance(v, list))
+        releases.append(
+            {
+                "version": ver,
+                "published_at": rel.get("published_at"),
+                "published_by": rel.get("published_by"),
+                "change": rel.get("change"),
+                "pack_schema": rel.get("pack_schema"),
+                "shacl": {
+                    "conforms": shacl.get("conforms", shacl.get("ok")),
+                    "ran": shacl.get("ran"),
+                },
+                "concepts": concepts,
+                "active": ver == active,
+            }
+        )
+    return {"domain": domain, "active": active, "releases": releases}
+
+
+def _filter_manifest_layer(manifest: dict[str, Any], layer: str | None) -> dict[str, Any]:
+    if not layer:
+        return dict(manifest)
+    out = dict(manifest)
+    layers = manifest.get("layers")
+    if isinstance(layers, dict) and layer in layers:
+        out["layers"] = {layer: layers[layer]}
+        out["candidates"] = (
+            layers[layer] if layer == "ontology" else []
+        )
+    elif layer == "ontology":
+        out["layers"] = {"ontology": list(manifest.get("candidates") or [])}
+    else:
+        out["layers"] = {layer: []}
+        out["candidates"] = []
+    return out
+
+
+def draft_manifest(
+    domain: str, *, arts: AbstractEakgArtifactStore | None = None
+) -> dict[str, Any]:
+    store = _store(arts)
+    layer_map: dict[str, list[dict[str, Any]]] = {}
+    for lyr in (
+        "vocabulary",
+        "metadata_schema",
+        "taxonomy",
+        "thesaurus",
+        "ontology",
+        "competency_question",
+    ):
+        layer_map[lyr] = approved_layer_rows(store, domain, lyr)
+    return {
+        "domain": domain,
+        "version": "draft",
+        "pack_schema": PACK_SCHEMA,
+        "candidates": layer_map.get("ontology") or [],
+        "layers": layer_map,
+    }
+
+
+def serialize_artifact(
+    domain: str,
+    *,
+    version: str | None = None,
+    layer: str | None = None,
+    fmt: str = "turtle",
+    arts: AbstractEakgArtifactStore | None = None,
+) -> dict[str, Any]:
+    store = _store(arts)
+    fmt_l = (fmt or "turtle").lower()
+    if fmt_l not in {"turtle", "nt", "jsonld", "ntriples"}:
+        raise ValueError(f"unsupported format: {fmt}")
+    if fmt_l == "ntriples":
+        fmt_l = "nt"
+
+    shacl: dict[str, Any] | None = None
+    if version:
+        release = get_release(store, domain, version)
+        if release is None:
+            raise KeyError(f"unknown_version:{version}")
+        manifest = _filter_manifest_layer(release, layer)
+        turtle = str(release.get("turtle") or "")
+        if not turtle or layer:
+            turtle = build_domain_turtle(manifest)
+        shacl_raw = release.get("shacl")
+        shacl = shacl_raw if isinstance(shacl_raw, dict) else None
+        ver_out: str | None = version
+    else:
+        manifest = _filter_manifest_layer(draft_manifest(domain, arts=store), layer)
+        turtle = build_domain_turtle(manifest)
+        shacl = _shacl_self_check(turtle)
+        ver_out = None
+
+    body = turtle
+    if fmt_l != "turtle":
+        from rdflib import Graph
+
+        g = Graph()
+        g.parse(data=turtle, format="turtle")
+        rdf_fmt = "json-ld" if fmt_l == "jsonld" else "nt"
+        body = g.serialize(format=rdf_fmt)
+
+    return {
+        "domain": domain,
+        "version": ver_out,
+        "layer": layer,
+        "format": fmt_l,
+        "body": body,
+        "shacl": shacl,
+    }

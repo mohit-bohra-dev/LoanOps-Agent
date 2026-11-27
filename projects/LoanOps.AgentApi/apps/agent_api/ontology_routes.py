@@ -74,6 +74,7 @@ class DecideRequest(BaseModel):
 
 class PublishRequest(BaseModel):
     reviewer: str = "anonymous"
+    strict_definitions: bool | None = None
 
 
 class RollbackRequest(BaseModel):
@@ -91,10 +92,12 @@ class DiscoverRequest(BaseModel):
 
 class GovernancePutRequest(BaseModel):
     owners: dict[str, list[str]] | list[str] = Field(
-        default_factory=lambda: {"*": []}
+        default_factory=lambda: {"*": list[str]()}
     )
     reviewers: list[str] = Field(default_factory=list)
     created_by: str = "anonymous"
+    style_guide: dict[str, Any] | None = None
+    strict_definitions: bool | None = None
 
 
 class CompetencyAddRequest(BaseModel):
@@ -206,6 +209,30 @@ async def get_diff(
     )
 
 
+@router.get("/domains/{domain}/releases")
+async def get_releases(domain: str) -> dict[str, Any]:
+    return sem_release.list_releases(domain)
+
+
+@router.get("/domains/{domain}/artifact")
+async def get_artifact(
+    domain: str,
+    version: str | None = Query(default=None),
+    layer: str | None = Query(default=None),
+    format: str = Query(default="turtle"),  # noqa: A002 — query param name
+) -> dict[str, Any]:
+    if layer and layer not in LAYERS:
+        raise HTTPException(status_code=400, detail=f"unknown layer: {layer}")
+    try:
+        return sem_release.serialize_artifact(
+            domain, version=version, layer=layer, fmt=format
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/domains/{domain}/taxonomy")
 async def get_taxonomy(domain: str) -> dict[str, Any]:
     rows = [
@@ -250,6 +277,8 @@ async def put_domain_governance(
             owners=body.owners,
             reviewers=body.reviewers,
             created_by=created_by,
+            style_guide=body.style_guide,
+            strict_definitions=body.strict_definitions,
         )
     except GovernanceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -361,6 +390,41 @@ async def post_discover(
         raise HTTPException(status_code=500, detail=str(exc)[:300]) from exc
 
 
+@router.get("/domains/{domain}/structured-index")
+async def get_structured_index_summary(domain: str) -> dict[str, Any]:
+    """Read-only summary of ``semantic.structured_index.{domain}`` (no symbol dump)."""
+    from packages.eakg.artifact_store import get_eakg_artifact_store
+
+    arts = get_eakg_artifact_store()
+    arts.ensure_schema()
+    raw = arts.get_kv(f"semantic.structured_index.{domain}")
+    if not isinstance(raw, dict):
+        return {
+            "domain": domain,
+            "present": False,
+            "repositories": [],
+            "symbol_count": 0,
+            "enum_count": 0,
+            "built_at": None,
+            "content_hash": None,
+        }
+    symbols_raw = raw.get("symbols")
+    enums_raw = raw.get("enums")
+    repos_raw = raw.get("repositories")
+    symbols: list[Any] = symbols_raw if isinstance(symbols_raw, list) else []
+    enums: list[Any] = enums_raw if isinstance(enums_raw, list) else []
+    repos: list[Any] = repos_raw if isinstance(repos_raw, list) else []
+    return {
+        "domain": domain,
+        "present": True,
+        "repositories": [str(r) for r in repos],
+        "symbol_count": len(symbols),
+        "enum_count": len(enums),
+        "built_at": raw.get("built_at"),
+        "content_hash": raw.get("content_hash"),
+    }
+
+
 @router.post("/domains/{domain}/publish")
 async def post_publish(
     domain: str,
@@ -369,7 +433,11 @@ async def post_publish(
 ) -> dict[str, Any]:
     record = _require_scope(x_api_key, "ontology.publish")
     reviewer = _resolve_reviewer(body.reviewer, record)
-    return review.publish(domain, reviewer=reviewer)
+    return review.publish(
+        domain,
+        reviewer=reviewer,
+        strict_definitions=body.strict_definitions,
+    )
 
 
 @router.post("/domains/{domain}/rollback")

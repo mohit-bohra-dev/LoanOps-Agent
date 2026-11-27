@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EvalInsightsBar } from "../eval/EvalInsightsBar";
 import { EvalSpreadsheet } from "../eval/EvalSpreadsheet";
 import { DEMO_SCENARIOS } from "../eval/mockData";
-import { OntologyReviewView } from "../eval/OntologyReviewView";
-import { SemanticsView } from "../eval/semantics/SemanticsView";
 import { PipelinesView } from "../eval/PipelinesView";
 import { ScenarioBoard } from "../eval/ScenarioBoard";
 import { loadReviewerName, saveReviewerName } from "../eval/scenarios";
@@ -14,6 +12,7 @@ import {
   type MatrixApiResponse,
   type OutcomeStatus,
 } from "../eval/types";
+import { KnowledgeStudio } from "../studio/KnowledgeStudio";
 
 const API = import.meta.env.VITE_AGENT_API_URL ?? "http://127.0.0.1:8000";
 
@@ -23,7 +22,7 @@ type Health = {
   release_gate: { ready?: boolean; reasons?: string[] };
 };
 
-type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines" | "ontology" | "semantics";
+type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines" | "studio";
 
 function normalizeApiRow(raw: Record<string, unknown>, idx: number): EvalMatrixRow {
   return {
@@ -154,8 +153,7 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
               ["insights", "Insights & Layers"],
               ["candidates", "Golden Candidates"],
               ["pipelines", "Pipelines"],
-              ["semantics", "Semantics"],
-              ["ontology", "Ontology"],
+              ["studio", "Knowledge Studio"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -283,8 +281,7 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
 
         {view === "pipelines" && <PipelinesView reviewer={reviewer} />}
 
-        {view === "semantics" && <SemanticsView reviewer={reviewer} />}
-        {view === "ontology" && <OntologyReviewView reviewer={reviewer} />}
+        {view === "studio" && <KnowledgeStudio reviewer={reviewer} />}
       </div>
 
       {inspect && (

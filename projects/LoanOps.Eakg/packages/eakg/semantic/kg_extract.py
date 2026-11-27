@@ -454,7 +454,9 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
                         )
                     )
 
-                conforms, report_text = validate_graph(g)
+                conforms, report_text = validate_graph(
+                    g, include_sop_metadata=True
+                )
                 if not conforms:
                     quarantined += 1
                     arts.put_kv(

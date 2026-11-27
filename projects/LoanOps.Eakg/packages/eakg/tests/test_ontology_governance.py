@@ -66,6 +66,61 @@ def test_fold_dedupes_by_signature_and_merges_evidence(tmp_path: Path) -> None:
     assert state.evidence_page_count == 2  # merged, deduped by quote_hash
 
 
+def test_fold_unions_labels_and_keeps_highest_score() -> None:
+    sig = signature("escrow", "concept", "Escrow Analysis", layer="vocabulary")
+    props = [
+        {
+            "candidate_id": sig,
+            "domain": "escrow",
+            "layer": "vocabulary",
+            "kind": "concept",
+            "label": "Escrow Analysis",
+            "signature": sig,
+            "status": "proposed",
+            "alt_labels": ["EA"],
+            "hidden_labels": ["EscrowAnalysis"],
+            "source_forms": ["Escrow Analysis"],
+            "composite_score": 0.4,
+            "signals": {"a": 1},
+            "label_generated": False,
+            "extraction": {"prompt": "v1"},
+            "evidence": [],
+        },
+        {
+            "candidate_id": sig,
+            "domain": "escrow",
+            "layer": "vocabulary",
+            "kind": "concept",
+            "label": "Escrow Analysis",
+            "signature": sig,
+            "status": "approved",  # proposals must not overwrite steward status
+            "alt_labels": ["escrow analysis"],  # case-insensitive dup of EA? no — different
+            "hidden_labels": ["EscrowDeficiency"],
+            "source_forms": ["EscrowDeficiency"],
+            "composite_score": 0.9,
+            "signals": {"b": 2},
+            "label_generated": True,
+            "extraction": {"prompt": "v2"},
+            "evidence": [],
+        },
+    ]
+    states = fold_candidates(props, [], domain="escrow", layer="vocabulary")
+    st = states[sig]
+    assert st.status == "proposed"  # steward-owned; first proposal status kept
+    assert "EA" in st.alt_labels
+    assert "EscrowAnalysis" in st.hidden_labels
+    assert "EscrowDeficiency" in st.hidden_labels
+    assert "Escrow Analysis" in st.source_forms
+    assert "EscrowDeficiency" in st.source_forms
+    assert st.composite_score == 0.9
+    assert st.signals == {"b": 2}
+    assert st.extraction == {"prompt": "v2"}
+    assert st.label_generated is True
+    d = st.to_dict()
+    assert d["composite_score"] == 0.9
+    assert d["source_forms"]
+
+
 # ------------------------------- SemVer -----------------------------------
 def test_bump_semver_levels() -> None:
     assert bump_semver("0.0.0", "minor") == "0.1.0"

@@ -61,3 +61,20 @@ async def kg_page(page_id: str, domain: str = Query(default="escrow")) -> dict[s
         "extraction": meta,
         "section_concepts": page_sections,
     }
+
+
+@router.get("/graph")
+async def kg_graph(
+    domain: str = Query(default="escrow"),
+    version: str | None = Query(default=None),
+    focus: str | None = Query(default=None),
+    depth: int = Query(default=2, ge=0, le=8),
+) -> dict[str, Any]:
+    try:
+        from packages.eakg.semantic.graph_view import build_graph_view
+
+        return build_graph_view(
+            domain, version=version, focus=focus, depth=depth
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=str(exc)[:200]) from exc

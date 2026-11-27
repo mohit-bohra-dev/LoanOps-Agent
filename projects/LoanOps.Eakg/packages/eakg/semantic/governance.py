@@ -49,6 +49,8 @@ def put_governance(
     reviewers: list[str] | None = None,
     created_by: str,
     arts: AbstractEakgArtifactStore | None = None,
+    style_guide: dict[str, Any] | None = None,
+    strict_definitions: bool | None = None,
 ) -> dict[str, Any]:
     """Upsert domain governance. ``owners`` may be ``{"*": [...]}`` or a flat list."""
     store = _store(arts)
@@ -67,7 +69,7 @@ def put_governance(
                 raise GovernanceError("owner_denied", f"owner '{n}' is on denylist")
     prev = get_governance(domain, arts=store)
     now = utc_now_iso()
-    record = {
+    record: dict[str, Any] = {
         "domain": domain,
         "owners": owner_map,
         "reviewers": [str(r).strip() for r in (reviewers or []) if str(r).strip()],
@@ -76,6 +78,15 @@ def put_governance(
         "updated_at": now,
         "updated_by": created_by,
     }
+    # Preserve optional policy fields unless explicitly overwritten.
+    if style_guide is not None:
+        record["style_guide"] = dict(style_guide)
+    elif isinstance(prev, dict) and isinstance(prev.get("style_guide"), dict):
+        record["style_guide"] = dict(prev["style_guide"])
+    if strict_definitions is not None:
+        record["strict_definitions"] = bool(strict_definitions)
+    elif isinstance(prev, dict) and "strict_definitions" in prev:
+        record["strict_definitions"] = bool(prev["strict_definitions"])
     store.put_kv(governance_key(domain), record)
     return record
 
@@ -150,7 +161,7 @@ def assert_decide_allowed(
 ) -> None:
     """Raise GovernanceError when decide violates identity rules."""
     name = normalize_reviewer(reviewer)
-    if action in {"approve", "reject", "merge", "modify", "deprecate"}:
+    if action in {"approve", "reject", "merge", "modify", "deprecate", "split", "alt_label"}:
         if not name or is_denied_reviewer(name):
             raise GovernanceError(
                 "reviewer_denied",

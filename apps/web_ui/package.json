@@ -16,7 +16,9 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "redoc": "^2.5.3",
-    "tailwindcss": "^4.3.0"
+    "tailwindcss": "^4.3.0",
+    "vis-data": "^8.0.6",
+    "vis-network": "^10.1.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

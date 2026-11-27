@@ -106,3 +106,34 @@ async def test_ontology_routes_scope_enforcement(
         assert published.status_code == 200
         assert published.json()["status"] == "ok"
         assert published.json()["version"] == "0.1.0"
+
+        monkeypatch.setattr(
+            "packages.eakg.semantic.release.get_eakg_artifact_store",
+            lambda *a, **k: store,
+        )
+
+        releases = await client.get("/ontology/domains/escrow/releases")
+        assert releases.status_code == 200
+        body = releases.json()
+        assert body["active"] == "0.1.0"
+        assert any(r["version"] == "0.1.0" for r in body["releases"])
+
+        art = await client.get(
+            "/ontology/domains/escrow/artifact",
+            params={"version": "0.1.0", "format": "turtle"},
+        )
+        assert art.status_code == 200
+        assert "skos" in art.json()["body"].lower() or "@prefix" in art.json()["body"]
+
+        draft = await client.get(
+            "/ontology/domains/escrow/artifact",
+            params={"format": "turtle"},
+        )
+        assert draft.status_code == 200
+        assert draft.json()["version"] is None
+
+        bad = await client.get(
+            "/ontology/domains/escrow/artifact",
+            params={"format": "xml"},
+        )
+        assert bad.status_code == 400

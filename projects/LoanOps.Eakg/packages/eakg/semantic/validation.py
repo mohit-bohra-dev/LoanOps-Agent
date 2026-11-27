@@ -35,12 +35,63 @@ def _row(
     }
 
 
+def _style_guide_violations(
+    vocab_labels: list[str], style_guide: dict[str, Any]
+) -> list[str]:
+    """Return labels that violate configured capitalization / abbreviation rules."""
+    caps = str(style_guide.get("capitalization") or "").strip().lower()
+    abbrev = str(style_guide.get("abbreviations") or "").strip().lower()
+    bad: list[str] = []
+    for label in vocab_labels:
+        lab = str(label or "").strip()
+        if not lab:
+            continue
+        if caps in {"sentence case", "sentence"}:
+            # Prefer sentence case: first char upper (or digit), rest not ALLCAPS token.
+            if lab[0].isalpha() and not lab[0].isupper():
+                bad.append(lab)
+                continue
+        elif caps in {"title case", "title"}:
+            words = [w for w in lab.split() if w]
+            if words and any(w[0].isalpha() and not w[0].isupper() for w in words):
+                bad.append(lab)
+                continue
+        elif caps in {"lowercase", "lower"}:
+            if lab != lab.lower():
+                bad.append(lab)
+                continue
+        if abbrev in {"spell out", "spell_out", "no acronyms"}:
+            toks = lab.split()
+            if any(len(t) >= 2 and t.isupper() and t.isalpha() for t in toks):
+                bad.append(lab)
+    # Deduplicate preserving order.
+    seen: set[str] = set()
+    out: list[str] = []
+    for b in bad:
+        if b not in seen:
+            seen.add(b)
+            out.append(b)
+    return out
+
+
 def build_validation_matrix(
-    domain: str, *, arts: AbstractEakgArtifactStore | None = None
+    domain: str,
+    *,
+    arts: AbstractEakgArtifactStore | None = None,
+    strict_definitions: bool | None = None,
 ) -> dict[str, Any]:
     store = _store(arts)
     store.ensure_schema()
     rows: list[dict[str, Any]] = []
+
+    from packages.eakg.semantic.release import (
+        definition_is_valid,
+        resolve_strict_definitions,
+    )
+
+    strict = resolve_strict_definitions(
+        domain, arts=store, explicit=strict_definitions
+    )
 
     # --- Governance configured? (report; owner check happens at publish) ---
     gov = get_governance(domain, arts=store)
@@ -118,7 +169,7 @@ def build_validation_matrix(
         "candidates": layer_map.get("ontology") or [],
         "layers": layer_map,
     }
-    turtle = build_domain_turtle(draft_manifest)
+    turtle = build_domain_turtle(draft_manifest, strict_definitions=strict)
     from packages.eakg.semantic.release import _shacl_self_check
 
     shacl_raw = _shacl_self_check(turtle)
@@ -148,22 +199,60 @@ def build_validation_matrix(
         )
     )
 
-    # --- Report-only: missing definitions ---
+    # --- Missing / self-referential definitions (warn legacy; block when strict) ---
     vocab = [
         s
         for s in rebuild(store, domain, layer="vocabulary").values()
         if s.status in {"approved", "modified"}
     ]
-    missing_def = [s.label for s in vocab if not (s.definition or "").strip()]
+    missing_def = [
+        s.label
+        for s in vocab
+        if not definition_is_valid(s.pref_label or s.label, s.definition)
+    ]
     rows.append(
         _row(
             "missing_definitions",
             layer="vocabulary",
-            status="warn" if missing_def else "pass",
-            blocking=False,
-            detail=f"count={len(missing_def)}",
+            status=("fail" if missing_def and strict else ("warn" if missing_def else "pass")),
+            blocking=bool(missing_def and strict),
+            detail=(
+                f"count={len(missing_def)};strict={strict}"
+                + (f";examples={missing_def[:5]}" if missing_def else "")
+            ),
         )
     )
+
+    # --- Style guide lint (warn-only) ---
+    style_guide = (
+        gov.get("style_guide") if isinstance(gov, dict) and isinstance(gov.get("style_guide"), dict) else {}
+    )
+    if style_guide:
+        violations = _style_guide_violations(
+            [s.pref_label or s.label for s in vocab], style_guide
+        )
+        rows.append(
+            _row(
+                "style_guide_lint",
+                layer="vocabulary",
+                status="warn" if violations else "pass",
+                blocking=False,
+                detail=(
+                    f"count={len(violations)}"
+                    + (f";examples={violations[:5]}" if violations else "")
+                ),
+            )
+        )
+    else:
+        rows.append(
+            _row(
+                "style_guide_lint",
+                layer="vocabulary",
+                status="pass",
+                blocking=False,
+                detail="no_style_guide_configured",
+            )
+        )
 
     # --- Report-only: orphan concepts (no taxonomy parent) ---
     children_with_parent: set[str] = set()
@@ -186,11 +275,11 @@ def build_validation_matrix(
     )
 
     # --- Report-only: duplicate prefLabels ---
-    seen: dict[str, int] = {}
+    seen_labels: dict[str, int] = {}
     for s in vocab:
-        n = normalize_label(s.pref_label or s.label)
-        seen[n] = seen.get(n, 0) + 1
-    dups = [k for k, v in seen.items() if v > 1 and k]
+        norm_lab = normalize_label(s.pref_label or s.label)
+        seen_labels[norm_lab] = seen_labels.get(norm_lab, 0) + 1
+    dups = [k for k, v in seen_labels.items() if v > 1 and k]
     rows.append(
         _row(
             "duplicate_pref_labels",
@@ -222,8 +311,9 @@ def build_validation_matrix(
         }
         passed = 0
         for cq in cq_rows:
-            rel = cq.get("relation") if isinstance(cq.get("relation"), dict) else {}
-            terms = [str(t) for t in (rel.get("key_terms") or []) if t]
+            rel_raw = cq.get("relation")
+            cq_rel: dict[str, Any] = rel_raw if isinstance(rel_raw, dict) else {}
+            terms = [str(t) for t in (cq_rel.get("key_terms") or []) if t]
             if not terms:
                 q = str(cq.get("definition") or cq.get("label") or "")
                 terms = q.split()[:4]
@@ -263,6 +353,7 @@ def build_validation_matrix(
         "rows": rows,
         "shacl": shacl,
         "drift": drift,
+        "strict_definitions": strict,
     }
 
 
