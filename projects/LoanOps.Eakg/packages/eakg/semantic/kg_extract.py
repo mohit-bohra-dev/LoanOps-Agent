@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -17,6 +18,8 @@ from packages.eakg.semantic.state import (
 )
 
 _WS = re.compile(r"\s+")
+_LOG = logging.getLogger(__name__)
+_QUARANTINE_REPORT_MAX = 4000
 
 
 def _pack_concepts(release: dict[str, Any]) -> list[dict[str, Any]]:
@@ -210,6 +213,7 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
     graph_written = False
     pages_processed = 0
     quarantined = 0
+    graph_errors = 0
     run_id = str(params.get("run_id") or f"kg_{utc_now_iso()}")
     now = utc_now_iso()
     page_reports: list[dict[str, Any]] = []
@@ -333,6 +337,22 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
                 g.add((run_iri, RDF.type, prov.Activity))
                 g.add((run_iri, URIRef(loanops["ontologyVersion"]), Literal(version)))
 
+                labeled_concepts: set[str] = set()
+
+                def _ensure_concept(norm_label: str, pref: str, definition: str) -> URIRef:
+                    slug = norm_label.replace(" ", "_")
+                    c_iri = URIRef(loanops[f"{domain}/concept/{slug}"])
+                    key = str(c_iri)
+                    if key in labeled_concepts:
+                        return c_iri
+                    labeled_concepts.add(key)
+                    g.add((c_iri, RDF.type, URIRef(loanops["BusinessConcept"])))
+                    g.add((c_iri, RDFS.label, Literal(pref or norm_label)))
+                    # Only emit comment when pack has a real definition — missing → SHACL quarantine.
+                    if definition.strip():
+                        g.add((c_iri, RDFS.comment, Literal(definition.strip())))
+                    return c_iri
+
                 for sk, tags in section_concepts.items():
                     if not sk.startswith(f"{page_id}#"):
                         continue
@@ -340,16 +360,26 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
                         loanops[f"sop/{domain}/section/{sk.replace('#', '/')}"]
                     )
                     g.add((sec_iri, RDF.type, URIRef(loanops["DocSection"])))
+                    g.add(
+                        (
+                            sec_iri,
+                            URIRef(loanops["sourcePageId"]),
+                            Literal(str(page_id)),
+                        )
+                    )
                     g.add((page_iri, URIRef(loanops["hasSection"]), sec_iri))
                     g.add((sec_iri, prov.wasDerivedFrom, page_iri))
                     g.add((sec_iri, prov.wasGeneratedBy, run_iri))
                     for tag in tags:
-                        c_iri = URIRef(
-                            loanops[
-                                f"{domain}/concept/{normalize_label(str(tag['label'])).replace(' ', '_')}"
-                            ]
+                        norm = normalize_label(str(tag["label"]))
+                        pack_row = gazetteer.get(norm) or {}
+                        pref = str(
+                            pack_row.get("pref_label")
+                            or pack_row.get("label")
+                            or tag["label"]
                         )
-                        g.add((c_iri, RDF.type, URIRef(loanops["BusinessConcept"])))
+                        definition = str(pack_row.get("definition") or "")
+                        c_iri = _ensure_concept(norm, pref, definition)
                         g.add((sec_iri, URIRef(loanops["mentionsConcept"]), c_iri))
                         g.add(
                             (
@@ -375,11 +405,27 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
                         )
 
                 for rf in page_relations:
+                    for side in ("subject", "object"):
+                        side_norm = normalize_label(str(rf[side]))
+                        pack_row = gazetteer.get(side_norm) or {}
+                        _ensure_concept(
+                            side_norm,
+                            str(
+                                pack_row.get("pref_label")
+                                or pack_row.get("label")
+                                or rf[side]
+                            ),
+                            str(pack_row.get("definition") or ""),
+                        )
                     subj_iri = URIRef(
-                        loanops[f"{domain}/concept/{rf['subject'].replace(' ', '_')}"]
+                        loanops[
+                            f"{domain}/concept/{normalize_label(rf['subject']).replace(' ', '_')}"
+                        ]
                     )
                     obj_iri = URIRef(
-                        loanops[f"{domain}/concept/{rf['object'].replace(' ', '_')}"]
+                        loanops[
+                            f"{domain}/concept/{normalize_label(rf['object']).replace(' ', '_')}"
+                        ]
                     )
                     pred_iri = URIRef(
                         loanops[
@@ -408,9 +454,22 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
                         )
                     )
 
-                shacl = validate_graph(g)
-                if shacl.get("conforms") is False:
+                conforms, report_text = validate_graph(g)
+                if not conforms:
                     quarantined += 1
+                    arts.put_kv(
+                        f"semantic.kg_quarantine.{domain}.{page_id}",
+                        {
+                            "domain": domain,
+                            "page_id": str(page_id),
+                            "run_id": run_id,
+                            "quarantined_at": now,
+                            "report": str(report_text)[:_QUARANTINE_REPORT_MAX],
+                        },
+                    )
+                    _LOG.warning(
+                        "kg_extract quarantined page=%s domain=%s", page_id, domain
+                    )
                 else:
                     store = get_graph_store()
                     graph_iri = f"urn:loanops:sop_kg:{domain}:{page_id}"
@@ -418,8 +477,14 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
                         graph_iri, g.serialize(format="turtle")
                     )
                     graph_written = True
-            except Exception:  # noqa: BLE001 — GraphDB optional in CI
-                pass
+            except Exception as exc:  # noqa: BLE001 — GraphDB optional in CI
+                graph_errors += 1
+                _LOG.warning(
+                    "kg_extract graph error page=%s domain=%s: %s",
+                    page_id,
+                    domain,
+                    exc,
+                )
 
         page_versions[str(page_id)] = {
             "version": version_s,
@@ -509,5 +574,6 @@ async def run_sop_to_knowledge_graph(params: dict[str, Any]) -> dict[str, Any]:
         "sections_tagged": len(section_concepts),
         "unknowns_proposed": unk_written,
         "quarantined": quarantined,
+        "graph_errors": graph_errors,
         "pages": page_reports,
     }

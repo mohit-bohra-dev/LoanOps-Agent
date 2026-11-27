@@ -92,16 +92,28 @@ async def ingest_default() -> int:
     )
 
 
+def _page_unchanged(old: dict[str, Any] | None, entry: dict[str, Any]) -> bool:
+    """Per-page skip: version match when both set, else content_hash. Never global crawl_hash."""
+    if old is None:
+        return False
+    version = str(entry.get("version") or "")
+    old_version = str(old.get("version") or "")
+    if version and old_version:
+        return version == old_version
+    content_hash = str(entry.get("content_hash") or "")
+    old_hash = str(old.get("content_hash") or "")
+    if content_hash and old_hash:
+        return content_hash == old_hash
+    return False
+
+
 async def run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
     """Incremental SOP → embeddings sync driven by ``docs.crawl_manifest``.
 
-    Re-embeds only pages whose ``version``/``crawl_hash`` changed since the
-    last run (tracked in ``docs.embed_manifest``: ``{page_id: {version,
-    chunk_ids, crawl_hash}}``), and deletes vector chunks for pages the
-    latest crawl removed (``docs.removed_pages`` or simply absent from the
-    manifest). Falls back to the legacy full ingest (``ingest_default``)
-    when no crawl manifest exists yet (local/file SOP flows that never ran
-    ``crawl_confluence_spaces``).
+    Re-embeds only pages whose ``version`` or ``content_hash`` changed since
+    the last run (tracked in ``docs.embed_manifest``). ``crawl_hash`` is kept
+    for freshness reporting only. Deletes vector chunks for pages the latest
+    crawl removed. Falls back to full ingest when no crawl manifest exists.
     """
     heartbeat = params.pop("_heartbeat", None)
     from packages.eakg.artifact_store import get_eakg_artifact_store
@@ -112,8 +124,9 @@ async def run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         return {"status": "failed", "error": f"artifact_store_unavailable:{str(exc)[:200]}"}
 
-    manifest = arts.get_kv("docs.crawl_manifest")
-    pages = manifest.get("pages") if isinstance(manifest, dict) else None
+    manifest_raw = arts.get_kv("docs.crawl_manifest")
+    manifest: dict[str, Any] = manifest_raw if isinstance(manifest_raw, dict) else {}
+    pages = manifest.get("pages")
     if not isinstance(pages, dict) or not pages:
         try:
             n = await ingest_default()
@@ -145,13 +158,8 @@ async def run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
         old = embed_manifest.get(page_id)
         old = old if isinstance(old, dict) else None
         version = str(entry.get("version") or "")
-        unchanged = bool(
-            old
-            and version
-            and str(old.get("version") or "") == version
-            and old.get("crawl_hash") == crawl_hash
-        )
-        if unchanged and old is not None:
+        content_hash = str(entry.get("content_hash") or "")
+        if _page_unchanged(old, entry) and old is not None:
             new_embed_manifest[page_id] = old
             pages_skipped += 1
             continue
@@ -183,8 +191,9 @@ async def run_sop_to_doc_embeddings(params: dict[str, Any]) -> dict[str, Any]:
         pages_indexed += 1
         new_embed_manifest[page_id] = {
             "version": version,
+            "content_hash": content_hash,
             "chunk_ids": chunk_ids,
-            "crawl_hash": crawl_hash,
+            "crawl_hash": crawl_hash,  # freshness reporting only
         }
         if heartbeat is not None and callable(heartbeat) and pages_indexed % 10 == 0:
             try:

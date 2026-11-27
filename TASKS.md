@@ -12,7 +12,9 @@ Use these instead of treating every open checkbox as equal priority.
 - [x] **ADR-036 Governed semantic foundation** — layers vocab→KG, pack_schema 2, no embedding auto-merge, Semantics UI, `query_sop_knowledge`, Core Ontology 4.1.0 (2026-11-25)
 - [ ] Gate 1/2/3 live eval — `data/golden_org_hybrid.jsonl` vs baseline (SSO/Bedrock gated); thresholds unchanged
 - [x] ADR-036 escrow pilot structural run — crawl 2 pages + layers + publish 0.2.0 + KG tag + baselines (2026-11-25)
+- [x] **Vocab Truthfulness M1** — fold labels/scores, structured_index_build, SHACL quarantine, per-page embed hash, approved_only tools, escrow gold eval (2026-11-27)
 - [x] ADR-036 amendment — governance, CQs, validation gate, AI assist, PROV-O KG, UI (2026-11-25)
+- [x] **Knowledge Studio UI** — stage-based Eval portal studio (Talisman-inspired); `/releases` `/artifact` `/kg/graph`; vis-network Lens port; replaces Semantics+Ontology tabs (2026-11-25)
 - [ ] ADR-036 escrow pilot LLM re-run — Bedrock SSO for grounded vocab/ontology/KG facts (SSO gated)
 - [x] Pipeline control plane Phase 1 PoC (ADR-033) — `openapi_to_api_index` via `/pipelines/*` + ledger + Eval Portal Pipelines tab (2026-11-10)
 - [x] Pipeline control plane next — stale sweep, corecomponents skip, full catalog, asset freshness, ApiIndex quality, EventBridge apiindex schedule (2026-11-11)
@@ -57,7 +59,7 @@ Use these instead of treating every open checkbox as equal priority.
 - [x] Static analyzer extras: tree-sitter Python/Node shipped with multi-stack extract (2026-10-15). CodeQL out (license). Taint = SonarQube on SSE pipelines.
 - [ ] **SonarQube findings → EAKG graph** — every SSE pipeline already runs SonarQube. Later: pull open vulnerabilities / security hotspots (`api/issues/search`, `api/hotspots/search`) into the graph as finding nodes with `Evidence` (`detector_id=sonarqube`), linked to an existing operation when file+line overlap. Do **not** store them as `callsApplication` (Sonar gives locations, not a resolved app URL). Needs a SonarQube provider + env var (token, base URL, project-key → repository id) before any client code. Re-sync and drop closed issues. Not an API catalog.
 - [ ] Graphify offline enrichment into RDF (Phase 10)
-- [ ] Human review workflow UI — **D8:** both CLI + Web UI (CLI live; UI still to build)
+- [x] Human review workflow UI — **D8:** CLI live; Knowledge Studio UI in Eval portal (2026-11-25)
 - [ ] ARD implement (Phase 14) — after 11–12; draft `docs/ARD_RESOURCE_CHOICE.md`
 - [ ] Full OBO / RBAC / `requiresPermission` at MCP invoke — **D7 / OQ-1:** static `CredentialBroker` + optional `CREDENTIALS__STATIC_SHARED_APPS` / `APP_TOKEN_*` shipped (ADR-024); later auto-fetch → user OBO → RBAC
 - [x] Enterprise app scale P1–P6 (ADR-024) — see **Step 17** (2026-10-09)

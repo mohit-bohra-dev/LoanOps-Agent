@@ -13,11 +13,19 @@ from packages.eakg.models import utc_now_iso
 from packages.eakg.semantic.confidence import score_confidence
 from packages.eakg.semantic.release import register_domain
 from packages.eakg.semantic.state import (
+    distinct_source_count,
     fold_candidates,
     normalize_label,
     quote_hash,
     semantic_repository_id,
     signature,
+)
+from packages.eakg.semantic.termhood import (
+    SCORING_VERSION,
+    apply_queue_cap,
+    build_corpus_stats,
+    nesting_pairs,
+    score_candidates,
 )
 
 _HEADING = re.compile(r"^#{1,4}\s+(.+?)\s*#*\s*$")
@@ -27,12 +35,19 @@ _ACRONYM = re.compile(
 )
 _BOLD_TERM = re.compile(r"\*\*([A-Z][\w /&-]{2,60}?)\*\*")
 _MAX_LABEL = 120
+_PROMPT_VERSION = "candidate-term-extraction-v2"
 
 _LLM_SYSTEM = (
     "You extract controlled-vocabulary terms from one SOP section. "
     "Return STRICT JSON list of objects with keys: pref_label, alt_labels "
     "(list), definition, quote. quote MUST be copied verbatim from the section. "
+    "pref_label MUST appear as a contiguous substring of quote. "
     "Return [] when nothing is extractable."
+)
+_VERIFY_SYSTEM = (
+    "You verify whether a preferred label is a domain-specific term in the "
+    "given SOP quote/section. Return STRICT JSON "
+    '{"accept": true|false, "reason": "..."}.'
 )
 
 
@@ -78,6 +93,23 @@ def _split_sections(page_id: str, body: str) -> list[dict[str, Any]]:
     return sections
 
 
+def _sop_evidence(section: dict[str, Any], quote: str) -> dict[str, Any]:
+    page_id = str(section["page_id"])
+    section_key = str(section["section_key"])
+    q = _clip(quote)
+    return {
+        "source_type": "sop_page",
+        "source_id": page_id,
+        "source_version": str(section.get("source_version") or ""),
+        "locator": {"page_id": page_id, "section_key": section_key},
+        "page_id": page_id,
+        "section_key": section_key,
+        "quote": q,
+        "quote_hash": quote_hash(quote),
+        "stale": False,
+    }
+
+
 def _make_vocab_candidate(
     domain: str,
     *,
@@ -90,19 +122,14 @@ def _make_vocab_candidate(
     definition: str = "",
     kind: str = "concept",
     ambiguous: bool = False,
+    label_generated: bool = False,
+    extraction: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     label = _clip(label)
     pref = _clip(pref_label or label)
     sig = signature(domain, kind, pref, layer="vocabulary")
     now = utc_now_iso()
-    evidence = [
-        {
-            "page_id": section["page_id"],
-            "section_key": section["section_key"],
-            "quote": _clip(quote),
-            "quote_hash": quote_hash(quote),
-        }
-    ]
+    evidence = [_sop_evidence(section, quote)]
     conf = score_confidence(
         source=source, evidence=evidence, ambiguous=ambiguous, grounded=True
     )
@@ -113,6 +140,7 @@ def _make_vocab_candidate(
         "kind": kind,
         "label": pref,
         "pref_label": pref,
+        "source_forms": [pref],
         "alt_labels": [_clip(a) for a in (alt_labels or []) if a],
         "hidden_labels": [],
         "definition": definition.strip(),
@@ -123,8 +151,10 @@ def _make_vocab_candidate(
         "proposed_by": "llm" if source == "llm" else "structural",
         "confidence": conf,
         "ambiguous": ambiguous,
+        "label_generated": label_generated,
         "evidence": evidence,
         "duplicate_of_suggestions": [],
+        "extraction": extraction,
         "created_at": now,
         "updated_at": now,
     }
@@ -194,8 +224,70 @@ def _parse_llm_json(content: str) -> list[dict[str, Any]]:
     return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
 
 
+def _label_in_quote(pref: str, quote: str) -> bool:
+    return normalize_label(pref) in normalize_label(quote) or pref.lower() in quote.lower()
+
+
+async def _few_shot_block(
+    section: dict[str, Any],
+    demos: list[dict[str, str]],
+) -> str:
+    if not demos:
+        return ""
+    lines = ["EXAMPLES:"]
+    for d in demos:
+        lines.append(
+            f"- pref_label={d.get('pref_label')!r} quote={d.get('quote')!r} "
+            f"note={d.get('note') or 'approved'}"
+        )
+    return "\n".join(lines) + "\n\n"
+
+
+async def _select_demos(
+    section: dict[str, Any],
+    pool: list[dict[str, str]],
+    *,
+    k: int,
+) -> list[dict[str, str]]:
+    if k <= 0 or not pool:
+        return []
+    try:
+        embedder = get_embedding_provider()
+        sec_emb = await embedder.embed(str(section.get("text") or "")[:1500])
+        sec_vec = list(sec_emb.vector)
+    except Exception:  # noqa: BLE001
+        return pool[:k]
+
+    def _cos(a: list[float], b: list[float]) -> float:
+        if not a or not b or len(a) != len(b):
+            return 0.0
+        import math
+
+        dot = sum(x * y for x, y in zip(a, b, strict=False))
+        na = math.sqrt(sum(x * x for x in a))
+        nb = math.sqrt(sum(y * y for y in b))
+        return dot / (na * nb) if na and nb else 0.0
+
+    scored: list[tuple[float, dict[str, str]]] = []
+    for d in pool:
+        try:
+            emb = await embedder.embed(str(d.get("pref_label") or ""))
+            scored.append((_cos(sec_vec, list(emb.vector)), d))
+        except Exception:  # noqa: BLE001
+            scored.append((0.0, d))
+    scored.sort(key=lambda t: -t[0])
+    return [d for _, d in scored[:k]]
+
+
 async def _llm_pass(
-    domain: str, section: dict[str, Any], arts: AbstractEakgArtifactStore
+    domain: str,
+    section: dict[str, Any],
+    arts: AbstractEakgArtifactStore,
+    *,
+    prompt_version: str = _PROMPT_VERSION,
+    few_shot_k: int = 4,
+    self_verify: bool = True,
+    demo_pool: list[dict[str, str]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Return (candidates, stats) with llm_attempted / kept / failed / dropped_ungrounded."""
     stats = {
@@ -205,17 +297,32 @@ async def _llm_pass(
         "llm_raw_items": 0,
         "llm_kept": 0,
         "llm_dropped_ungrounded": 0,
+        "llm_verify_rejected": 0,
+        "llm_label_generated": 0,
     }
-    cache_key = f"semantic.vocab_cache.{section['section_hash']}"
+    model_id = "configured"
+    try:
+        chat = get_chat_provider()
+        model_id = str(getattr(chat, "model", None) or getattr(chat, "model_id", None) or "configured")
+    except Exception:  # noqa: BLE001
+        chat = None  # type: ignore[assignment]
+
+    cache_key = f"semantic.vocab_cache.{section['section_hash']}.{prompt_version}.{model_id}"
     cached = arts.get_kv(cache_key)
     if isinstance(cached, dict) and isinstance(cached.get("items"), list):
         items = cached["items"]
         stats["llm_cache_hit"] = 1
     else:
         stats["llm_attempted"] = 1
-        prompt = f"SECTION TITLE: {section['title']}\n\nSECTION TEXT:\n{section['text'][:4000]}"
+        demos = await _select_demos(section, demo_pool or [], k=few_shot_k)
+        demo_txt = await _few_shot_block(section, demos)
+        prompt = (
+            f"{demo_txt}SECTION TITLE: {section['title']}\n\n"
+            f"SECTION TEXT:\n{section['text'][:4000]}"
+        )
         try:
-            chat = get_chat_provider()
+            if chat is None:
+                raise RuntimeError("no chat provider")
             resp = await chat.complete(
                 prompt, system=_LLM_SYSTEM, json_mode=True, max_tokens=1024
             )
@@ -228,12 +335,54 @@ async def _llm_pass(
     stats["llm_raw_items"] = len(items) if isinstance(items, list) else 0
     out: list[dict[str, Any]] = []
     section_text = str(section["text"])
+    run_id = f"vocab:{domain}:{section['section_hash'][:12]}"
+    extraction_base = {
+        "method": "llm",
+        "extractor_version": "vocabulary-v2",
+        "prompt_version": prompt_version,
+        "model": model_id,
+        "run_id": run_id,
+        "created_at": utc_now_iso(),
+    }
     for item in items:
         pref = str(item.get("pref_label") or item.get("label") or "")
         quote = str(item.get("quote") or "")
         if not pref or not quote or quote not in section_text:
             stats["llm_dropped_ungrounded"] += 1
             continue
+        label_generated = not _label_in_quote(pref, quote)
+        if label_generated:
+            stats["llm_label_generated"] += 1
+        if self_verify and chat is not None:
+            try:
+                vprompt = (
+                    f"TERM: {pref}\nQUOTE: {quote}\n"
+                    f"SECTION TITLE: {section['title']}\n"
+                )
+                vresp = await chat.complete(
+                    vprompt, system=_VERIFY_SYSTEM, json_mode=True, max_tokens=256
+                )
+                verdict = _parse_llm_json(vresp.content)
+                # verify returns object; _parse may wrap — accept dict at item[0] or raw
+                if isinstance(verdict, list) and verdict:
+                    verdict_obj = verdict[0]
+                else:
+                    # re-parse as object
+                    import json as _json
+
+                    try:
+                        text = vresp.content.strip()
+                        if text.startswith("```"):
+                            text = re.sub(r"^```[a-zA-Z]*\n?|\n?```$", "", text).strip()
+                        data = _json.loads(text)
+                    except Exception:  # noqa: BLE001
+                        data = {"accept": True}
+                    verdict_obj = data if isinstance(data, dict) else {"accept": True}
+                if not bool(verdict_obj.get("accept", True)):
+                    stats["llm_verify_rejected"] += 1
+                    continue
+            except Exception:  # noqa: BLE001
+                pass
         alts = item.get("alt_labels") if isinstance(item.get("alt_labels"), list) else []
         out.append(
             _make_vocab_candidate(
@@ -244,6 +393,8 @@ async def _llm_pass(
                 section=section,
                 quote=quote,
                 source="llm",
+                label_generated=label_generated,
+                extraction=dict(extraction_base),
             )
         )
         stats["llm_kept"] += 1
@@ -275,7 +426,14 @@ def _flag_ambiguity(candidates: list[dict[str, Any]]) -> None:
                 )
 
 
-async def _duplicate_suggestions(candidates: list[dict[str, Any]], threshold: float) -> None:
+async def _duplicate_suggestions(
+    candidates: list[dict[str, Any]], threshold: float, *, top_k: int = 5
+) -> None:
+    """Nearest-neighbour style dedup suggestions (cap comparisons per item).
+
+    Still never auto-merges. For large N, each item only keeps top_k peers above
+    threshold instead of storing a full O(n²) suggestion list.
+    """
     if len(candidates) < 2:
         return
     try:
@@ -299,19 +457,25 @@ async def _duplicate_suggestions(candidates: list[dict[str, Any]], threshold: fl
 
     n = len(candidates)
     for i in range(n):
-        suggestions = list(candidates[i].get("duplicate_of_suggestions") or [])
-        for j in range(i + 1, n):
+        peers: list[tuple[float, int]] = []
+        for j in range(n):
+            if i == j:
+                continue
             score = _cos(vectors[i], vectors[j])
             if score >= threshold:
-                suggestions.append(
-                    {
-                        "candidate_id": candidates[j]["candidate_id"],
-                        "label": candidates[j]["label"],
-                        "score": round(score, 4),
-                        "reason": "embedding_similarity",
-                        "requires_review": True,
-                    }
-                )
+                peers.append((score, j))
+        peers.sort(key=lambda t: -t[0])
+        suggestions = list(candidates[i].get("duplicate_of_suggestions") or [])
+        for score, j in peers[:top_k]:
+            suggestions.append(
+                {
+                    "candidate_id": candidates[j]["candidate_id"],
+                    "label": candidates[j]["label"],
+                    "score": round(score, 4),
+                    "reason": "embedding_nn",
+                    "requires_review": True,
+                }
+            )
         candidates[i]["duplicate_of_suggestions"] = suggestions
 
 
@@ -340,6 +504,73 @@ def _load_sections(
     return sections
 
 
+def _demo_pool_from_existing(
+    existing: dict[str, Any],
+) -> list[dict[str, str]]:
+    pool: list[dict[str, str]] = []
+    for st in existing.values():
+        status = getattr(st, "status", "")
+        if status not in {"approved", "rejected"}:
+            continue
+        quote = ""
+        for ev in getattr(st, "evidence", []) or []:
+            if isinstance(ev, dict) and ev.get("quote"):
+                quote = str(ev["quote"])
+                break
+        pool.append(
+            {
+                "pref_label": str(getattr(st, "pref_label", None) or getattr(st, "label", "")),
+                "quote": quote or str(getattr(st, "label", "")),
+                "note": status,
+            }
+        )
+    return pool
+
+
+def _emit_nesting_hints(
+    arts: AbstractEakgArtifactStore,
+    domain: str,
+    candidates: list[dict[str, Any]],
+    *,
+    dry_run: bool,
+) -> int:
+    """Write proposed broader/narrower on taxonomy layer from nested MWEs."""
+    from packages.eakg.semantic.confidence import score_confidence as _sc
+
+    pairs = nesting_pairs(candidates)
+    written = 0
+    taxo_repo = semantic_repository_id(domain, "taxonomy")
+    for parent, child in pairs:
+        for kind, src, tgt in (("broader", child, parent), ("narrower", parent, child)):
+            sig = signature(domain, kind, f"{src}|{tgt}", layer="taxonomy")
+            now = utc_now_iso()
+            prop = {
+                "candidate_id": sig,
+                "domain": domain,
+                "layer": "taxonomy",
+                "kind": kind,
+                "label": f"{src} {kind} {tgt}",
+                "pref_label": f"{src} {kind} {tgt}",
+                "alt_labels": [],
+                "hidden_labels": [],
+                "definition": "",
+                "normalized_label": normalize_label(f"{src} {kind} {tgt}"),
+                "signature": sig,
+                "status": "proposed",
+                "source": "structural",
+                "proposed_by": "structural",
+                "confidence": _sc(source="structural", evidence=[], ambiguous=False, grounded=True),
+                "relation": {"source": src, "target": tgt, "predicate": kind},
+                "evidence": [],
+                "created_at": now,
+                "updated_at": now,
+            }
+            if not dry_run:
+                arts.append_proposal(taxo_repo, prop)
+            written += 1
+    return written
+
+
 async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
     domain = str(params.get("domain") or "").strip()
     if not domain:
@@ -355,6 +586,15 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
     similarity_threshold = float(params.get("similarity_threshold") or 0.82)
     dry_run = bool(params.get("dry_run") or False)
     force = bool(params.get("force") or False)
+    queue_cap = int(params.get("queue_cap") or 200)
+    scoring_version = str(params.get("scoring_version") or SCORING_VERSION)
+    prompt_version = str(params.get("prompt_version") or _PROMPT_VERSION)
+    few_shot_k = int(params.get("few_shot_k") if params.get("few_shot_k") is not None else 4)
+    self_verify = bool(params.get("self_verify") if params.get("self_verify") is not None else True)
+    emit_nesting = bool(
+        params.get("emit_nesting_hints") if params.get("emit_nesting_hints") is not None else True
+    )
+    enable_structured = bool(params.get("enable_structured") or False)
 
     arts: AbstractEakgArtifactStore = params.get("_arts") or get_eakg_artifact_store()
     arts.ensure_schema()
@@ -376,7 +616,30 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
             "section_count": len(sections),
             "estimated_tokens": est,
             "candidates_written": 0,
+            "queue_cap": queue_cap,
         }
+
+    # Contrastive stats: domain spaces vs all other crawled pages.
+    space_by_page: dict[str, str] = {}
+    manifest = arts.get_kv("docs.crawl_manifest")
+    if isinstance(manifest, dict) and isinstance(manifest.get("pages"), dict):
+        for pid, entry in manifest["pages"].items():
+            if isinstance(entry, dict):
+                space_by_page[str(pid)] = str(entry.get("space_key") or "")
+    domain_spaces = set(space_keys) if space_keys else None
+    # Load extra sections for "other" weirdness when space filter set.
+    all_sections = _load_sections(arts, None) if space_keys else sections
+    corpus_stats = build_corpus_stats(
+        all_sections,
+        domain_space_keys=domain_spaces,
+        space_by_page=space_by_page,
+    )
+
+    repo_id = semantic_repository_id(domain, "vocabulary")
+    existing = fold_candidates(
+        arts.read_proposals(repo_id), arts.read_decisions(), domain=domain, layer="vocabulary"
+    )
+    demo_pool = _demo_pool_from_existing(existing)
 
     candidates: list[dict[str, Any]] = []
     llm_stats = {
@@ -386,15 +649,26 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
         "llm_raw_items": 0,
         "llm_kept": 0,
         "llm_dropped_ungrounded": 0,
+        "llm_verify_rejected": 0,
+        "llm_label_generated": 0,
     }
     for section in sections:
         candidates.extend(_structural(domain, section))
-        llm_cands, st = await _llm_pass(domain, section, arts)
+        llm_cands, st = await _llm_pass(
+            domain,
+            section,
+            arts,
+            prompt_version=prompt_version,
+            few_shot_k=few_shot_k,
+            self_verify=self_verify,
+            demo_pool=demo_pool,
+        )
         candidates.extend(llm_cands)
         for k, v in st.items():
             llm_stats[k] = int(llm_stats.get(k, 0)) + int(v)
 
     _flag_ambiguity(candidates)
+    score_candidates(candidates, corpus_stats=corpus_stats, scoring_version=scoring_version)
     await _duplicate_suggestions(candidates, similarity_threshold)
 
     by_sig: dict[str, dict[str, Any]] = {}
@@ -404,29 +678,49 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
             by_sig[sig]["evidence"].extend(cand["evidence"])
             alts = set(by_sig[sig].get("alt_labels") or []) | set(cand.get("alt_labels") or [])
             by_sig[sig]["alt_labels"] = sorted(alts)
+            forms = set(by_sig[sig].get("source_forms") or []) | set(cand.get("source_forms") or [])
+            by_sig[sig]["source_forms"] = sorted(forms)
             if cand.get("definition") and not by_sig[sig].get("definition"):
                 by_sig[sig]["definition"] = cand["definition"]
             by_sig[sig]["duplicate_of_suggestions"] = list(
                 by_sig[sig].get("duplicate_of_suggestions") or []
             ) + list(cand.get("duplicate_of_suggestions") or [])
+            if float(cand.get("composite_score") or 0) > float(
+                by_sig[sig].get("composite_score") or 0
+            ):
+                by_sig[sig]["composite_score"] = cand.get("composite_score")
+                by_sig[sig]["signals"] = cand.get("signals")
         else:
             by_sig[sig] = cand
 
-    repo_id = semantic_repository_id(domain, "vocabulary")
-    existing = fold_candidates(
-        arts.read_proposals(repo_id), arts.read_decisions(), domain=domain, layer="vocabulary"
-    )
+    scored_list = list(by_sig.values())
+    capped = apply_queue_cap(scored_list, queue_cap=queue_cap)
+
     written = 0
     suppressed = 0
-    for sig, cand in by_sig.items():
+    for cand in capped:
+        sig = str(cand["signature"])
         prior = existing.get(sig)
         if prior is not None and prior.status == "rejected":
-            grew = len({e.get("page_id") for e in cand["evidence"]}) >= prior.evidence_page_count + 3
+            grew = distinct_source_count(cand["evidence"]) >= prior.evidence_page_count + 3
             if not (force or grew):
                 suppressed += 1
                 continue
         arts.append_proposal(repo_id, cand)
         written += 1
+
+    nesting_written = 0
+    if emit_nesting:
+        nesting_written = _emit_nesting_hints(arts, domain, capped, dry_run=False)
+
+    structured_report: dict[str, Any] = {}
+    if enable_structured:
+        from packages.eakg.semantic.structured_index_build import build_structured_index
+        from packages.eakg.semantic.structured_vocab import run_structured_corroboration
+
+        index_report = build_structured_index({**params, "_arts": arts})
+        structured_report = await run_structured_corroboration({**params, "_arts": arts})
+        structured_report = {**structured_report, "index_build": index_report}
 
     register_domain(arts, domain)
     return {
@@ -435,7 +729,12 @@ async def run_vocabulary_discovery(params: dict[str, Any]) -> dict[str, Any]:
         "layer": "vocabulary",
         "domain": domain,
         "section_count": len(sections),
+        "candidates_scored": len(scored_list),
         "candidates_written": written,
         "candidates_suppressed": suppressed,
+        "queue_cap": queue_cap,
+        "scoring_version": scoring_version,
+        "nesting_hints_written": nesting_written,
+        "structured": structured_report,
         **llm_stats,
     }

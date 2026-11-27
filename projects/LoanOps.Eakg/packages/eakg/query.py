@@ -150,6 +150,7 @@ def _row_from_op_binding(row: dict[str, Any], *, capability_id: str | None = Non
         "code_unit": code,
         "permission": _binding_str(row, "perm"),
         "authz_source": _binding_str(row, "authz"),
+        "review_status": _binding_str(row, "status") or "",
         "evidence": [],
         "mcp_invoke": (method or "").upper() == "GET",
     }
@@ -157,13 +158,14 @@ def _row_from_op_binding(row: dict[str, Any], *, capability_id: str | None = Non
 
 
 _OPS_SELECT = """
-SELECT ?op ?oid ?method ?path ?app ?appLabel ?code ?codeLabel ?perm ?authz
+SELECT ?op ?oid ?method ?path ?app ?appLabel ?code ?codeLabel ?perm ?authz ?status
 WHERE {
   GRAPH ?g {
     ?op a lo:APIOperation ;
         lo:operationId ?oid .
     OPTIONAL { ?op lo:httpMethod ?method }
     OPTIONAL { ?op lo:httpPath ?path }
+    OPTIONAL { ?op lo:hasReviewStatus ?status }
     OPTIONAL {
       ?op lo:belongsToApp ?app .
       OPTIONAL { ?app rdfs:label ?appLabel }
@@ -179,11 +181,12 @@ WHERE {
 """
 
 _CAPS_SELECT = """
-SELECT ?cap ?label ?op ?oid ?method ?path ?app ?appLabel ?code ?codeLabel ?perm ?authz
+SELECT ?cap ?label ?op ?oid ?method ?path ?app ?appLabel ?code ?codeLabel ?perm ?authz ?status
 WHERE {
   GRAPH ?g {
     ?cap a lo:Capability .
     OPTIONAL { ?cap rdfs:label ?label }
+    OPTIONAL { ?cap lo:hasReviewStatus ?status }
     OPTIONAL {
       ?cap lo:implementedBy ?op .
       OPTIONAL { ?op lo:operationId ?oid }
@@ -348,11 +351,12 @@ async def explain_capability(
     sparql = (
         _prefix_block(namespace)
         + """
-SELECT ?cap ?label ?op ?oid ?method ?path ?app ?appLabel ?code ?codeLabel ?perm ?authz
+SELECT ?cap ?label ?op ?oid ?method ?path ?app ?appLabel ?code ?codeLabel ?perm ?authz ?status
 WHERE {
   GRAPH ?g {
     ?cap a lo:Capability .
     OPTIONAL { ?cap rdfs:label ?label }
+    OPTIONAL { ?cap lo:hasReviewStatus ?status }
     OPTIONAL {
       ?cap lo:implementedBy ?op .
       OPTIONAL { ?op lo:operationId ?oid }

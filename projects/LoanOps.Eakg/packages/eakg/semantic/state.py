@@ -72,6 +72,7 @@ SEMANTIC_STATUSES = frozenset(
         "merged",
         "modified",
         "unstaged",
+        "split",
         "pending_review",  # legacy → treated as proposed in fold
     }
 )
@@ -79,6 +80,8 @@ SEMANTIC_STATUSES = frozenset(
 DECISION_EVENT = "ontology.decision"
 
 _WS = re.compile(r"[^a-z0-9]+")
+# Split camelCase / PascalCase before lowercasing (identifier-aware v2).
+_CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 # Back-compat alias used by ontology_state wrappers.
 CANDIDATE_KINDS = frozenset(
@@ -90,11 +93,61 @@ CANDIDATE_STATUSES = frozenset(
 
 
 def normalize_label(label: str) -> str:
+    """Match key for phrase and identifier forms (camel/snake/kebab)."""
+    s = str(label).replace("_", " ").replace("-", " ")
+    s = _CAMEL.sub(" ", s)
+    return _WS.sub(" ", s.lower()).strip()
+
+
+def normalize_label_v1(label: str) -> str:
+    """Pre-identifier-split normalization (for signature migration)."""
     return _WS.sub(" ", str(label).lower()).strip()
 
 
 def quote_hash(quote: str) -> str:
     return hashlib.sha256(str(quote).encode("utf-8")).hexdigest()[:16]
+
+
+def evidence_source_key(ev: dict[str, Any]) -> str:
+    """Stable key for one evidence occurrence (distinct-source counting)."""
+    if not isinstance(ev, dict):
+        return ""
+    source_type = str(ev.get("source_type") or "")
+    source_id = str(ev.get("source_id") or "")
+    if not source_type and ev.get("page_id"):
+        source_type = "sop_page"
+        source_id = str(ev.get("page_id") or "")
+    if not source_id:
+        source_id = str(ev.get("page_id") or ev.get("quote_hash") or quote_hash(str(ev.get("quote") or "")))
+    return f"{source_type}:{source_id}"
+
+
+def distinct_source_count(evidence: list[dict[str, Any]]) -> int:
+    keys = {evidence_source_key(e) for e in evidence if isinstance(e, dict)}
+    keys.discard("")
+    keys.discard(":")
+    return len(keys)
+
+
+def coerce_evidence(ev: dict[str, Any]) -> dict[str, Any]:
+    """Normalize legacy page_id/section_key evidence into locator shape."""
+    if not isinstance(ev, dict):
+        return {}
+    out = dict(ev)
+    if not out.get("source_type") and out.get("page_id"):
+        out["source_type"] = "sop_page"
+        out.setdefault("source_id", str(out["page_id"]))
+        out.setdefault(
+            "locator",
+            {
+                "page_id": str(out.get("page_id") or ""),
+                "section_key": str(out.get("section_key") or ""),
+            },
+        )
+    out.setdefault("stale", False)
+    if not out.get("quote_hash") and out.get("quote"):
+        out["quote_hash"] = quote_hash(str(out["quote"]))
+    return out
 
 
 def signature(domain: str, kind: str, label: str, *, layer: str = "ontology") -> str:
@@ -151,6 +204,7 @@ class SemanticCandidate:
     pref_label: str = ""
     alt_labels: list[str] = field(default_factory=list)
     hidden_labels: list[str] = field(default_factory=list)
+    source_forms: list[str] = field(default_factory=list)
     definition: str = ""
     confidence: float = 0.0
     ambiguous: bool = False
@@ -158,10 +212,15 @@ class SemanticCandidate:
     duplicate_of_suggestions: list[dict[str, Any]] = field(default_factory=list)
     comments: list[dict[str, Any]] = field(default_factory=list)
     proposed_by: str = ""
+    label_generated: bool | None = None
+    extraction: dict[str, Any] | None = None
+    signals: dict[str, Any] | None = None
+    composite_score: float | None = None
 
     @property
     def evidence_page_count(self) -> int:
-        return len({str(e.get("page_id") or "") for e in self.evidence if e.get("page_id")})
+        """Distinct sources (legacy name kept for API back-compat)."""
+        return distinct_source_count(self.evidence)
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -181,6 +240,7 @@ class SemanticCandidate:
             "source": self.source,
             "evidence": self.evidence,
             "evidence_page_count": self.evidence_page_count,
+            "distinct_source_count": self.evidence_page_count,
             "merge_into": self.merge_into,
             "revision": self.revision,
             "created_at": self.created_at,
@@ -196,6 +256,16 @@ class SemanticCandidate:
             "comments": self.comments,
             "proposed_by": self.proposed_by,
         }
+        if self.source_forms:
+            out["source_forms"] = self.source_forms
+        if self.label_generated is not None:
+            out["label_generated"] = self.label_generated
+        if self.extraction is not None:
+            out["extraction"] = self.extraction
+        if self.signals is not None:
+            out["signals"] = self.signals
+        if self.composite_score is not None:
+            out["composite_score"] = self.composite_score
         return out
 
 
@@ -210,10 +280,51 @@ def _merge_evidence(
     for ev in [*base, *incoming]:
         if not isinstance(ev, dict):
             continue
+        ev = coerce_evidence(ev)
         key = str(ev.get("quote_hash") or quote_hash(str(ev.get("quote") or "")))
         ev = {**ev, "quote_hash": key}
         seen[key] = ev
     return list(seen.values())
+
+
+def _union_labels(base: list[str], incoming: list[str]) -> list[str]:
+    """Order-preserving union; case-insensitive dedupe keeps first spelling."""
+    seen: set[str] = set()
+    out: list[str] = []
+    for raw in [*base, *incoming]:
+        s = str(raw).strip()
+        if not s:
+            continue
+        key = s.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(s)
+    return out
+
+
+def _apply_score_fields(existing: SemanticCandidate, row: dict[str, Any]) -> None:
+    """Keep signals/score/extraction from highest composite_score (tie → latest)."""
+    incoming_score = row.get("composite_score")
+    if incoming_score is None and not (
+        row.get("signals") is not None
+        or row.get("extraction") is not None
+        or row.get("label_generated") is not None
+    ):
+        return
+    new_score = float(incoming_score) if incoming_score is not None else None
+    old_score = existing.composite_score
+    take = old_score is None or (new_score is not None and new_score >= old_score)
+    if not take:
+        return
+    if new_score is not None:
+        existing.composite_score = new_score
+    if isinstance(row.get("signals"), dict):
+        existing.signals = dict(row["signals"])
+    if isinstance(row.get("extraction"), dict):
+        existing.extraction = dict(row["extraction"])
+    if row.get("label_generated") is not None:
+        existing.label_generated = bool(row["label_generated"])
 
 
 def fold_candidates(
@@ -237,6 +348,7 @@ def fold_candidates(
             continue
         existing = states.get(cid)
         if existing is None:
+            score_raw = row.get("composite_score")
             states[cid] = SemanticCandidate(
                 candidate_id=cid,
                 domain=str(row.get("domain") or domain),
@@ -254,6 +366,7 @@ def fold_candidates(
                 pref_label=str(row.get("pref_label") or row.get("label") or ""),
                 alt_labels=[str(x) for x in (row.get("alt_labels") or []) if x],
                 hidden_labels=[str(x) for x in (row.get("hidden_labels") or []) if x],
+                source_forms=[str(x) for x in (row.get("source_forms") or []) if x],
                 definition=str(row.get("definition") or ""),
                 confidence=float(row.get("confidence") or 0.0),
                 ambiguous=bool(row.get("ambiguous") or False),
@@ -261,8 +374,17 @@ def fold_candidates(
                 duplicate_of_suggestions=list(row.get("duplicate_of_suggestions") or []),
                 status=_normalize_incoming_status(str(row.get("status") or "proposed")),
                 proposed_by=str(row.get("proposed_by") or ""),
+                label_generated=(
+                    bool(row["label_generated"]) if row.get("label_generated") is not None else None
+                ),
+                extraction=(
+                    dict(row["extraction"]) if isinstance(row.get("extraction"), dict) else None
+                ),
+                signals=dict(row["signals"]) if isinstance(row.get("signals"), dict) else None,
+                composite_score=float(score_raw) if score_raw is not None else None,
             )
         else:
+            # Proposals never overwrite steward-owned status / merge_into / revision.
             existing.label = str(row.get("label") or existing.label)
             existing.kind = str(row.get("kind") or existing.kind)
             existing.evidence = _merge_evidence(existing.evidence, list(row.get("evidence") or []))
@@ -270,7 +392,17 @@ def fold_candidates(
             if row.get("pref_label"):
                 existing.pref_label = str(row["pref_label"])
             if row.get("alt_labels"):
-                existing.alt_labels = [str(x) for x in row["alt_labels"] if x]
+                existing.alt_labels = _union_labels(
+                    existing.alt_labels, [str(x) for x in row["alt_labels"] if x]
+                )
+            if row.get("hidden_labels"):
+                existing.hidden_labels = _union_labels(
+                    existing.hidden_labels, [str(x) for x in row["hidden_labels"] if x]
+                )
+            if row.get("source_forms"):
+                existing.source_forms = _union_labels(
+                    existing.source_forms, [str(x) for x in row["source_forms"] if x]
+                )
             if row.get("definition"):
                 existing.definition = str(row["definition"])
             if row.get("duplicate_of_suggestions"):
@@ -279,6 +411,7 @@ def fold_candidates(
                 existing.confidence = float(row["confidence"])
             if row.get("proposed_by") and not existing.proposed_by:
                 existing.proposed_by = str(row["proposed_by"])
+            _apply_score_fields(existing, row)
 
     ordered = sorted(
         (d for d in decisions if isinstance(d, dict) and d.get("event") == DECISION_EVENT),
@@ -305,6 +438,21 @@ def fold_candidates(
         elif action == "merge":
             st.status = "merged"
             st.merge_into = str(ev.get("merge_into") or "") or None
+        elif action == "alt_label":
+            # Attach this candidate as altLabel on merge_into target.
+            st.status = "merged"
+            st.merge_into = str(ev.get("merge_into") or "") or None
+            target_id = st.merge_into or ""
+            target = states.get(target_id)
+            alt = str((ev.get("patch") or {}).get("alt_label") or st.label)
+            if target is not None and alt:
+                labels = list(target.alt_labels)
+                if alt not in labels:
+                    labels.append(alt)
+                target.alt_labels = labels
+                target.updated_at = st.updated_at
+        elif action == "split":
+            st.status = "split"
         elif action == "modify":
             st.status = "modified"
             patch = ev.get("patch")

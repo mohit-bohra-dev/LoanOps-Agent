@@ -1,3 +1,38 @@
+## [2026-11-27] — Vocab Truthfulness M1
+
+**Session type:** Implementation
+
+**Completed:**
+- V0.1 fold: union `hidden_labels`/`alt_labels`/`source_forms`; keep
+  `signals`/`composite_score`/`extraction`/`label_generated` (highest score)
+- V0.4 `structured_index_build.py` from RepoInterface + OpenAPI; wired when
+  `enable_structured=True`; corroborate-only defaults unchanged
+- V0.2 SHACL: unpack `(conforms, report)`; emit `sourcePageId`/`rdfs:label`/
+  `rdfs:comment`; quarantine KV + `graph_errors`
+- V0.3 per-page embed skip via version or `content_hash` (not global `crawl_hash`)
+- R0.3 `approved_only` filter on search/explain/find/impact (default still False)
+- V1.1 escrow gold eval: judged P@50/100=1.0; strict P@50≈0.06 P@100≈0.057;
+  evidence_validity=1.0; report `data/pipeline_store/escrow_semantic_pilot_m1.json`
+- Tests: 29 related passed; mypy on touched modules
+
+---
+
+## [2026-11-25] — Knowledge Studio UI
+
+**Session type:** Implementation
+
+**Completed:**
+- Spec package `.ai/specs/knowledge-studio/` (README, story, spec, plan)
+- Backend read-only: `GET /ontology/domains/{d}/releases`, `/artifact`, `GET /kg/graph`
+- `eakg/semantic/graph_view.py` — Lens-shaped nodes/edges + fact provenance + focus/depth
+- Frontend `apps/web_ui/src/studio/` — KnowledgeStudio stages (Sources→Releases),
+  CandidatePanel, GraphExplorer (vis-network), RDF/Validation/Releases
+- EvalPortal: Semantics + Ontology tabs → Knowledge Studio; deleted old views
+- Tests: `test_graph_view.py`, ontology route releases/artifact assertions; mypy green
+- Dep: `vis-network` + `vis-data`; eslint `set-state-in-effect` off (app fetch-on-mount)
+
+---
+
 ## [2026-11-25] — Split semantic pipelines per layer (ADR-036)
 
 **Session type:** Implementation

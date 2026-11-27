@@ -69,10 +69,19 @@ async def test_vocabulary_discovery_writes_proposed(
         "packages.eakg.semantic.vocabulary.get_embedding_provider", lambda: _NoEmb()
     )
     report = await run_vocabulary_discovery(
-        {"domain": "escrow", "max_sections": 10, "_arts": file_store}
+        {
+            "domain": "escrow",
+            "max_sections": 10,
+            "queue_cap": 50,
+            "self_verify": False,
+            "few_shot_k": 0,
+            "_arts": file_store,
+        }
     )
     assert report["status"] == "ok"
     assert report["candidates_written"] > 0
+    assert report["candidates_written"] <= 50
+    assert report.get("queue_cap") == 50
     assert "llm_attempted" in report
     assert "llm_failed" in report
     assert "llm_kept" in report
@@ -82,3 +91,5 @@ async def test_vocabulary_discovery_writes_proposed(
     assert props
     assert all(p.get("layer") == "vocabulary" for p in props)
     assert all(p.get("proposed_by") in {"structural", "llm"} for p in props)
+    assert any(p.get("signals") for p in props)
+    assert any(p.get("evidence", [{}])[0].get("source_type") == "sop_page" for p in props)

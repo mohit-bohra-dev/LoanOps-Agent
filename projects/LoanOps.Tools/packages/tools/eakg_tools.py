@@ -23,6 +23,14 @@ from packages.tools.policy import ToolPolicyError
 EAKG_TOOLS = EAKG_TOOL_NAMES
 
 
+def _approved_only_rows(
+    rows: list[dict[str, Any]], *, enabled: bool
+) -> list[dict[str, Any]]:
+    if not enabled:
+        return rows
+    return [r for r in rows if r.get("review_status") == "approved"]
+
+
 async def dispatch_eakg_tool(
     name: str,
     arguments: dict[str, Any],
@@ -43,6 +51,7 @@ async def dispatch_eakg_tool(
         store = get_graph_store()
 
     ns = settings.capability_kg.namespace
+    approved_only = bool(settings.capability_kg.approved_only)
     try:
         if name == "search_capabilities":
             rows = await search_capabilities(
@@ -51,6 +60,7 @@ async def dispatch_eakg_tool(
                 namespace=ns,
                 limit=int(arguments.get("limit") or 15),
             )
+            rows = _approved_only_rows(rows, enabled=approved_only)
             return json.dumps(rows, indent=2)
         if name == "explain_capability":
             row = await explain_capability(
@@ -58,18 +68,20 @@ async def dispatch_eakg_tool(
                 str(arguments.get("capability_id") or ""),
                 namespace=ns,
             )
+            if row is not None and approved_only and row.get("review_status") != "approved":
+                row = None
             return json.dumps(row or {"error": "not found"}, indent=2)
         if name == "find_providers":
             rows = await find_providers(
                 store, str(arguments.get("query") or ""), namespace=ns
             )
+            rows = _approved_only_rows(rows, enabled=approved_only)
             return json.dumps(rows, indent=2)
         if name == "impact_of_change":
             rows = await impact_of_change(
                 store, str(arguments.get("target") or ""), namespace=ns
             )
-            if settings.capability_kg.approved_only:
-                rows = [r for r in rows if r.get("review_status") == "approved"]
+            rows = _approved_only_rows(rows, enabled=approved_only)
             return json.dumps(rows, indent=2)
         if name == "describe_application":
             app_raw = safe_application_id(str(arguments.get("application_id") or ""))

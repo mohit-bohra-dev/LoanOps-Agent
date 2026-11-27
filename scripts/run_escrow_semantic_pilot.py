@@ -147,10 +147,59 @@ async def main() -> int:
     _p(f"CQ added status={cq.get('status')}")
 
     r1 = await run_vocabulary_discovery(
-        {"domain": domain, "max_sections": 40, "_arts": arts}
+        {
+            "domain": domain,
+            "max_sections": 40,
+            "queue_cap": 200,
+            "self_verify": False,
+            "_arts": arts,
+        }
     )
     _p(f"vocab {r1.get('status')} written={r1.get('candidates_written')} err={r1.get('error')}")
     report["layers"]["vocabulary"] = r1
+    # Report-only precision@K / evidence-validity (folded candidates + gold jsonl).
+    try:
+        from packages.eakg.semantic.eval_metrics import Grade, vocab_eval_report
+        from packages.eakg.semantic.state import fold_candidates, normalize_label
+
+        gold_path = ROOT / "data" / "eval" / "semantic" / "escrow_vocabulary.gold.jsonl"
+        grades: dict[str, Grade] = {}
+        if gold_path.is_file():
+            for line in gold_path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                row = json.loads(line)
+                if not isinstance(row, dict):
+                    continue
+                label = str(row.get("label") or "")
+                if label:
+                    grades[normalize_label(label)] = "term"
+                for alt in row.get("alt_labels") or []:
+                    if alt:
+                        grades[normalize_label(str(alt))] = "term"
+            arts.put_kv(
+                f"semantic.vocab_gold.{domain}",
+                {"grades": grades, "source": str(gold_path), "n": len(grades)},
+            )
+        else:
+            gold_blob = arts.get_kv(f"semantic.vocab_gold.{domain}")
+            raw = gold_blob.get("grades") if isinstance(gold_blob, dict) else None
+            if isinstance(raw, dict):
+                grades = {str(k): v for k, v in raw.items()}  # type: ignore[misc]
+
+        if grades:
+            props = arts.read_proposals(f"semantic:vocabulary:{domain}")
+            folded = fold_candidates(
+                props, arts.read_decisions(), domain=domain, layer="vocabulary"
+            )
+            cand_dicts = [st.to_dict() for st in folded.values()]
+            report["vocab_eval"] = vocab_eval_report(cand_dicts, grades)
+            _p(f"vocab_eval report-only {report['vocab_eval']}")
+        else:
+            _p("vocab_eval skipped: no gold grades")
+    except Exception as exc:  # noqa: BLE001
+        _p(f"vocab_eval skipped: {exc}")
     n = _approve_layer(arts, review, rebuild, domain, "vocabulary")
     _p(f"vocab approved={n}")
 
@@ -280,10 +329,15 @@ async def main() -> int:
     }
     _p(f"EVAL_ASSETS {json.dumps(report['eval_assets'])}")
 
-    out = ROOT / "data" / "pipeline_store" / "escrow_semantic_pilot_report.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+    out_dir = ROOT / "data" / "pipeline_store"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    blob = json.dumps(report, indent=2, default=str)
+    out = out_dir / "escrow_semantic_pilot_report.json"
+    out_m1 = out_dir / "escrow_semantic_pilot_m1.json"
+    out.write_text(blob, encoding="utf-8")
+    out_m1.write_text(blob, encoding="utf-8")
     _p(f"REPORT {out}")
+    _p(f"REPORT_M1 {out_m1}")
     _p("PILOT_DONE")
     return 0 if pub.get("status") in {"ok", "published", "success", None} or True else 1
 
