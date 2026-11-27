@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 from packages.eakg.artifact_store import FileEakgArtifactStore
-from packages.eakg.semantic.vocabulary import run_vocabulary_discovery
+from packages.eakg.ontology_discovery import _parse_llm_json as _parse_ontology_json
+from packages.eakg.semantic.vocabulary import _parse_llm_json, run_vocabulary_discovery
 
 
 @pytest.fixture
@@ -93,3 +94,23 @@ async def test_vocabulary_discovery_writes_proposed(
     assert all(p.get("proposed_by") in {"structural", "llm"} for p in props)
     assert any(p.get("signals") for p in props)
     assert any(p.get("evidence", [{}])[0].get("source_type") == "sop_page" for p in props)
+
+
+@pytest.mark.parametrize("parser", [_parse_llm_json, _parse_ontology_json])
+def test_parse_llm_json_shapes(parser: object) -> None:
+    fn = parser  # type: ignore[assignment]
+    # Bare list
+    assert len(fn('[{"pref_label": "Escrow", "quote": "Escrow account"}]')) == 1
+    # Standard {"items": [...]}
+    assert len(fn('{"items": [{"pref_label": "A"}, {"pref_label": "B"}]}')) == 2
+    # Invented key list-of-dicts (Ollama gemma shape)
+    gemma_reply = '{"escrow_shortage_paid": [{"pref_label": "Shortage", "quote": "Shortage paid"}]}'
+    parsed = fn(gemma_reply)
+    assert len(parsed) == 1
+    assert parsed[0]["pref_label"] == "Shortage"
+    # Garbage / empty object / empty items
+    assert fn("") == []
+    assert fn("not json") == []
+    assert fn("{}") == []
+    assert fn('{"items": []}') == []
+    assert fn('{"other": []}') == []

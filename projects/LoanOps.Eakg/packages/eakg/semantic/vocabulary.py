@@ -35,14 +35,15 @@ _ACRONYM = re.compile(
 )
 _BOLD_TERM = re.compile(r"\*\*([A-Z][\w /&-]{2,60}?)\*\*")
 _MAX_LABEL = 120
-_PROMPT_VERSION = "candidate-term-extraction-v2"
+_PROMPT_VERSION = "candidate-term-extraction-v3"
 
 _LLM_SYSTEM = (
     "You extract controlled-vocabulary terms from one SOP section. "
-    "Return STRICT JSON list of objects with keys: pref_label, alt_labels "
-    "(list), definition, quote. quote MUST be copied verbatim from the section. "
+    'Return STRICT JSON object {"items": [...]} where each item has keys: '
+    "pref_label, alt_labels (list), definition, quote. "
+    "quote MUST be copied verbatim from the section. "
     "pref_label MUST appear as a contiguous substring of quote. "
-    "Return [] when nothing is extractable."
+    'Return {"items": []} when nothing is extractable.'
 )
 _VERIFY_SYSTEM = (
     "You verify whether a preferred label is a domain-specific term in the "
@@ -220,7 +221,19 @@ def _parse_llm_json(content: str) -> list[dict[str, Any]]:
     except Exception:  # noqa: BLE001
         return []
     if isinstance(data, dict):
-        data = data.get("items") or data.get("candidates") or []
+        unwrapped: Any = data.get("items")
+        if not isinstance(unwrapped, list):
+            unwrapped = data.get("candidates")
+        if not isinstance(unwrapped, list):
+            for value in data.values():
+                if (
+                    isinstance(value, list)
+                    and len(value) > 0
+                    and all(isinstance(x, dict) for x in value)
+                ):
+                    unwrapped = value
+                    break
+        data = unwrapped if isinstance(unwrapped, list) else []
     return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
 
 
@@ -303,7 +316,12 @@ async def _llm_pass(
     model_id = "configured"
     try:
         chat = get_chat_provider()
-        model_id = str(getattr(chat, "model", None) or getattr(chat, "model_id", None) or "configured")
+        model_id = str(
+            getattr(chat, "model", None)
+            or getattr(chat, "model_id", None)
+            or getattr(chat, "_model", None)
+            or "configured"
+        )
     except Exception:  # noqa: BLE001
         chat = None  # type: ignore[assignment]
 

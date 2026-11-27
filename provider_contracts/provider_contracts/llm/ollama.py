@@ -28,6 +28,11 @@ class OllamaProvider(AbstractLLMProvider):
         self._base_url = base_url.rstrip("/")
         self._model = model
 
+    @property
+    def model(self) -> str:
+        """Configured Ollama model identifier."""
+        return self._model
+
     def _to_ollama_messages(self, messages: list[LLMMessage]) -> list[dict[str, str]]:
         return [{"role": m.role, "content": m.content} for m in messages]
 

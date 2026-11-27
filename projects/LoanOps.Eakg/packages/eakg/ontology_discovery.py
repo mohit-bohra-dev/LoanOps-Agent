@@ -273,7 +273,19 @@ def _parse_llm_json(content: str) -> list[dict[str, Any]]:
     except Exception:  # noqa: BLE001
         return []
     if isinstance(data, dict):
-        data = data.get("items") or data.get("candidates") or []
+        unwrapped: Any = data.get("items")
+        if not isinstance(unwrapped, list):
+            unwrapped = data.get("candidates")
+        if not isinstance(unwrapped, list):
+            for value in data.values():
+                if (
+                    isinstance(value, list)
+                    and len(value) > 0
+                    and all(isinstance(x, dict) for x in value)
+                ):
+                    unwrapped = value
+                    break
+        data = unwrapped if isinstance(unwrapped, list) else []
     return [x for x in data if isinstance(x, dict)] if isinstance(data, list) else []
 
 
