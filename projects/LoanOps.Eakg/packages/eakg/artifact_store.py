@@ -11,10 +11,13 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml  # type: ignore[import-untyped]
-
 from packages.eakg.pipeline_layout import postgres_dir, resolve_file_shard_dir
+from packages.eakg.proposal_integrity import assert_proposal_writable
 
 Backend = Literal["file", "postgres"]
+
+_SQL_DIR = Path(__file__).parent / "sql"
+_MIGRATIONS_DIR = _SQL_DIR / "migrations"
 
 
 def _run_sync(coro: Any) -> Any:
@@ -298,6 +301,7 @@ class FileEakgArtifactStore(AbstractEakgArtifactStore):
         return repository_id.replace(":", "__")
 
     def append_proposal(self, repository_id: str, row: dict[str, Any]) -> None:
+        assert_proposal_writable(row)
         path = self.pg / "proposals" / f"{self._safe_repo_filename(repository_id)}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
@@ -427,7 +431,88 @@ class FileEakgArtifactStore(AbstractEakgArtifactStore):
         return raw if isinstance(raw, dict) else None
 
 
-_SCHEMA_SQL = (Path(__file__).parent / "sql" / "eakg_artifacts.sql").read_text(encoding="utf-8")
+_SCHEMA_SQL = (_SQL_DIR / "eakg_artifacts.sql").read_text(encoding="utf-8")
+
+
+def _split_sql_statements(script: str) -> list[str]:
+    """Split SQL on ``;`` while respecting ``$$`` / ``$tag$`` dollar quotes.
+
+    Needed so PL/pgSQL function bodies in migrations are not sliced mid-body.
+    """
+    stmts: list[str] = []
+    buf: list[str] = []
+    i = 0
+    n = len(script)
+    dollar_tag: str | None = None
+    while i < n:
+        ch = script[i]
+        if dollar_tag is not None:
+            if script.startswith(dollar_tag, i):
+                buf.append(dollar_tag)
+                i += len(dollar_tag)
+                dollar_tag = None
+                continue
+            buf.append(ch)
+            i += 1
+            continue
+        if ch == "$":
+            # Parse $tag$ opener.
+            j = i + 1
+            while j < n and (script[j].isalnum() or script[j] == "_"):
+                j += 1
+            if j < n and script[j] == "$":
+                dollar_tag = script[i : j + 1]
+                buf.append(dollar_tag)
+                i = j + 1
+                continue
+        if ch == ";":
+            text = "".join(buf).strip()
+            if text:
+                stmts.append(text)
+            buf = []
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    text = "".join(buf).strip()
+    if text:
+        stmts.append(text)
+    return stmts
+
+
+async def _apply_numbered_migrations(conn: Any) -> list[str]:
+    """Apply ``sql/migrations/*.sql`` in name order; record in version table.
+
+    Returns list of newly applied version ids. Safe to call repeatedly.
+    """
+    # Bootstrap version table even before 0001 (0001 is itself idempotent).
+    await conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS eakg_schema_migrations (
+            version TEXT PRIMARY KEY,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """
+    )
+    rows = await conn.fetch("SELECT version FROM eakg_schema_migrations")
+    applied = {str(r["version"]) for r in rows}
+    newly: list[str] = []
+    if not _MIGRATIONS_DIR.is_dir():
+        return newly
+    for path in sorted(_MIGRATIONS_DIR.glob("*.sql")):
+        version = path.stem
+        if version in applied:
+            continue
+        script = path.read_text(encoding="utf-8")
+        for stmt in _split_sql_statements(script):
+            await conn.execute(stmt)
+        await conn.execute(
+            "INSERT INTO eakg_schema_migrations (version) VALUES ($1) "
+            "ON CONFLICT (version) DO NOTHING",
+            version,
+        )
+        newly.append(version)
+    return newly
 
 
 class PostgresEakgArtifactStore(AbstractEakgArtifactStore):
@@ -449,9 +534,9 @@ class PostgresEakgArtifactStore(AbstractEakgArtifactStore):
         conn = await asyncpg.connect(self._dsn)
         try:
             # asyncpg execute() runs one statement; split the DDL file.
-            for stmt in (s.strip() for s in _SCHEMA_SQL.split(";")):
-                if stmt:
-                    await conn.execute(stmt)
+            for stmt in _split_sql_statements(_SCHEMA_SQL):
+                await conn.execute(stmt)
+            await _apply_numbered_migrations(conn)
         finally:
             await conn.close()
 
@@ -672,6 +757,7 @@ class PostgresEakgArtifactStore(AbstractEakgArtifactStore):
     async def _append_proposal(self, repository_id: str, row: dict[str, Any]) -> None:
         import asyncpg
 
+        assert_proposal_writable(row)
         conn = await asyncpg.connect(self._dsn)
         try:
             await conn.execute(
