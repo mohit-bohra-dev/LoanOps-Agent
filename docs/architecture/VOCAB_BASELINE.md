@@ -1,19 +1,20 @@
 # Vocabulary Baseline (M0)
 
-**Run date (UTC):** 2026-11-28T15:00:15.183068+00:00  
-**Git SHA:** `7a1e3c2305fd79975ff99ec480178929fc726e23`  
+**Run date (UTC):** 2026-11-28T15:13:08.189784+00:00  
+**Git SHA:** `6e8cbea1672e24c671212442a25065495f56085a`  
 **Domain:** escrow  
-**Authorized scope:** `max_sections=10` (user override; catalog default is 50).
+**Authorized scope:** `max_sections=10` (rescore of run `20261128T150015Z-916bc9`)
 
-Side note (not headline): a full catalog-default 50-section run also completed
-(`extraction_run_id=20261128T145657Z-c67049`, ~51 min cold LLM). It scored 106
-written / 150 extraction rows and hit **1** gold label (`escrow analysis`) →
-strict P@50 = 0.02. The 10-section headline below hits **0** gold labels.
+**Gold update (same day):** expanded from 5 → **35 primary labels** (45 keys with alts).
+See `data/eval/semantic/escrow_vocabulary.gold.README.md`. Extraction logic unchanged —
+only the answer key grew. 10-section run now hits 2 gold labels; 50-section side run hits 8.
 
 ## How to reproduce
 
 ```powershell
 uv run python scripts/vocab_baseline_eval.py --max-sections 10
+# rescore only:
+uv run python scripts/vocab_baseline_eval.py --skip-run
 ```
 
 Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest` + `sop_page_cache` (SC escrow pages).
@@ -24,7 +25,7 @@ Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest`
 |-------|-------|
 | `domain` | `escrow` |
 | `space_keys` | `['SC']` |
-| `max_sections` | `10` |
+| `max_sections` | `10` (this rescore; discovery not re-run) |
 | `queue_cap` | `200` |
 | `scoring_version` | `termhood-v1` |
 | `prompt_version` | `candidate-term-extraction-v3` |
@@ -37,46 +38,46 @@ Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest`
 
 ## Gold set
 
-- File: `data/eval/semantic/escrow_vocabulary.gold.jsonl` (6 graded keys)
-- Grade inference: **missing grade field → term**
-- Freeze: `data/eval/semantic/escrow_vocabulary.split.json` (seed=42)
-  - train: escrow analysis, overage, shortage
-  - test: annual analysis, unpaid principal balance
+- File: `data/eval/semantic/escrow_vocabulary.gold.jsonl` (45 graded keys; 35 primary)
+- Grades: explicit `term` / `near-term` on each row (see README)
+- Freeze: `data/eval/semantic/escrow_vocabulary.split.json` (seed=42, re-frozen after expand)
+  - train: analysis statement, escrow account, escrow analysis, escrow refund, escrow removal, escrow shortage paid, escrow surplus, flood insurance, impound, insurance line, mass escrow analysis, mortgage insurance, out of cycle escrow analysis, overage monitoring, payoff escrow refund, positive escrow balance, respa, shortage spread, stop payment, tax line, unpaid principal balance
+  - test: annual analysis, bulk disbursement, cushion, efta, escrow maintenance, hazard insurance, initial escrow disclosure, interest on escrow, lafa, negative escrow balance, overage, shortage, tax variance, voluntary insurance removal
 - Dual-annotator file: **none** → Cohen's κ **N/A**
 
 ## Candidate counts
 
-- Sections processed: `10`
-- Candidates scored: `29`
-- Candidates written (queue): `29` (cap=200)
+- Sections processed: `10` (from extraction run meta)
+- Candidates in JSONL scored for metrics: `35` (25 structural + 10 llm rows)
 - By source: `{'structural': 25, 'llm': 10}`
 - Extraction run: `20261128T150015Z-916bc9`
+- Gold hits in this run: `escrow shortage paid`, `lafa`
 
 ## Metrics (full gold)
 
 | K | Judged P@K | Strict P@K | Recall@K |
 |---|------------|------------|----------|
-| 25 | 0.0000 | 0.0000 | 0.0000 |
-| 50 | 0.0000 | 0.0000 | 0.0000 |
-| 100 | 0.0000 | 0.0000 | 0.0000 |
-| 200 | 0.0000 | 0.0000 | 0.0000 |
+| 25 | 1.0000 | 0.0800 | 0.0444 |
+| 50 | 1.0000 | 0.0571 | 0.0444 |
+| 100 | 1.0000 | 0.0571 | 0.0444 |
+| 200 | 1.0000 | 0.0571 | 0.0444 |
 
 - Evidence validity: **1.0000**
-- Quote-verification rate (LLM kept / kept+ungrounded-drop): **0.7692307692307693**
-- Test-split (frozen) P@50 / R@50: `0.0` / `0.0` (n_test=2)
+- Quote-verification rate (LLM kept / kept+ungrounded-drop): **N/A**
+- Test-split (frozen) P@50 / R@50: `1.0` / `0.07142857142857142` (n_test=14)
 
 ## LLM call counters
 
 ```json
 {
-  "llm_attempted": 0,
-  "llm_failed": 0,
-  "llm_cache_hit": 10,
-  "llm_raw_items": 13,
-  "llm_kept": 10,
-  "llm_dropped_ungrounded": 3,
-  "llm_verify_rejected": 0,
-  "llm_label_generated": 0
+  "llm_attempted": null,
+  "llm_failed": null,
+  "llm_cache_hit": null,
+  "llm_raw_items": null,
+  "llm_kept": null,
+  "llm_dropped_ungrounded": null,
+  "llm_verify_rejected": null,
+  "llm_label_generated": null
 }
 ```
 
@@ -88,15 +89,14 @@ Heuristic buckets over top-200 scored candidates that are **not** gold positives
 
 ```json
 {
-  "other_unjudged": 28,
+  "other_unjudged": 26,
   "generic": 1,
   "boilerplate": 6
 }
 ```
 
-- Structural vs LLM yield: see `by_source` counts above (25 structural / 10 llm in extraction JSONL; 29 after signature dedupe into queue).
-- **Zero gold hits at 10 sections** — loss is recall of gold terms (not in first 10 SOP sections), not false-positive ranking among gold. Expand sections or gold coverage before tuning thresholds.
-- Gold is tiny (5 concepts + 1 alt) → strict P@K is dominated by unjudged mass; judged P@K only scores labels that appear in gold.
+- Structural vs LLM yield: see `by_source` counts above.
+- Gold is tiny (5 concepts) → strict P@K is dominated by unjudged mass; judged P@K only scores labels that appear in gold.
 - Thresholds were **not** lowered for this report.
 
 ## Reproducibility

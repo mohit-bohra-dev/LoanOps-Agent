@@ -1,12 +1,12 @@
 {
-  "run_date": "2026-11-28T15:00:15.183068+00:00",
-  "git_sha": "7a1e3c2305fd79975ff99ec480178929fc726e23",
+  "run_date": "2026-11-28T15:13:08.189784+00:00",
+  "git_sha": "6e8cbea1672e24c671212442a25065495f56085a",
   "config": {
     "domain": "escrow",
     "space_keys": [
       "SC"
     ],
-    "max_sections": 10,
+    "max_sections": null,
     "queue_cap": 200,
     "scoring_version": "termhood-v1",
     "prompt_version": "candidate-term-extraction-v3",
@@ -21,30 +21,60 @@
     "prompt_version": "candidate-term-extraction-v3",
     "note": "Chat/embedding providers come from packages.common.settings / get_chat_provider at runtime. This script does not pin model IDs in params; see discovery llm_* counters and extraction run meta.",
     "captured_in_discovery": {
-      "llm_attempted": 0,
-      "llm_failed": 0,
-      "llm_cache_hit": 10,
-      "llm_raw_items": 13,
-      "llm_kept": 10,
-      "llm_dropped_ungrounded": 3,
-      "llm_verify_rejected": 0,
-      "llm_label_generated": 0
+      "llm_attempted": null,
+      "llm_failed": null,
+      "llm_cache_hit": null,
+      "llm_raw_items": null,
+      "llm_kept": null,
+      "llm_dropped_ungrounded": null,
+      "llm_verify_rejected": null,
+      "llm_label_generated": null
     }
   },
   "gold": {
     "path": "data/eval/semantic/escrow_vocabulary.gold.jsonl",
-    "n_grades": 6,
+    "n_grades": 45,
     "grade_inference": "missing grade field \u2192 term",
     "split_path": "data/eval/semantic/escrow_vocabulary.split.json",
     "split": {
       "train": [
+        "analysis statement",
+        "escrow account",
         "escrow analysis",
-        "overage",
-        "shortage"
+        "escrow refund",
+        "escrow removal",
+        "escrow shortage paid",
+        "escrow surplus",
+        "flood insurance",
+        "impound",
+        "insurance line",
+        "mass escrow analysis",
+        "mortgage insurance",
+        "out of cycle escrow analysis",
+        "overage monitoring",
+        "payoff escrow refund",
+        "positive escrow balance",
+        "respa",
+        "shortage spread",
+        "stop payment",
+        "tax line",
+        "unpaid principal balance"
       ],
       "test": [
         "annual analysis",
-        "unpaid principal balance"
+        "bulk disbursement",
+        "cushion",
+        "efta",
+        "escrow maintenance",
+        "hazard insurance",
+        "initial escrow disclosure",
+        "interest on escrow",
+        "lafa",
+        "negative escrow balance",
+        "overage",
+        "shortage",
+        "tax variance",
+        "voluntary insurance removal"
       ],
       "seed": 42
     },
@@ -57,67 +87,58 @@
       "structural": 25,
       "llm": 10
     },
-    "section_count": 10,
-    "candidates_scored": 29,
-    "candidates_written": 29,
-    "queue_cap": 200,
-    "extraction_run_id": "20261128T150015Z-916bc9",
-    "extraction_run_path": "data/eval/semantic/extraction_runs/escrow/20261128T150015Z-916bc9",
+    "section_count": null,
+    "candidates_scored": null,
+    "candidates_written": null,
+    "queue_cap": null,
+    "extraction_run_id": null,
+    "extraction_run_path": null,
     "run_dir": "D:\\Programming-Projects\\LoanOps-Agent\\data\\eval\\semantic\\extraction_runs\\escrow\\20261128T150015Z-916bc9"
   },
   "metrics": {
     "judged_precision_at_k": {
-      "25": 0.0,
-      "50": 0.0,
-      "100": 0.0,
-      "200": 0.0
+      "25": 1.0,
+      "50": 1.0,
+      "100": 1.0,
+      "200": 1.0
     },
     "strict_precision_at_k": {
-      "25": 0.0,
-      "50": 0.0,
-      "100": 0.0,
-      "200": 0.0
+      "25": 0.08,
+      "50": 0.05714285714285714,
+      "100": 0.05714285714285714,
+      "200": 0.05714285714285714
     },
     "recall_at_k": {
-      "25": 0.0,
-      "50": 0.0,
-      "100": 0.0,
-      "200": 0.0
+      "25": 0.044444444444444446,
+      "50": 0.044444444444444446,
+      "100": 0.044444444444444446,
+      "200": 0.044444444444444446
     },
     "evidence_validity": 1.0,
-    "quote_verification_rate": 0.7692307692307693,
+    "quote_verification_rate": null,
     "vocab_eval_report": {
-      "precision_at_50": 0.0,
-      "precision_at_100": 0.0,
-      "strict_precision_at_50": 0.0,
-      "strict_precision_at_100": 0.0,
+      "precision_at_50": 1.0,
+      "precision_at_100": 1.0,
+      "strict_precision_at_50": 0.05714285714285714,
+      "strict_precision_at_100": 0.05714285714285714,
       "evidence_validity": 1.0,
       "n_candidates": 35,
-      "n_gold": 6,
+      "n_gold": 45,
       "report_only": true
     },
     "test_split": {
-      "precision_at_50": 0.0,
-      "recall_at_50": 0.0,
-      "n_test_gold": 2
+      "precision_at_50": 1.0,
+      "recall_at_50": 0.07142857142857142,
+      "n_test_gold": 14
     }
   },
   "fp_buckets_top200": {
-    "other_unjudged": 28,
+    "other_unjudged": 26,
     "generic": 1,
     "boilerplate": 6
   },
   "reproducibility": {
     "command": "uv run python scripts/vocab_baseline_eval.py --max-sections 10",
     "non_determinism": "LLM + embedding NN can vary across cold runs. Re-run with warm LLM section cache (same prompt_version + section_hash) should match llm_kept/dropped and structural scores; cold LLM may differ. Structural extractors are deterministic for fixed SOP bodies."
-  },
-  "authorized_max_sections": 10,
-  "side_note_50_section": {
-    "extraction_run_id": "20261128T145657Z-c67049",
-    "candidates_written": 106,
-    "gold_hits": [
-      "escrow analysis"
-    ],
-    "strict_precision_at_50": 0.02
   }
 }

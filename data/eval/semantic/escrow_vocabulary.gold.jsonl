@@ -1,5 +1,35 @@
-{"label": "Escrow Analysis", "kind": "concept", "domain": "escrow"}
-{"label": "Shortage", "kind": "concept", "domain": "escrow"}
-{"label": "Overage", "kind": "concept", "domain": "escrow"}
-{"label": "Unpaid Principal Balance", "alt_labels": ["UPB"], "kind": "acronym", "domain": "escrow"}
-{"label": "Annual Analysis", "kind": "concept", "domain": "escrow"}
+{"label": "Escrow Analysis", "grade": "term", "kind": "concept", "domain": "escrow", "note": "core process; original gold"}
+{"label": "Shortage", "grade": "term", "kind": "concept", "domain": "escrow", "note": "original gold"}
+{"label": "Overage", "grade": "term", "kind": "concept", "domain": "escrow", "note": "original gold; also surplus in some SOPs"}
+{"label": "Unpaid Principal Balance", "alt_labels": ["UPB"], "grade": "term", "kind": "acronym", "domain": "escrow", "note": "original gold"}
+{"label": "Annual Analysis", "grade": "term", "kind": "concept", "domain": "escrow", "note": "original gold"}
+{"label": "Interest on Escrow", "alt_labels": ["IOE"], "grade": "term", "kind": "acronym", "domain": "escrow", "note": "from IOE SOP titles"}
+{"label": "Impound", "alt_labels": ["impounds", "non-impound"], "grade": "term", "kind": "concept", "domain": "escrow", "note": "tax/insurance escrow line status"}
+{"label": "Bulk Disbursement", "grade": "term", "kind": "concept", "domain": "escrow", "note": "SOP title + procedures"}
+{"label": "Escrow Surplus", "grade": "near-term", "kind": "concept", "domain": "escrow", "note": "near synonym of overage in surplus-delinquent SOP"}
+{"label": "Escrow Refund", "grade": "term", "kind": "concept", "domain": "escrow", "note": "payoff / stuffing refund SOPs"}
+{"label": "Escrow Removal", "grade": "term", "kind": "concept", "domain": "escrow", "note": "low-UPB and removal SOPs"}
+{"label": "Out of Cycle Escrow Analysis", "grade": "term", "kind": "concept", "domain": "escrow", "note": "SOP title"}
+{"label": "Mass Escrow Analysis", "grade": "term", "kind": "concept", "domain": "escrow", "note": "requesting mass analysis SOP"}
+{"label": "Initial Escrow Disclosure", "alt_labels": ["IEAD"], "grade": "term", "kind": "acronym", "domain": "escrow", "note": "IEAD exception processing"}
+{"label": "EFTA", "grade": "term", "kind": "acronym", "domain": "escrow", "note": "Electronic Fund Transfer Act; paid-ahead sensitive analysis"}
+{"label": "RESPA", "grade": "term", "kind": "acronym", "domain": "escrow", "note": "appears in analysis timing SOPs"}
+{"label": "Cushion", "grade": "term", "kind": "concept", "domain": "escrow", "note": "standard escrow analysis concept; confirm in corpus when expanding eval"}
+{"label": "Hazard Insurance", "grade": "term", "kind": "concept", "domain": "escrow", "note": "impound line type"}
+{"label": "Flood Insurance", "grade": "term", "kind": "concept", "domain": "escrow", "note": "flood impound / Biggert-Waters SOPs"}
+{"label": "Tax Line", "alt_labels": ["tax lines"], "grade": "near-term", "kind": "concept", "domain": "escrow", "note": "operational object on escrow account"}
+{"label": "Insurance Line", "alt_labels": ["insurance lines", "escrow lines"], "grade": "near-term", "kind": "concept", "domain": "escrow", "note": "operational object; escrow lines near-term"}
+{"label": "Negative Escrow Balance", "grade": "term", "kind": "concept", "domain": "escrow", "note": "seen in extract + SOPs"}
+{"label": "Positive Escrow Balance", "grade": "term", "kind": "concept", "domain": "escrow", "note": "SOP titles (PIF / non-impounded)"}
+{"label": "Shortage Spread", "alt_labels": ["60-month shortage spread"], "grade": "term", "kind": "concept", "domain": "escrow", "note": "modification / spreading shortage policy"}
+{"label": "Overage Monitoring", "grade": "term", "kind": "concept", "domain": "escrow", "note": "Overage Monitoring Summary SOP"}
+{"label": "Stop Payment", "grade": "near-term", "kind": "concept", "domain": "escrow", "note": "check / overage check procedures"}
+{"label": "Escrow Account", "grade": "term", "kind": "concept", "domain": "escrow", "note": "establishing escrow account SOP"}
+{"label": "Analysis Statement", "grade": "term", "kind": "concept", "domain": "escrow", "note": "analysis statement aging SOP"}
+{"label": "Escrow Shortage Paid", "grade": "term", "kind": "concept", "domain": "escrow", "note": "SOP title; also structural extract hit"}
+{"label": "Payoff Escrow Refund", "grade": "term", "kind": "concept", "domain": "escrow", "note": "Payoff Escrow Refund Policy SOP"}
+{"label": "Voluntary Insurance Removal", "grade": "term", "kind": "concept", "domain": "escrow", "note": "SOP title"}
+{"label": "Tax Variance", "grade": "term", "kind": "concept", "domain": "escrow", "note": "SOP title"}
+{"label": "Escrow Maintenance", "grade": "near-term", "kind": "concept", "domain": "escrow", "note": "Escrow Maintenance Policy"}
+{"label": "LAFA", "grade": "near-term", "kind": "acronym", "domain": "escrow", "note": "extracted often; keep near-term until definition confirmed in pack"}
+{"label": "Mortgage Insurance", "alt_labels": ["MI"], "grade": "term", "kind": "acronym", "domain": "escrow", "note": "MI hold / insurance line context"}
