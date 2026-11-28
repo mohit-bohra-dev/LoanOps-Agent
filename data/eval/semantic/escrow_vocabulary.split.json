@@ -1,0 +1,19 @@
+{
+  "domain": "escrow",
+  "gold_file": "data/eval/semantic/escrow_vocabulary.gold.jsonl",
+  "created": "2026-11-28",
+  "seed": 42,
+  "method": "Sort gold primary labels (normalized), then random.Random(42).shuffle; n_train = round(0.6 * n); train = sorted(order[:n_train]); test = sorted(order[n_train:]). Alt-labels are not split members.",
+  "n_gold": 5,
+  "train_fraction": 0.6,
+  "note": "Gold file has no dual-annotator grades and no prior freeze. All labels treated as grade=term for metrics (inference: presence in gold = positive term). Split is frozen for future supervised work; M0 headline metrics use the FULL gold set unless noted.",
+  "train_labels": [
+    "escrow analysis",
+    "overage",
+    "shortage"
+  ],
+  "test_labels": [
+    "annual analysis",
+    "unpaid principal balance"
+  ]
+}
