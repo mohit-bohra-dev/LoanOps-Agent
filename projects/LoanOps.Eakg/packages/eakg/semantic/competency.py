@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any
 
 from packages.eakg.artifact_store import AbstractEakgArtifactStore, get_eakg_artifact_store
@@ -109,7 +110,7 @@ async def suggest_competency_questions(params: dict[str, Any]) -> dict[str, Any]
     arts: AbstractEakgArtifactStore = params.get("_arts") or get_eakg_artifact_store()
     arts.ensure_schema()
 
-    from packages.eakg.semantic.vocabulary import _load_sections
+    from packages.eakg.semantic.sections import load_sop_sections as _load_sections
 
     sections = _load_sections(arts, None)[:max_sections]
     if not sections:
@@ -144,22 +145,51 @@ async def suggest_competency_questions(params: dict[str, Any]) -> dict[str, Any]
     except Exception:  # noqa: BLE001
         chat = None
 
+    from packages.eakg.semantic.obs_bridge import (
+        emit_semantic_audit,
+        emit_stage_envelope,
+        record_semantic_metric,
+        sha256_text,
+    )
+
+    llm_calls = 0
+    cache_hits = 0
+    llm_t0 = time.perf_counter()
     for section in sections:
         items: list[dict[str, Any]] = []
         cache_key = f"cq.cache.{domain}.{section.get('section_hash') or section['section_key']}"
         cached = arts.get_kv(cache_key)
         if isinstance(cached, dict) and isinstance(cached.get("items"), list):
             items = list(cached["items"])
+            cache_hits += 1
         elif chat is not None:
             prompt = (
                 f"SECTION TITLE: {section['title']}\n\n"
                 f"SECTION TEXT:\n{str(section['text'])[:3500]}"
             )
+            sec_hash = str(section.get("section_hash") or sha256_text(str(section["text"])))
             try:
                 resp = await chat.complete(
                     prompt, system=_LLM_SYSTEM, json_mode=True, max_tokens=1024
                 )
+                llm_calls += 1
                 raw = getattr(resp, "content", "") or "[]"
+                raw_str = raw if isinstance(raw, str) else json.dumps(raw)
+                emit_semantic_audit(
+                    "semantic.llm.egress",
+                    {
+                        "schema_version": "1",
+                        "domain": domain,
+                        "layer": "competency_question",
+                        "provider": type(chat).__name__,
+                        "model": str(getattr(resp, "model", None) or getattr(chat, "model", "")),
+                        "prompt_version": "cq-v1",
+                        "section_hash": sec_hash,
+                        "prompt_char_count": len(prompt),
+                        "response_char_count": len(raw_str),
+                        "cache": False,
+                    },
+                )
                 parsed = json.loads(raw) if isinstance(raw, str) else raw
                 if isinstance(parsed, list):
                     items = [x for x in parsed if isinstance(x, dict)]
@@ -222,6 +252,29 @@ async def suggest_competency_questions(params: dict[str, Any]) -> dict[str, Any]
             }
             arts.append_proposal(repo_id, cand)
             written += 1
+
+    if llm_calls > 0 or cache_hits > 0:
+        emit_stage_envelope(
+            "semantic.competency_question.llm_call",
+            domain=domain,
+            layer="competency_question",
+            status="ok",
+            duration_ms=round((time.perf_counter() - llm_t0) * 1000.0, 2),
+            counts={"calls": llm_calls, "cache_hits": cache_hits, "output": written},
+            versions={"prompt_version": "cq-v1"},
+        )
+        if llm_calls > 0:
+            record_semantic_metric(
+                "semantic.llm.calls",
+                float(llm_calls),
+                unit="1",
+                attributes={
+                    "stage_id": "semantic.competency_question.llm_call",
+                    "domain": domain,
+                    "layer": "competency_question",
+                    "status": "ok",
+                },
+            )
 
     register_domain(arts, domain)
     return {

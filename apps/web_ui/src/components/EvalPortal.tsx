@@ -13,6 +13,7 @@ import {
   type OutcomeStatus,
 } from "../eval/types";
 import { KnowledgeStudio } from "../studio/KnowledgeStudio";
+import { VocabLabPortal } from "../vocab/VocabLabPortal";
 
 const API = import.meta.env.VITE_AGENT_API_URL ?? "http://127.0.0.1:8000";
 
@@ -22,7 +23,7 @@ type Health = {
   release_gate: { ready?: boolean; reasons?: string[] };
 };
 
-type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines" | "studio";
+type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines" | "studio" | "vocab";
 
 function normalizeApiRow(raw: Record<string, unknown>, idx: number): EvalMatrixRow {
   return {
@@ -154,16 +155,16 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
               ["candidates", "Golden Candidates"],
               ["pipelines", "Pipelines"],
               ["studio", "Knowledge Studio"],
+              ["vocab", "Vocab Lab"],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
               type="button"
-              className={`px-3 py-1.5 rounded border ${
-                view === id
+              className={`px-3 py-1.5 rounded border ${view === id
                   ? "border-brand-500 text-brand-300 bg-brand-500/10"
                   : "border-surface-3 text-text-secondary"
-              }`}
+                }`}
               onClick={() => setView(id)}
             >
               {label}
@@ -282,6 +283,8 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
         {view === "pipelines" && <PipelinesView reviewer={reviewer} />}
 
         {view === "studio" && <KnowledgeStudio reviewer={reviewer} />}
+
+        {view === "vocab" && <VocabLabPortal />}
       </div>
 
       {inspect && (

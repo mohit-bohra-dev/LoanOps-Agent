@@ -1052,6 +1052,7 @@ and SHACL keep KG trustworthy. Extends ADR-028/029/035; no threshold lowering.
 
 **Status:** Accepted 2026-11-25.
 
+
 ### Amendment — Governance + AI-assisted engineering (2026-11-25)
 
 **Decision:** Add cross-cutting **Semantic Governance** and **AI-Assisted
@@ -1089,4 +1090,5 @@ approve/publish gates every hop. `PipelineSpec.requires_approved_layers` is
 informational only.
 
 **Status:** Accepted 2026-11-25.
+
 

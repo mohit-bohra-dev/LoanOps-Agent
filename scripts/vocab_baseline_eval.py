@@ -30,16 +30,16 @@ from pathlib import Path
 from typing import Any
 
 from packages.eakg.artifact_store import get_eakg_artifact_store
-from packages.eakg.semantic.eval_metrics import (
+from packages.eakg.semantic.state import normalize_label
+from packages.vocab.discovery import run_vocabulary_discovery
+from packages.vocab.eval_metrics import (
     Grade,
     evidence_validity,
     precision_at_k,
     strict_precision_at_k,
     vocab_eval_report,
 )
-from packages.eakg.semantic.extraction_runs import latest_run_dir, load_run_labels
-from packages.eakg.semantic.state import normalize_label
-from packages.eakg.semantic.vocabulary import run_vocabulary_discovery
+from packages.vocab.extraction_runs import latest_run_dir, load_run_labels
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GOLD_PATH = REPO_ROOT / "data" / "eval" / "semantic" / "escrow_vocabulary.gold.jsonl"

@@ -1,3 +1,17 @@
+## [2026-11-28] — Vocab & Ontology Pipeline Observability (ADR-037)
+
+**Session type:** Implementation
+
+**Completed:**
+- Pre-flight: removed duplicate ADR-037 block in `decisions.md`
+- Docs: authored [`docs/architecture/VOCAB_PIPELINE_OBSERVABILITY.md`](docs/architecture/VOCAB_PIPELINE_OBSERVABILITY.md) (4-stream contract, correlation IDs, stage matrix, envelope schema v1, redaction, retention, warn-only SLOs)
+- `LoanOps.Vocab`: hardened `observability.py` (`SCHEMA_VERSION="1"`, `ObsContext`, `stage()`, key denylist, 200-char scrubbed errors, fail-open sinks, `TelemetryProvider` & `AuditSinkProvider` bridges); added `common_config.debug_trace`; added `VocabRunRecord.pipeline_run_id` + `sql/002_vocab_run_pipeline_link.sql`
+- Wired `ExtractionOrchestrator`, `discovery.py`, `bridge.py`, `EvaluationService`, `/vocab/*` routes, and `Pipelines/runner.py` (`_pipeline_run_id`)
+- `LoanOps.Eakg`: added `semantic/obs_bridge.py` and wired `ontology_review.decide`/`publish`, `assist.py`, `competency.py`, `thesaurus.py` with stage envelopes and hash-only `semantic.llm.egress` audits
+- Tests: `test_vocab_observability.py` + `LoanOps.Vocab` suite — 15 passed; `mypy --strict` clean (31 files); `graphify update .`
+
+---
+
 ## [2026-11-27] — Ontology Pipeline M1 (Studio gates)
 
 **Session type:** Implementation

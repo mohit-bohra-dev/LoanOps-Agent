@@ -161,14 +161,14 @@ async def _run_sop_to_graphrag(params: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _run_semantic_vocabulary(params: dict[str, Any]) -> dict[str, Any]:
-    from packages.eakg.semantic.vocabulary import run_vocabulary_discovery
+    from packages.vocab.discovery import run_vocabulary_discovery
 
     return await run_vocabulary_discovery(params)
 
 
 async def _run_semantic_structured_index(params: dict[str, Any]) -> dict[str, Any]:
     from packages.eakg.artifact_store import get_eakg_artifact_store
-    from packages.eakg.semantic.structured_index_build import build_structured_index
+    from packages.vocab.structured_index_build import build_structured_index
 
     arts = params.get("_arts") or get_eakg_artifact_store()
     arts.ensure_schema()

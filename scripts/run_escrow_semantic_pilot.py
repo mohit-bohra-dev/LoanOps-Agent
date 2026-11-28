@@ -43,11 +43,10 @@ def _patch_providers() -> None:
     import packages.eakg.ontology_discovery as od
     import packages.eakg.semantic.kg_extract as kg
     import packages.eakg.semantic.thesaurus as th
-    import packages.eakg.semantic.vocabulary as v
 
     factory.get_chat_provider = lambda *a, **k: _NoChat()  # type: ignore[assignment]
     factory.get_embedding_provider = lambda *a, **k: _NoEmb()  # type: ignore[assignment]
-    for mod in (v, th, od, kg):
+    for mod in (th, od, kg):
         if hasattr(mod, "get_chat_provider"):
             mod.get_chat_provider = lambda *a, **k: _NoChat()  # type: ignore[attr-defined]
         if hasattr(mod, "get_embedding_provider"):
@@ -105,7 +104,7 @@ async def main() -> int:
     from packages.eakg.semantic.release import rebuild
     from packages.eakg.semantic.taxonomy import run_taxonomy_discovery
     from packages.eakg.semantic.thesaurus import run_thesaurus_discovery
-    from packages.eakg.semantic.vocabulary import run_vocabulary_discovery
+    from packages.vocab.discovery import run_vocabulary_discovery
 
     domain = "escrow"
     report: dict[str, Any] = {"domain": domain, "mode": "structural-only", "layers": {}}
@@ -159,8 +158,8 @@ async def main() -> int:
     report["layers"]["vocabulary"] = r1
     # Report-only precision@K / evidence-validity (folded candidates + gold jsonl).
     try:
-        from packages.eakg.semantic.eval_metrics import Grade, vocab_eval_report
         from packages.eakg.semantic.state import fold_candidates, normalize_label
+        from packages.vocab.eval_metrics import Grade, vocab_eval_report
 
         gold_path = ROOT / "data" / "eval" / "semantic" / "escrow_vocabulary.gold.jsonl"
         grades: dict[str, Grade] = {}

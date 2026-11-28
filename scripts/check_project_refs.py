@@ -31,6 +31,7 @@ PKG_TO_DIST: dict[str, str] = {
     "sse": "loanops-sse",
     "capability_kg": "loanops-capability-kg",
     "eakg": "loanops-eakg",
+    "vocab": "loanops-vocab",
     "api_index": "loanops-api-index",
     "pipelines": "loanops-pipelines",
     "tools": "loanops-tools",
@@ -66,6 +67,9 @@ _DOMAIN_THIRD_PARTY_ALLOW: frozenset[str] = frozenset(
         "numpy",
         "pydantic",
         "pydantic-settings",
+        "rapidfuzz",
+        "spacy",
+        "yake",
     }
 )
 

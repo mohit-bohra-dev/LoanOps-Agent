@@ -2,18 +2,6 @@
   "folders": [
     {
       "path": "."
-    },
-    {
-      "path": "../provider-contracts"
-    },
-    {
-      "path": "../AI Projects/career-ops"
-    },
-    {
-      "path": "../gta-portfolio"
-    },
-    {
-      "path": "../Test Code"
     }
   ],
   "settings": {},

@@ -15,6 +15,7 @@ dependencies = [
     "loanops-sse",
     "loanops-capability-kg",
     "loanops-eakg",
+    "loanops-vocab",
     "loanops-api-index",
     "loanops-pipelines",
     "loanops-tools",
@@ -59,6 +60,7 @@ mypy_path = [
     "projects/LoanOps.Sse",
     "projects/LoanOps.CapabilityKg",
     "projects/LoanOps.Eakg",
+    "projects/LoanOps.Vocab",
     "projects/LoanOps.ApiIndex",
     "projects/LoanOps.Pipelines",
     "projects/LoanOps.Tools",
@@ -84,6 +86,7 @@ pythonpath = [
     "projects/LoanOps.Sse",
     "projects/LoanOps.CapabilityKg",
     "projects/LoanOps.Eakg",
+    "projects/LoanOps.Vocab",
     "projects/LoanOps.ApiIndex",
     "projects/LoanOps.Pipelines",
     "projects/LoanOps.Tools",
@@ -118,6 +121,7 @@ loanops-graphrag = { workspace = true }
 loanops-sse = { workspace = true }
 loanops-capability-kg = { workspace = true }
 loanops-eakg = { workspace = true }
+loanops-vocab = { workspace = true }
 loanops-api-index = { workspace = true }
 loanops-pipelines = { workspace = true }
 loanops-tools = { workspace = true }

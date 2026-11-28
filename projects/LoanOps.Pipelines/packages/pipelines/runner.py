@@ -215,6 +215,7 @@ async def execute_run(run_id: str) -> dict[str, Any]:
 
     try:
         params["_heartbeat"] = heartbeat
+        params["_pipeline_run_id"] = run_id
         report = await spec.entrypoint(params)
         report_status = str(report.get("status") or "ok")
         if report_status == "ok":

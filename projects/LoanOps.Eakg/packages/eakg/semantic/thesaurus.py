@@ -298,6 +298,15 @@ async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
         written += 1
 
     register_domain(arts, domain)
+    from packages.eakg.semantic.obs_bridge import emit_stage_envelope
+
+    emit_stage_envelope(
+        "semantic.thesaurus.propose",
+        domain=domain,
+        layer="thesaurus",
+        status="ok",
+        counts={"input": len(vocab), "output": written, "embedding_pairs": len(close_pairs)},
+    )
     return {
         "status": "ok",
         "dry_run": False,

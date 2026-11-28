@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 from packages.eakg.artifact_store import AbstractEakgArtifactStore, get_eakg_artifact_store
@@ -138,7 +139,7 @@ async def run_semantic_assist(params: dict[str, Any]) -> dict[str, Any]:
     now = utc_now_iso()
 
     from packages.eakg.semantic.release import approved_layer_rows
-    from packages.eakg.semantic.vocabulary import _load_sections
+    from packages.eakg.semantic.sections import load_sop_sections as _load_sections
 
     approved_norms = {
         normalize_label(str(v.get("pref_label") or v.get("label") or ""))
@@ -158,6 +159,14 @@ async def run_semantic_assist(params: dict[str, Any]) -> dict[str, Any]:
 
         vocab_repo = semantic_repository_id(domain, "vocabulary")
         taxo_repo = semantic_repository_id(domain, "taxonomy")
+        llm_calls = 0
+        llm_t0 = time.perf_counter()
+        from packages.eakg.semantic.obs_bridge import (
+            emit_semantic_audit,
+            emit_stage_envelope,
+            record_semantic_metric,
+            sha256_text,
+        )
 
         for section in sections:
             if chat is None:
@@ -166,11 +175,29 @@ async def run_semantic_assist(params: dict[str, Any]) -> dict[str, Any]:
                 f"SECTION TITLE: {section['title']}\n\n"
                 f"SECTION TEXT:\n{str(section['text'])[:3500]}"
             )
+            sec_hash = str(section.get("section_hash") or sha256_text(str(section["text"])))
             try:
                 resp = await chat.complete(
                     prompt, system=_LLM_SYSTEM, json_mode=True, max_tokens=1200
                 )
+                llm_calls += 1
                 raw = getattr(resp, "content", "") or "{}"
+                raw_str = raw if isinstance(raw, str) else json.dumps(raw)
+                emit_semantic_audit(
+                    "semantic.llm.egress",
+                    {
+                        "schema_version": "1",
+                        "domain": domain,
+                        "layer": "assist",
+                        "provider": type(chat).__name__,
+                        "model": str(getattr(resp, "model", None) or getattr(chat, "model", "")),
+                        "prompt_version": "assist-v1",
+                        "section_hash": sec_hash,
+                        "prompt_char_count": len(prompt),
+                        "response_char_count": len(raw_str),
+                        "cache": False,
+                    },
+                )
                 parsed = json.loads(raw) if isinstance(raw, str) else raw
             except Exception:  # noqa: BLE001
                 continue
@@ -289,6 +316,28 @@ async def run_semantic_assist(params: dict[str, Any]) -> dict[str, Any]:
                             "page_id": section["page_id"],
                         }
                     )
+
+        if llm_calls > 0:
+            emit_stage_envelope(
+                "semantic.assist.llm_call",
+                domain=domain,
+                layer="assist",
+                status="ok",
+                duration_ms=round((time.perf_counter() - llm_t0) * 1000.0, 2),
+                counts={"calls": llm_calls, "cache_hits": 0, "output": proposals_written},
+                versions={"prompt_version": "assist-v1"},
+            )
+            record_semantic_metric(
+                "semantic.llm.calls",
+                float(llm_calls),
+                unit="1",
+                attributes={
+                    "stage_id": "semantic.assist.llm_call",
+                    "domain": domain,
+                    "layer": "assist",
+                    "status": "ok",
+                },
+            )
 
     report = {
         "status": "ok",

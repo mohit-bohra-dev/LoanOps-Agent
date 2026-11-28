@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -127,6 +128,7 @@ def decide(
     comment: str | None = None,
     arts: AbstractEakgArtifactStore | None = None,
 ) -> dict[str, Any]:
+    t0_decide = time.perf_counter()
     if action not in _DECIDE_ACTIONS:
         raise ValueError(f"action must be one of {sorted(_DECIDE_ACTIONS)}")
     store = _store(arts)
@@ -262,6 +264,43 @@ def decide(
 
     # Prefer semantic rebuild when parent lived on a non-ontology layer.
     layer = str(getattr(current, "layer", None) or "ontology")
+    dur_ms = round((time.perf_counter() - t0_decide) * 1000.0, 2)
+    from packages.eakg.semantic.obs_bridge import (
+        emit_semantic_audit,
+        emit_stage_envelope,
+        record_semantic_metric,
+    )
+
+    emit_stage_envelope(
+        "ontology.decide",
+        domain=resolved,
+        layer=layer,
+        status="ok",
+        duration_ms=dur_ms,
+        counts={"input": 1, "output": 1},
+        refs={"candidate_id": candidate_id},
+        stream="vocab.app",
+        action=action,
+        actor_id=reviewer,
+    )
+    record_semantic_metric(
+        "semantic.decide.count",
+        1.0,
+        unit="1",
+        attributes={"stage_id": "ontology.decide", "domain": resolved, "layer": layer, "status": "ok"},
+    )
+    emit_semantic_audit(
+        "semantic.decide",
+        {
+            "schema_version": "1",
+            "domain": resolved,
+            "layer": layer,
+            "candidate_id": candidate_id,
+            "action": action,
+            "prior_revision": current.revision,
+        },
+        user_id=reviewer,
+    )
     if layer != "ontology":
         from packages.eakg.semantic.release import rebuild as semantic_rebuild
 
@@ -429,8 +468,10 @@ def publish(
     strict_definitions: bool | None = None,
 ) -> dict[str, Any]:
     """Publish a pack_schema=2 semantic pack (ADR-036) with ontology back-compat."""
+    t0_pub = time.perf_counter()
     from packages.eakg.semantic import release as sem_release
     from packages.eakg.semantic.governance import GovernanceError, assert_publish_allowed
+    from packages.eakg.semantic.obs_bridge import emit_semantic_audit, emit_stage_envelope
 
     store = _store(arts)
     try:
@@ -475,6 +516,33 @@ def publish(
             "decided_at": utc_now_iso(),
             "pack_schema": 2,
         }
+    )
+    dur_pub_ms = round((time.perf_counter() - t0_pub) * 1000.0, 2)
+    concepts_count = len(staged) + other_count
+    shacl_res = result.get("shacl")
+    emit_stage_envelope(
+        "ontology.publish",
+        domain=domain,
+        layer="ontology",
+        status="ok",
+        duration_ms=dur_pub_ms,
+        counts={"output": concepts_count},
+        versions={"pack_version": new_version, "semver_change": change},
+        stream="vocab.app",
+        actor_id=reviewer,
+        shacl=shacl_res,
+    )
+    emit_semantic_audit(
+        "semantic.publish",
+        {
+            "schema_version": "1",
+            "domain": domain,
+            "version": new_version,
+            "semver_change": change,
+            "concepts": concepts_count,
+            "shacl": shacl_res,
+        },
+        user_id=reviewer,
     )
     return {
         "status": "ok",
