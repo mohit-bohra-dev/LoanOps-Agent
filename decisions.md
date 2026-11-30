@@ -1125,5 +1125,57 @@ HITL control. Aligns with Talisman's Ontology Pipeline separation of Stage 1
 
 **Status:** Accepted 2026-11-30 (plan approved).
 
+---
+
+## ADR-038 — Context-aware enterprise vocabulary & concept identity
+
+**Decision:** Decouple term grouping from concept identity and preserve
+every contextual definition with provenance:
+
+1. **Term-key grouping & `concept_id` IRIs:** `signature(domain, kind, norm, layer)`
+   is demoted to a **term key** for review grouping. Approved concepts mint a
+   stable `concept_id` and `concept_iri` (existing published concepts keep their
+   slug IRI; colliding labels receive `{slug}-{short_concept_id}`).
+2. **Multi-definition preservation (`ContextualDefinition`):** Both
+   `VocabCandidateRecord` and `SemanticCandidate` carry
+   `definitions: list[ContextualDefinition]` with `definition_id`, `text`,
+   `context` (`department`, `domain`, `application`, `process`, `note`),
+   `context_source` (`curated_map | llm_inferred | steward`), `evidence_refs`,
+   `extraction_method`, `quote_grounded`, and `status` (`unverified | approved |
+   rejected | conflicting`). Scalar `definition` stays for backward compatibility.
+3. **Curated map + opt-in LLM fallback:** A curated `data/ontology/context_map.yaml`
+   assigns context in a new observable `vocab.context` stage between extraction
+   and aggregation. Unmapped sources may optionally invoke `get_chat_provider()`
+   (opt-in per run via `CommonRunConfig.enable_context_llm_fallback`, default
+   `False`, zero new env vars); LLM-inferred context is always marked
+   `context_source="llm_inferred"` and `status="unverified"`.
+4. **Steward-only definition status (M1a extension):** Extraction always emits
+   `status="unverified"`. `proposal_integrity.py` rejects proposal payloads
+   claiming `definitions[].status` in `{"approved", "modified"}`. Only human
+   `ontology_review.decide()` events may approve or modify definition status.
+5. **W3C ORG + `loanops:appliesInContext` (Phase 3 RDF):** Published SKOS packs
+   retain literal `skos:definition` for SHACL/consumer back-compat and emit
+   resource-valued `skos:definition` nodes (`rdf:value`, `skos:scopeNote`,
+   `prov:wasDerivedFrom`) linked via `loanops:appliesInContext` to
+   `org:OrganizationalUnit`, `loanops:Application`, and `loanops:BusinessProcess`.
+
+**Context:** Currently `signature` collapses distinct senses of homonyms like
+`"Customer"` (Billing vs Support), and `aggregator.py` / `fold_candidates` keep
+only a single scalar definition. With `llm_pass` extracting prose definitions
+across multiple sources, rich contextual definitions are lost.
+
+**Alternatives:**
+- Keep single scalar `definition` and split terms at extraction time: causes
+  premature fragmentation and breaks term-level review.
+- Auto-merge or auto-approve LLM-inferred definitions: violates HITL governance
+  and M1a proposal integrity.
+
+**Reasoning:** Preserving all contextual definitions under a term key keeps
+extraction deterministic-first, respects ADR-037 triage boundaries (Phase 2 sense
+suggestions target `vocabulary`-triaged candidates only), and enables clean
+multi-sense SKOS publishing and contextual resolution.
+
+**Status:** Accepted 2026-11-30 (plan approved; Phase 1 implementing).
+
 
 

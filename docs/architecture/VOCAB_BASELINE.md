@@ -1,20 +1,13 @@
 # Vocabulary Baseline (M0)
 
-**Run date (UTC):** 2026-11-28T15:13:08.189784+00:00  
-**Git SHA:** `6e8cbea1672e24c671212442a25065495f56085a`  
+**Run date (UTC):** 2026-11-30T13:07:20.779502+00:00  
+**Git SHA:** `118e73978177dcabaf7028a8d05e61aa8a71e248`  
 **Domain:** escrow  
-**Authorized scope:** `max_sections=10` (rescore of run `20261128T150015Z-916bc9`)
-
-**Gold update (same day):** expanded from 5 → **35 primary labels** (45 keys with alts).
-See `data/eval/semantic/escrow_vocabulary.gold.README.md`. Extraction logic unchanged —
-only the answer key grew. 10-section run now hits 2 gold labels; 50-section side run hits 8.
 
 ## How to reproduce
 
 ```powershell
-uv run python scripts/vocab_baseline_eval.py --max-sections 10
-# rescore only:
-uv run python scripts/vocab_baseline_eval.py --skip-run
+uv run python scripts/vocab_baseline_eval.py
 ```
 
 Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest` + `sop_page_cache` (SC escrow pages).
@@ -25,7 +18,7 @@ Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest`
 |-------|-------|
 | `domain` | `escrow` |
 | `space_keys` | `['SC']` |
-| `max_sections` | `10` (this rescore; discovery not re-run) |
+| `max_sections` | `10` |
 | `queue_cap` | `200` |
 | `scoring_version` | `termhood-v1` |
 | `prompt_version` | `candidate-term-extraction-v3` |
@@ -38,33 +31,33 @@ Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest`
 
 ## Gold set
 
-- File: `data/eval/semantic/escrow_vocabulary.gold.jsonl` (45 graded keys; 35 primary)
-- Grades: explicit `term` / `near-term` on each row (see README)
-- Freeze: `data/eval/semantic/escrow_vocabulary.split.json` (seed=42, re-frozen after expand)
+- File: `data/eval/semantic/escrow_vocabulary.gold.jsonl` (45 graded keys)
+- Grade inference: **missing grade field → term**
+- Freeze: `data/eval/semantic/escrow_vocabulary.split.json` (seed=42)
   - train: analysis statement, escrow account, escrow analysis, escrow refund, escrow removal, escrow shortage paid, escrow surplus, flood insurance, impound, insurance line, mass escrow analysis, mortgage insurance, out of cycle escrow analysis, overage monitoring, payoff escrow refund, positive escrow balance, respa, shortage spread, stop payment, tax line, unpaid principal balance
   - test: annual analysis, bulk disbursement, cushion, efta, escrow maintenance, hazard insurance, initial escrow disclosure, interest on escrow, lafa, negative escrow balance, overage, shortage, tax variance, voluntary insurance removal
 - Dual-annotator file: **none** → Cohen's κ **N/A**
 
 ## Candidate counts
 
-- Sections processed: `10` (from extraction run meta)
-- Candidates in JSONL scored for metrics: `35` (25 structural + 10 llm rows)
-- By source: `{'structural': 25, 'llm': 10}`
-- Extraction run: `20261128T150015Z-916bc9`
-- Gold hits in this run: `escrow shortage paid`, `lafa`
+- Sections processed: `10`
+- Candidates scored: `200`
+- Candidates written (queue): `200` (cap=200)
+- By source: `{}`
+- Extraction run: `vrun-20261130T130716Z-eaa85b`
 
 ## Metrics (full gold)
 
 | K | Judged P@K | Strict P@K | Recall@K |
 |---|------------|------------|----------|
-| 25 | 1.0000 | 0.0800 | 0.0444 |
-| 50 | 1.0000 | 0.0571 | 0.0444 |
-| 100 | 1.0000 | 0.0571 | 0.0444 |
-| 200 | 1.0000 | 0.0571 | 0.0444 |
+| 25 | 0.0000 | 0.0000 | 0.0000 |
+| 50 | 0.0000 | 0.0000 | 0.0000 |
+| 100 | 0.0000 | 0.0000 | 0.0000 |
+| 200 | 0.0000 | 0.0000 | 0.0000 |
 
-- Evidence validity: **1.0000**
+- Evidence validity: **0.0000**
 - Quote-verification rate (LLM kept / kept+ungrounded-drop): **N/A**
-- Test-split (frozen) P@50 / R@50: `1.0` / `0.07142857142857142` (n_test=14)
+- Test-split (frozen) P@50 / R@50: `0.0` / `0.0` (n_test=14)
 
 ## LLM call counters
 
@@ -88,11 +81,7 @@ Cost: not metered (local Ollama / configured provider). Chat/embedding providers
 Heuristic buckets over top-200 scored candidates that are **not** gold positives (not steward judgments):
 
 ```json
-{
-  "other_unjudged": 26,
-  "generic": 1,
-  "boilerplate": 6
-}
+{}
 ```
 
 - Structural vs LLM yield: see `by_source` counts above.

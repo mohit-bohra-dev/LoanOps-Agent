@@ -40,6 +40,7 @@ from packages.vocab.observability import (
     record_metric_best_effort,
 )
 from packages.vocab.processing.aggregator import aggregate_mentions
+from packages.vocab.processing.context_resolver import resolve_mention_contexts
 from packages.vocab.processing.relations import annotate_relation_hints
 from packages.vocab.processing.scorer import score_vocab_candidates
 from packages.vocab.store import AbstractVocabStore, get_vocab_store
@@ -389,6 +390,16 @@ class ExtractionOrchestrator:
             run.status = "aggregating"
             run.updated_at = _utc_now()
             self.store.save_run(run)
+
+            with self.obs.stage(ctx, "vocab.context") as st_ctx:
+                ctx_counts = resolve_mention_contexts(
+                    all_mentions,
+                    segments,
+                    domain=request.common_config.domain,
+                    enable_llm_fallback=request.common_config.enable_context_llm_fallback,
+                )
+                st_ctx.counts = ctx_counts
+                st_ctx.versions = {"context_resolver": "v1"}
 
             with self.obs.stage(ctx, "vocab.aggregate") as st_agg:
                 candidates = aggregate_mentions(all_mentions, config=request.common_config)

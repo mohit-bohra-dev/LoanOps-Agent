@@ -139,6 +139,25 @@ export interface TriageHint {
   source: string;
 }
 
+export interface DefinitionContext {
+  department: string;
+  domain: string;
+  application: string;
+  process: string;
+  note: string;
+}
+
+export interface ContextualDefinition {
+  definition_id: string;
+  text: string;
+  context: DefinitionContext;
+  context_source: "curated_map" | "llm_inferred" | "steward";
+  evidence_refs: string[];
+  extraction_method: string;
+  quote_grounded: boolean;
+  status: "unverified" | "approved" | "rejected" | "conflicting";
+}
+
 export interface VocabCandidateRecord {
   candidate_id: string;
   signature: string;
@@ -151,6 +170,7 @@ export interface VocabCandidateRecord {
   source_forms: string[];
   alt_labels: string[];
   definition: string;
+  definitions?: ContextualDefinition[];
   extractors: string[];
   composite_score: number;
   confidence: number;

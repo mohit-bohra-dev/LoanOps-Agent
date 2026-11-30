@@ -143,6 +143,7 @@ class CommonRunConfig(BaseModel):
     enable_structured: bool = False
     rebuild_structured_index: bool = False
     save_extraction_run: bool = True
+    enable_context_llm_fallback: bool = False
     debug_trace: bool = False
 
 

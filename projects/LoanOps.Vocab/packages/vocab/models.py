@@ -92,6 +92,33 @@ class CandidateEvidence(BaseModel):
     stale: bool = False
 
 
+ContextSource = Literal["curated_map", "llm_inferred", "steward"]
+DefinitionStatus = Literal["unverified", "approved", "rejected", "conflicting"]
+
+
+class DefinitionContext(BaseModel):
+    """Organizational, application, and process context for a definition."""
+
+    department: str = ""
+    domain: str = ""
+    application: str = ""
+    process: str = ""
+    note: str = ""
+
+
+class ContextualDefinition(BaseModel):
+    """Context-scoped definition with provenance and steward-only approval status."""
+
+    definition_id: str
+    text: str
+    context: DefinitionContext = Field(default_factory=DefinitionContext)
+    context_source: ContextSource = "curated_map"
+    evidence_refs: list[str] = Field(default_factory=list)
+    extraction_method: str = ""
+    quote_grounded: bool = True
+    status: DefinitionStatus = "unverified"
+
+
 class RawMention(BaseModel):
     """Single extractor hit before normalization and cross-extractor aggregation."""
 
@@ -110,6 +137,8 @@ class RawMention(BaseModel):
     extractor_version: str
     raw_score: float = 0.0
     features: dict[str, float | int | str | bool] = Field(default_factory=dict)
+    context: DefinitionContext | None = None
+    context_source: ContextSource = "curated_map"
 
 
 class CandidateRelationHint(BaseModel):
@@ -177,6 +206,7 @@ class VocabCandidateRecord(BaseModel):
     evidence: list[CandidateEvidence] = Field(default_factory=list)
     duplicate_of_suggestions: list[CandidateRelationHint] = Field(default_factory=list)
     triage: TriageHint = Field(default_factory=TriageHint)
+    definitions: list[ContextualDefinition] = Field(default_factory=list)
     ambiguous: bool = False
     status: str = "proposed"
     created_at: str = ""

@@ -206,6 +206,7 @@ class SemanticCandidate:
     hidden_labels: list[str] = field(default_factory=list)
     source_forms: list[str] = field(default_factory=list)
     definition: str = ""
+    definitions: list[dict[str, Any]] = field(default_factory=list)
     confidence: float = 0.0
     ambiguous: bool = False
     relation: dict[str, Any] | None = None
@@ -249,6 +250,7 @@ class SemanticCandidate:
             "alt_labels": self.alt_labels,
             "hidden_labels": self.hidden_labels,
             "definition": self.definition,
+            "definitions": self.definitions,
             "confidence": self.confidence,
             "ambiguous": self.ambiguous,
             "relation": self.relation,
@@ -303,6 +305,54 @@ def _union_labels(base: list[str], incoming: list[str]) -> list[str]:
     return out
 
 
+def _merge_definitions(
+    existing: list[dict[str, Any]],
+    incoming: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Union contextual definitions by definition_id, merging evidence_refs."""
+    out: list[dict[str, Any]] = [dict(d) for d in existing if isinstance(d, dict)]
+    by_id: dict[str, dict[str, Any]] = {}
+    for d in out:
+        did = str(d.get("definition_id") or "")
+        if did:
+            by_id[did] = d
+    for raw in incoming:
+        if not isinstance(raw, dict):
+            continue
+        item = dict(raw)
+        did = str(item.get("definition_id") or "")
+        if not did:
+            text = str(item.get("text") or "").strip().lower()
+            ctx_raw = item.get("context")
+            ctx: dict[str, Any] = ctx_raw if isinstance(ctx_raw, dict) else {}
+            key = f"{text}|{ctx.get('department', '')}|{ctx.get('application', '')}"
+            did = hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+            item["definition_id"] = did
+        if did in by_id:
+            target = by_id[did]
+            refs = [str(r) for r in (target.get("evidence_refs") or []) if r]
+            for r in item.get("evidence_refs") or []:
+                rs = str(r)
+                if rs and rs not in refs:
+                    refs.append(rs)
+            target["evidence_refs"] = refs
+        else:
+            by_id[did] = item
+            out.append(item)
+    return out
+
+
+def _primary_definition(definitions: list[dict[str, Any]], fallback: str) -> str:
+    """Return primary approved definition text, else first definition text, else fallback."""
+    for d in definitions:
+        if str(d.get("status") or "") == "approved" and str(d.get("text") or "").strip():
+            return str(d["text"]).strip()
+    for d in definitions:
+        if str(d.get("text") or "").strip():
+            return str(d["text"]).strip()
+    return fallback
+
+
 def _apply_score_fields(existing: SemanticCandidate, row: dict[str, Any]) -> None:
     """Keep signals/score/extraction from highest composite_score (tie → latest)."""
     incoming_score = row.get("composite_score")
@@ -349,6 +399,8 @@ def fold_candidates(
         existing = states.get(cid)
         if existing is None:
             score_raw = row.get("composite_score")
+            defs = _merge_definitions([], list(row.get("definitions") or []))
+            scalar_def = _primary_definition(defs, str(row.get("definition") or ""))
             states[cid] = SemanticCandidate(
                 candidate_id=cid,
                 domain=str(row.get("domain") or domain),
@@ -367,7 +419,8 @@ def fold_candidates(
                 alt_labels=[str(x) for x in (row.get("alt_labels") or []) if x],
                 hidden_labels=[str(x) for x in (row.get("hidden_labels") or []) if x],
                 source_forms=[str(x) for x in (row.get("source_forms") or []) if x],
-                definition=str(row.get("definition") or ""),
+                definition=scalar_def,
+                definitions=defs,
                 confidence=float(row.get("confidence") or 0.0),
                 ambiguous=bool(row.get("ambiguous") or False),
                 relation=row.get("relation") if isinstance(row.get("relation"), dict) else None,
@@ -403,8 +456,16 @@ def fold_candidates(
                 existing.source_forms = _union_labels(
                     existing.source_forms, [str(x) for x in row["source_forms"] if x]
                 )
+            if row.get("definitions"):
+                existing.definitions = _merge_definitions(
+                    existing.definitions, list(row["definitions"])
+                )
             if row.get("definition"):
-                existing.definition = str(row["definition"])
+                existing.definition = _primary_definition(
+                    existing.definitions, str(row["definition"])
+                )
+            elif existing.definitions:
+                existing.definition = _primary_definition(existing.definitions, existing.definition)
             if row.get("duplicate_of_suggestions"):
                 existing.duplicate_of_suggestions = list(row["duplicate_of_suggestions"])
             if row.get("confidence") is not None:
@@ -465,6 +526,27 @@ def fold_candidates(
                     st.kind = str(patch["kind"])
                 if patch.get("definition") is not None:
                     st.definition = str(patch["definition"])
+                if isinstance(patch.get("definitions"), list):
+                    for upd in patch["definitions"]:
+                        if not isinstance(upd, dict):
+                            continue
+                        uid = str(upd.get("definition_id") or "")
+                        for d in st.definitions:
+                            if uid and str(d.get("definition_id") or "") == uid:
+                                if upd.get("status"):
+                                    d["status"] = str(upd["status"])
+                                if upd.get("text") is not None:
+                                    d["text"] = str(upd["text"])
+                    st.definition = _primary_definition(st.definitions, st.definition)
+                if isinstance(patch.get("definition_status"), dict):
+                    ds = patch["definition_status"]
+                    uid = str(ds.get("definition_id") or "")
+                    new_st = str(ds.get("status") or "")
+                    if uid and new_st:
+                        for d in st.definitions:
+                            if str(d.get("definition_id") or "") == uid:
+                                d["status"] = new_st
+                        st.definition = _primary_definition(st.definitions, st.definition)
                 if patch.get("alt_labels") is not None:
                     st.alt_labels = [str(x) for x in patch["alt_labels"] if x]
         elif action == "claim":

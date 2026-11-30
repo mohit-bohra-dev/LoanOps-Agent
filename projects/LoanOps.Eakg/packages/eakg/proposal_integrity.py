@@ -29,6 +29,20 @@ def proposal_status(row: dict[str, Any]) -> str:
     return str(row.get("status") or "").strip().lower()
 
 
+def _forbidden_definition_statuses(row: dict[str, Any]) -> list[str]:
+    defs = row.get("definitions")
+    if not isinstance(defs, list):
+        return []
+    bad: list[str] = []
+    for d in defs:
+        if not isinstance(d, dict):
+            continue
+        dst = str(d.get("status") or "").strip().lower()
+        if dst in STEWARD_ONLY_PROPOSAL_STATUSES:
+            bad.append(dst)
+    return bad
+
+
 def assert_proposal_writable(row: dict[str, Any]) -> None:
     """Reject proposal rows that claim steward-only status.
 
@@ -42,6 +56,12 @@ def assert_proposal_writable(row: dict[str, Any]) -> None:
         raise ProposalIntegrityError(
             f"proposal payload.status={st!r} is steward-only; "
             "use ontology_review.decide (approve/modify) instead"
+        )
+    bad_defs = _forbidden_definition_statuses(row)
+    if bad_defs:
+        raise ProposalIntegrityError(
+            f"proposal payload.definitions[].status={bad_defs[0]!r} is steward-only; "
+            "use ontology_review.decide (modify) instead"
         )
 
 
@@ -59,14 +79,15 @@ def audit_forbidden_proposal_statuses(
         if not isinstance(row, dict):
             continue
         st = proposal_status(row)
-        if st not in STEWARD_ONLY_PROPOSAL_STATUSES:
+        bad_defs = _forbidden_definition_statuses(row)
+        if st not in STEWARD_ONLY_PROPOSAL_STATUSES and not bad_defs:
             continue
         findings.append(
             {
                 "repository_id": repository_id,
                 "index": idx,
                 "candidate_id": str(row.get("candidate_id") or row.get("signature") or ""),
-                "status": st,
+                "status": st if st in STEWARD_ONLY_PROPOSAL_STATUSES else f"definitions[].status={bad_defs[0]}",
                 "label": str(row.get("label") or row.get("pref_label") or ""),
                 "layer": str(row.get("layer") or ""),
             }

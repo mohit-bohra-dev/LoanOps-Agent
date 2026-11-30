@@ -1,11 +1,6 @@
 import { useMemo, useState } from "react";
 import { exportRunUrl } from "../api";
-import type {
-  SuggestedLayer,
-  TriageHint,
-  VocabCandidateRecord,
-  VocabRunRecord,
-} from "../types";
+import type { SuggestedLayer, VocabCandidateRecord, VocabRunRecord } from "../types";
 
 const LAYER_BADGE_STYLES: Record<SuggestedLayer, string> = {
   vocabulary: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
@@ -20,18 +15,6 @@ const LAYER_LABELS: Record<SuggestedLayer, string> = {
   process_rule: "Process Rule",
   noise: "Noise",
 };
-
-function LayerBadge({ triage }: { triage?: TriageHint }) {
-  const layer = triage?.suggested_layer ?? "vocabulary";
-  return (
-    <span
-      title={triage?.triage_reason || "Advisory layer suggestion"}
-      className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-medium ${LAYER_BADGE_STYLES[layer]}`}
-    >
-      {LAYER_LABELS[layer]}
-    </span>
-  );
-}
 
 interface Props {
   run: VocabRunRecord | null;
@@ -222,9 +205,8 @@ export function RunResultsWorkspace({
                 <tr
                   key={c.candidate_id}
                   onClick={() => setSelectedCand(c)}
-                  className={`cursor-pointer hover:bg-surface-2 ${
-                    selectedCand?.candidate_id === c.candidate_id ? "bg-surface-2" : ""
-                  }`}
+                  className={`cursor-pointer hover:bg-surface-2 ${selectedCand?.candidate_id === c.candidate_id ? "bg-surface-2" : ""
+                    }`}
                 >
                   <td className="p-2" onClick={(e) => e.stopPropagation()}>
                     <input
@@ -241,7 +223,17 @@ export function RunResultsWorkspace({
                   <td className="p-2 font-medium text-text-primary">{c.pref_label}</td>
                   <td className="p-2 text-text-secondary">{c.kind}</td>
                   <td className="p-2">
-                    <LayerBadge triage={c.triage} />
+                    {(() => {
+                      const layer = c.triage?.suggested_layer ?? "vocabulary";
+                      return (
+                        <span
+                          title={c.triage?.triage_reason || "Advisory layer suggestion"}
+                          className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-medium ${LAYER_BADGE_STYLES[layer]}`}
+                        >
+                          {LAYER_LABELS[layer]}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="p-2 font-mono text-emerald-300">{c.composite_score.toFixed(3)}</td>
                   <td className="p-2">
@@ -286,11 +278,52 @@ export function RunResultsWorkspace({
                 )}
               </div>
 
+              {selectedCand.definitions && selectedCand.definitions.length > 0 && (
+                <div className="border-t border-border-subtle pt-2 space-y-1.5">
+                  <div className="font-semibold text-text-primary">
+                    Definitions ({selectedCand.definitions.length})
+                  </div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {selectedCand.definitions.map((d) => {
+                      const ctxParts = [
+                        d.context.department,
+                        d.context.application,
+                        d.context.process,
+                      ].filter(Boolean);
+                      return (
+                        <div
+                          key={d.definition_id}
+                          className="rounded border border-border-subtle bg-surface-base/40 p-2 space-y-1"
+                        >
+                          <div className="text-text-primary">{d.text}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-text-secondary">
+                            {ctxParts.length > 0 && (
+                              <span className="rounded bg-surface-elevated px-1.5 py-0.5 text-text-primary">
+                                {ctxParts.join(" / ")}
+                              </span>
+                            )}
+                            <span>src: {d.context_source}</span>
+                            <span>method: {d.extraction_method || "unknown"}</span>
+                            <span>status: {d.status}</span>
+                            <span>{d.quote_grounded ? "grounded" : "ungrounded"}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {selectedCand.triage && (
                 <div className="border-t border-border-subtle pt-2 space-y-1">
                   <div className="font-semibold text-text-primary">Triage Advisory</div>
                   <div className="flex items-center gap-2">
-                    <LayerBadge triage={selectedCand.triage} />
+                    <span
+                      className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-medium ${LAYER_BADGE_STYLES[selectedCand.triage.suggested_layer]
+                        }`}
+                    >
+                      {LAYER_LABELS[selectedCand.triage.suggested_layer]}
+                    </span>
                     {selectedCand.triage.metadata_role && (
                       <span className="font-mono text-[11px] text-text-secondary">
                         role: {selectedCand.triage.metadata_role}

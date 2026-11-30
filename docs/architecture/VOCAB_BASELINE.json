@@ -1,12 +1,12 @@
 {
-  "run_date": "2026-11-28T15:13:08.189784+00:00",
-  "git_sha": "6e8cbea1672e24c671212442a25065495f56085a",
+  "run_date": "2026-11-30T13:07:20.779502+00:00",
+  "git_sha": "118e73978177dcabaf7028a8d05e61aa8a71e248",
   "config": {
     "domain": "escrow",
     "space_keys": [
       "SC"
     ],
-    "max_sections": null,
+    "max_sections": 10,
     "queue_cap": 200,
     "scoring_version": "termhood-v1",
     "prompt_version": "candidate-term-extraction-v3",
@@ -82,61 +82,62 @@
     "cohen_kappa": null
   },
   "counts": {
-    "candidates": 35,
-    "by_source": {
-      "structural": 25,
-      "llm": 10
-    },
-    "section_count": null,
-    "candidates_scored": null,
-    "candidates_written": null,
-    "queue_cap": null,
-    "extraction_run_id": null,
+    "candidates": 0,
+    "by_source": {},
+    "section_count": 10,
+    "candidates_scored": 200,
+    "candidates_written": 200,
+    "queue_cap": 200,
+    "extraction_run_id": "vrun-20261130T130716Z-eaa85b",
     "extraction_run_path": null,
-    "run_dir": "D:\\Programming-Projects\\LoanOps-Agent\\data\\eval\\semantic\\extraction_runs\\escrow\\20261128T150015Z-916bc9"
+    "run_dir": "D:\\Programming-Projects\\LoanOps-Agent\\data\\eval\\semantic\\extraction_runs\\escrow\\vrun-20261130T130716Z-eaa85b"
   },
   "metrics": {
     "judged_precision_at_k": {
-      "25": 1.0,
-      "50": 1.0,
-      "100": 1.0,
-      "200": 1.0
+      "25": 0.0,
+      "50": 0.0,
+      "100": 0.0,
+      "200": 0.0
     },
     "strict_precision_at_k": {
-      "25": 0.08,
-      "50": 0.05714285714285714,
-      "100": 0.05714285714285714,
-      "200": 0.05714285714285714
+      "25": 0.0,
+      "50": 0.0,
+      "100": 0.0,
+      "200": 0.0
     },
     "recall_at_k": {
-      "25": 0.044444444444444446,
-      "50": 0.044444444444444446,
-      "100": 0.044444444444444446,
-      "200": 0.044444444444444446
+      "25": 0.0,
+      "50": 0.0,
+      "100": 0.0,
+      "200": 0.0
     },
-    "evidence_validity": 1.0,
+    "evidence_validity": 0.0,
     "quote_verification_rate": null,
     "vocab_eval_report": {
-      "precision_at_50": 1.0,
-      "precision_at_100": 1.0,
-      "strict_precision_at_50": 0.05714285714285714,
-      "strict_precision_at_100": 0.05714285714285714,
-      "evidence_validity": 1.0,
-      "n_candidates": 35,
+      "precision_at_25": 0.0,
+      "precision_at_50": 0.0,
+      "precision_at_100": 0.0,
+      "strict_precision_at_25": 0.0,
+      "strict_precision_at_50": 0.0,
+      "strict_precision_at_100": 0.0,
+      "exact_precision": 0.0,
+      "exact_recall": 0.0,
+      "exact_f1": 0.0,
+      "partial_precision": 0.0,
+      "partial_recall": 0.0,
+      "partial_f1": 0.0,
+      "evidence_validity": 0.0,
+      "n_candidates": 0,
       "n_gold": 45,
       "report_only": true
     },
     "test_split": {
-      "precision_at_50": 1.0,
-      "recall_at_50": 0.07142857142857142,
+      "precision_at_50": 0.0,
+      "recall_at_50": 0.0,
       "n_test_gold": 14
     }
   },
-  "fp_buckets_top200": {
-    "other_unjudged": 26,
-    "generic": 1,
-    "boilerplate": 6
-  },
+  "fp_buckets_top200": {},
   "reproducibility": {
     "command": "uv run python scripts/vocab_baseline_eval.py --max-sections 10",
     "non_determinism": "LLM + embedding NN can vary across cold runs. Re-run with warm LLM section cache (same prompt_version + section_hash) should match llm_kept/dropped and structural scores; cold LLM may differ. Structural extractors are deterministic for fixed SOP bodies."

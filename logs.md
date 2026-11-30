@@ -1,3 +1,17 @@
+## [2026-11-30] — Context-Aware Enterprise KG Phase 1 (ADR-038)
+
+**Session type:** Implementation
+
+**Completed:**
+- Spec package: authored `.ai/specs/context-aware-vocabulary/` (`README.md`, `story`, `spec`, `plan`)
+- `decisions.md`: recorded **ADR-038** (term-key grouping vs `concept_id` IRIs, `ContextualDefinition`, curated map + opt-in unverified LLM fallback, steward-only definition status, W3C ORG + `loanops:appliesInContext`)
+- `LoanOps.Vocab`: added `DefinitionContext` / `ContextualDefinition` (`models.py`), `enable_context_llm_fallback` (`config_schema.py`), `data/ontology/context_map.yaml` + `processing/context_resolver.py`, `vocab.context` stage (`orchestrator.py`), multi-definition `aggregator.py` (with `llm_pass` `quote_grounded`), `bridge.py` forwarding, `sql/003_vocab_candidate_definitions.sql`
+- `LoanOps.Eakg`: added `SemanticCandidate.definitions` + `_merge_definitions` / `modify` patch support (`state.py`); extended `proposal_integrity.py` to reject `definitions[].status` in `{approved, modified}`
+- UI: added `DefinitionContext` / `ContextualDefinition` in `apps/web_ui/src/vocab/types.ts` and read-only Definitions list in `RunResultsWorkspace.tsx`
+- Tests & gates: 42 `LoanOps.Vocab` tests passed, 12 `LoanOps.Eakg` integrity/governance tests passed, 60 `LoanOps.Common` contract tests passed, `mypy --strict` clean on 9 modified files, `web_ui` build passed, `vocab_baseline_eval.py` passed
+
+---
+
 ## [2026-11-28] — Vocab & Ontology Pipeline Observability (ADR-037)
 
 **Session type:** Implementation

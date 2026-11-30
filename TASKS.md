@@ -12,6 +12,8 @@ Use these instead of treating every open checkbox as equal priority.
 - [x] **ADR-036 Governed semantic foundation** — layers vocab→KG, pack_schema 2, no embedding auto-merge, Semantics UI, `query_sop_knowledge`, Core Ontology 4.1.0 (2026-11-25)
 - [x] **Advisory Layer Triage plan** — Phase 1 (deterministic rules, Steps 1–9) + Phase 2 (experimental AI-assisted eval: Instructor, Outlines, TypeChat, PydanticAI, LMFE, Laya, Jev benchmark) — plan authored (2026-11-30)
 - [x] **Advisory Layer Triage Phase 1** — implemented Steps 1–9 (ADR-037, `TriageHint` model, `triage.py`, orchestrator `vocab.triage` stage, bridge forwarding, `/runs/{id}/candidates?suggested_layer=...` filter, TS types, UI badge/filter/advisory panel, 15 unit tests) (2026-11-30)
+- [x] **Context-Aware Enterprise KG (ADR-038 Phase 1)** — `.ai/specs/context-aware-vocabulary/` spec package, ADR-038, `DefinitionContext`/`ContextualDefinition`, `context_resolver.py` + `data/ontology/context_map.yaml`, `vocab.context` stage, multi-definition `aggregator.py` + `fold_candidates`, `proposal_integrity.py` guard on `definitions[].status`, `003_vocab_candidate_definitions.sql`, Vocab Lab Definitions UI, 7 new tests (2026-11-30)
+- [ ] Context-Aware Enterprise KG Phases 2–8 — sense suggestions, `concept_id` IRI minting + W3C ORG RDF, `GET /ontology/concepts/resolve`, gold eval, Studio Senses UI
 - [ ] Advisory Layer Triage Phase 2 — gold dataset + experiment harness + tool adapters + benchmark (depends on Phase 1 Steps 2–3)
 - [ ] Gate 1/2/3 live eval — `data/golden_org_hybrid.jsonl` vs baseline (SSO/Bedrock gated); thresholds unchanged
 - [x] ADR-036 escrow pilot structural run — crawl 2 pages + layers + publish 0.2.0 + KG tag + baselines (2026-11-25)
