@@ -37,10 +37,10 @@ export function ExtractorSelectionGrid({ extractors, selected, onChange }: Props
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold text-text-primary">
-            Deterministic Extractors ({selected.length} selected)
+            Extractors ({selected.length} selected)
           </h3>
           <p className="text-xs text-text-secondary">
-            Zero LLMs, zero embeddings. Select one or more extractors to run in this job.
+            Deterministic extractors (zero LLMs) plus optional LLM Pass. Select one or more to run.
           </p>
         </div>
         <div className="flex gap-2">

@@ -276,6 +276,84 @@ export function ExtractorConfigForms({ selected, configs, onChange }: Props) {
             </div>
           </div>
         )}
+
+        {selected.includes("llm_pass") && (
+          <div className="rounded-lg border border-border-subtle bg-surface-1 p-3 space-y-2">
+            <div className="text-xs font-semibold text-text-primary">
+              LLM Pass (Optional, Quote-Grounded)
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <label className="text-text-secondary">
+                Max Segments
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={Number(configs.llm_pass?.max_segments ?? 25)}
+                  onChange={(e) => updateField("llm_pass", "max_segments", Number(e.target.value))}
+                  className="mt-1 w-full rounded border border-border-subtle bg-surface-0 px-2 py-1 text-text-primary"
+                />
+              </label>
+              <label className="text-text-secondary">
+                Max Tokens
+                <input
+                  type="number"
+                  min={128}
+                  max={4096}
+                  value={Number(configs.llm_pass?.max_tokens ?? 1024)}
+                  onChange={(e) => updateField("llm_pass", "max_tokens", Number(e.target.value))}
+                  className="mt-1 w-full rounded border border-border-subtle bg-surface-0 px-2 py-1 text-text-primary"
+                />
+              </label>
+              <label className="text-text-secondary">
+                Temperature
+                <input
+                  type="number"
+                  step={0.05}
+                  min={0}
+                  max={1}
+                  value={Number(configs.llm_pass?.temperature ?? 0.1)}
+                  onChange={(e) => updateField("llm_pass", "temperature", Number(e.target.value))}
+                  className="mt-1 w-full rounded border border-border-subtle bg-surface-0 px-2 py-1 text-text-primary"
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-4 text-xs text-text-secondary">
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={Boolean(configs.llm_pass?.require_quote_grounding ?? true)}
+                  onChange={(e) =>
+                    updateField("llm_pass", "require_quote_grounding", e.target.checked)
+                  }
+                />
+                Require verbatim quote grounding
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={Boolean(configs.llm_pass?.extract_definitions ?? true)}
+                  onChange={(e) =>
+                    updateField("llm_pass", "extract_definitions", e.target.checked)
+                  }
+                />
+                Extract definitions
+              </label>
+            </div>
+            <label className="block text-xs text-text-secondary">
+              System Prompt Override (optional)
+              <textarea
+                rows={2}
+                placeholder="Leave blank to use default quote-grounded domain extractor prompt"
+                value={String(configs.llm_pass?.system_prompt_override ?? "")}
+                onChange={(e) =>
+                  updateField("llm_pass", "system_prompt_override", e.target.value)
+                }
+                className="mt-1 w-full rounded border border-border-subtle bg-surface-0 p-1.5 text-xs text-text-primary"
+              />
+            </label>
+          </div>
+        )}
       </div>
     </div>
   );

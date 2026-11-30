@@ -53,8 +53,9 @@ class ExtractorRegistry:
 
 
 def default_registry() -> ExtractorRegistry:
-    """Build registry with all 6 Wave 1–3 deterministic extractors."""
+    """Build registry with all 6 deterministic extractors + optional LLM pass."""
     from packages.vocab.extractors.cvalue import CValueExtractor
+    from packages.vocab.extractors.llm_pass import LlmPassExtractor
     from packages.vocab.extractors.rake_ext import RakeExtractor
     from packages.vocab.extractors.regex_rules import RegexRulesExtractor
     from packages.vocab.extractors.spacy_np import SpacyNpExtractor
@@ -68,4 +69,5 @@ def default_registry() -> ExtractorRegistry:
     reg.register(YakeExtractor())
     reg.register(RakeExtractor())
     reg.register(TextRankExtractor())
+    reg.register(LlmPassExtractor())
     return reg

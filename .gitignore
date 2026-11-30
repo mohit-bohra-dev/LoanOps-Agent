@@ -92,3 +92,4 @@ terraform.rc
 /confluence
 /data
 /projects/LoanOps.Eakg/packages/eakg/tests/fixtures
+/logs

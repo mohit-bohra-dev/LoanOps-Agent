@@ -4,7 +4,8 @@ export type ExtractorId =
   | "cvalue"
   | "yake_ext"
   | "rake_ext"
-  | "textrank_ext";
+  | "textrank_ext"
+  | "llm_pass";
 
 export interface ExtractorDependencyHealth {
   extractor_id: string;

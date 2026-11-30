@@ -13,6 +13,7 @@ ExtractorId = Literal[
     "yake_ext",
     "rake_ext",
     "textrank_ext",
+    "llm_pass",
 ]
 
 RunStatus = Literal[

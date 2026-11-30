@@ -102,6 +102,18 @@ class TextRankConfig(BaseModel):
     top_n: int = Field(default=40, ge=5, le=500)
 
 
+class LlmPassConfig(BaseModel):
+    """Configuration for optional quote-grounded LLM vocabulary extraction pass."""
+
+    max_segments: int = Field(default=25, ge=1, le=500)
+    max_chars_per_segment: int = Field(default=4000, ge=256, le=16000)
+    max_tokens: int = Field(default=1024, ge=128, le=4096)
+    temperature: float = Field(default=0.1, ge=0.0, le=1.0)
+    require_quote_grounding: bool = True
+    extract_definitions: bool = True
+    system_prompt_override: str = Field(default="", max_length=2000)
+
+
 class CommonRunConfig(BaseModel):
     """Shared deterministic pipeline settings across all selected extractors."""
 
@@ -165,6 +177,7 @@ EXTRACTOR_CONFIG_MODELS: dict[ExtractorId, type[BaseModel]] = {
     "yake_ext": YakeConfig,
     "rake_ext": RakeConfig,
     "textrank_ext": TextRankConfig,
+    "llm_pass": LlmPassConfig,
 }
 
 

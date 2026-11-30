@@ -199,9 +199,9 @@ export function VocabLabPortal({
     <div className="flex h-full flex-col bg-surface-0 text-text-primary p-4 overflow-auto space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
         <div>
-          <h2 className="text-base font-semibold">Vocabulary Lab (LLM-Free)</h2>
+          <h2 className="text-base font-semibold">Vocabulary Lab</h2>
           <p className="text-xs text-text-secondary">
-            Deterministic multi-extractor vocabulary workbench with verbatim provenance & RapidFuzz hints
+            Deterministic-first multi-extractor vocabulary workbench with optional LLM pass, verbatim provenance & RapidFuzz hints
           </p>
         </div>
         <div className="flex items-center gap-2">
