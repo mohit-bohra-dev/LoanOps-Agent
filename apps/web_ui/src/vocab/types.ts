@@ -129,6 +129,16 @@ export interface CandidateRelationHint {
   requires_review: boolean;
 }
 
+export type SuggestedLayer = "vocabulary" | "metadata" | "process_rule" | "noise";
+
+export interface TriageHint {
+  suggested_layer: SuggestedLayer;
+  triage_reason: string;
+  metadata_role: string;
+  rule_confidence: number;
+  source: string;
+}
+
 export interface VocabCandidateRecord {
   candidate_id: string;
   signature: string;
@@ -147,6 +157,7 @@ export interface VocabCandidateRecord {
   signals: Record<string, number | string>;
   evidence: CandidateEvidence[];
   duplicate_of_suggestions: CandidateRelationHint[];
+  triage?: TriageHint;
 }
 
 export interface VocabPresetRecord {

@@ -43,6 +43,12 @@ _SECTION_FIELDS: list[dict[str, str]] = [
     {"name": "section_status", "type": "string", "role": "lifecycle_status"},
 ]
 
+
+def canonical_metadata_fields() -> list[dict[str, str]]:
+    """Public read-only view of the canonical + section field catalog."""
+    return [*_CANONICAL_FIELDS, *_SECTION_FIELDS]
+
+
 _STATUS_DRAFT = re.compile(r"\b(draft|wip|work[- ]in[- ]progress)\b", re.I)
 _STATUS_RETIRED = re.compile(r"\b(retired|obsolete|archived|deprecated|superseded)\b", re.I)
 _HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")

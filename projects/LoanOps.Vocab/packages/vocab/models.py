@@ -141,6 +141,19 @@ class ScoringBreakdown(BaseModel):
     composite_score: float = 0.0
 
 
+SuggestedLayer = Literal["vocabulary", "metadata", "process_rule", "noise"]
+
+
+class TriageHint(BaseModel):
+    """Advisory-only layer classification hint (human makes final decision)."""
+
+    suggested_layer: SuggestedLayer = "vocabulary"
+    triage_reason: str = ""
+    metadata_role: str = ""
+    rule_confidence: float = 0.0
+    source: str = "rules"
+
+
 class VocabCandidateRecord(BaseModel):
     """Unified normalized vocabulary candidate produced by an extraction run."""
 
@@ -163,6 +176,7 @@ class VocabCandidateRecord(BaseModel):
     signals: ScoringBreakdown = Field(default_factory=ScoringBreakdown)
     evidence: list[CandidateEvidence] = Field(default_factory=list)
     duplicate_of_suggestions: list[CandidateRelationHint] = Field(default_factory=list)
+    triage: TriageHint = Field(default_factory=TriageHint)
     ambiguous: bool = False
     status: str = "proposed"
     created_at: str = ""

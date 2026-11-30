@@ -1,6 +1,37 @@
 import { useMemo, useState } from "react";
 import { exportRunUrl } from "../api";
-import type { VocabCandidateRecord, VocabRunRecord } from "../types";
+import type {
+  SuggestedLayer,
+  TriageHint,
+  VocabCandidateRecord,
+  VocabRunRecord,
+} from "../types";
+
+const LAYER_BADGE_STYLES: Record<SuggestedLayer, string> = {
+  vocabulary: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  metadata: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  process_rule: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+  noise: "bg-zinc-500/15 text-zinc-400 border-zinc-500/30",
+};
+
+const LAYER_LABELS: Record<SuggestedLayer, string> = {
+  vocabulary: "Vocabulary",
+  metadata: "Metadata",
+  process_rule: "Process Rule",
+  noise: "Noise",
+};
+
+function LayerBadge({ triage }: { triage?: TriageHint }) {
+  const layer = triage?.suggested_layer ?? "vocabulary";
+  return (
+    <span
+      title={triage?.triage_reason || "Advisory layer suggestion"}
+      className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-medium ${LAYER_BADGE_STYLES[layer]}`}
+    >
+      {LAYER_LABELS[layer]}
+    </span>
+  );
+}
 
 interface Props {
   run: VocabRunRecord | null;
@@ -21,6 +52,7 @@ export function RunResultsWorkspace({
 }: Props) {
   const [search, setSearch] = useState("");
   const [extractorFilter, setExtractorFilter] = useState<string>("all");
+  const [layerFilter, setLayerFilter] = useState<string>("all");
   const [selectedCand, setSelectedCand] = useState<VocabCandidateRecord | null>(null);
   const [checkedIds, setCheckedIds] = useState<Record<string, boolean>>({});
 
@@ -28,12 +60,14 @@ export function RunResultsWorkspace({
     const q = search.trim().toLowerCase();
     return candidates.filter((c) => {
       if (extractorFilter !== "all" && !c.extractors.includes(extractorFilter)) return false;
+      const suggested = c.triage?.suggested_layer ?? "vocabulary";
+      if (layerFilter !== "all" && suggested !== layerFilter) return false;
       if (q && !c.pref_label.toLowerCase().includes(q) && !c.normalized_label.includes(q)) {
         return false;
       }
       return true;
     });
-  }, [candidates, extractorFilter, search]);
+  }, [candidates, extractorFilter, layerFilter, search]);
 
   if (!run) {
     return (
@@ -152,6 +186,17 @@ export function RunResultsWorkspace({
             </option>
           ))}
         </select>
+        <select
+          value={layerFilter}
+          onChange={(e) => setLayerFilter(e.target.value)}
+          className="rounded border border-border-subtle bg-surface-1 px-2.5 py-1.5 text-xs text-text-primary"
+        >
+          <option value="all">All Layers</option>
+          <option value="vocabulary">Vocabulary</option>
+          <option value="metadata">Metadata</option>
+          <option value="process_rule">Process Rule</option>
+          <option value="noise">Noise</option>
+        </select>
         <span className="text-xs text-text-secondary">
           Showing {filtered.length} of {candidates.length}
         </span>
@@ -165,6 +210,7 @@ export function RunResultsWorkspace({
                 <th className="p-2 w-8">Sel</th>
                 <th className="p-2">Preferred Label</th>
                 <th className="p-2">Kind</th>
+                <th className="p-2">Suggested</th>
                 <th className="p-2">Score</th>
                 <th className="p-2">Extractors</th>
                 <th className="p-2">Ev.</th>
@@ -194,6 +240,9 @@ export function RunResultsWorkspace({
                   </td>
                   <td className="p-2 font-medium text-text-primary">{c.pref_label}</td>
                   <td className="p-2 text-text-secondary">{c.kind}</td>
+                  <td className="p-2">
+                    <LayerBadge triage={c.triage} />
+                  </td>
                   <td className="p-2 font-mono text-emerald-300">{c.composite_score.toFixed(3)}</td>
                   <td className="p-2">
                     <div className="flex flex-wrap gap-1">
@@ -236,6 +285,31 @@ export function RunResultsWorkspace({
                   <p className="mt-1.5 text-text-primary">{selectedCand.definition}</p>
                 )}
               </div>
+
+              {selectedCand.triage && (
+                <div className="border-t border-border-subtle pt-2 space-y-1">
+                  <div className="font-semibold text-text-primary">Triage Advisory</div>
+                  <div className="flex items-center gap-2">
+                    <LayerBadge triage={selectedCand.triage} />
+                    {selectedCand.triage.metadata_role && (
+                      <span className="font-mono text-[11px] text-text-secondary">
+                        role: {selectedCand.triage.metadata_role}
+                      </span>
+                    )}
+                    <span className="font-mono text-[11px] text-text-secondary">
+                      conf: {selectedCand.triage.rule_confidence.toFixed(2)}
+                    </span>
+                  </div>
+                  {selectedCand.triage.triage_reason && (
+                    <div className="text-[11px] text-text-secondary">
+                      {selectedCand.triage.triage_reason}
+                    </div>
+                  )}
+                  <div className="text-[10px] italic text-text-secondary">
+                    This is an advisory suggestion. You make the final decision.
+                  </div>
+                </div>
+              )}
 
               <div className="border-t border-border-subtle pt-2">
                 <div className="font-semibold text-text-primary mb-1">Scoring Breakdown</div>

@@ -10,6 +10,9 @@ Use these instead of treating every open checkbox as equal priority.
 
 - [x] **ADR-035 Phase 0–3** — hybrid SOP retrieval + ontology discovery/governance/extraction (specs, pipelines, HITL `/ontology/*`, hybrid RRF, query-time joins) (2026-11-23)
 - [x] **ADR-036 Governed semantic foundation** — layers vocab→KG, pack_schema 2, no embedding auto-merge, Semantics UI, `query_sop_knowledge`, Core Ontology 4.1.0 (2026-11-25)
+- [x] **Advisory Layer Triage plan** — Phase 1 (deterministic rules, Steps 1–9) + Phase 2 (experimental AI-assisted eval: Instructor, Outlines, TypeChat, PydanticAI, LMFE, Laya, Jev benchmark) — plan authored (2026-11-30)
+- [x] **Advisory Layer Triage Phase 1** — implemented Steps 1–9 (ADR-037, `TriageHint` model, `triage.py`, orchestrator `vocab.triage` stage, bridge forwarding, `/runs/{id}/candidates?suggested_layer=...` filter, TS types, UI badge/filter/advisory panel, 15 unit tests) (2026-11-30)
+- [ ] Advisory Layer Triage Phase 2 — gold dataset + experiment harness + tool adapters + benchmark (depends on Phase 1 Steps 2–3)
 - [ ] Gate 1/2/3 live eval — `data/golden_org_hybrid.jsonl` vs baseline (SSO/Bedrock gated); thresholds unchanged
 - [x] ADR-036 escrow pilot structural run — crawl 2 pages + layers + publish 0.2.0 + KG tag + baselines (2026-11-25)
 - [x] **Vocab Truthfulness M1** — fold labels/scores, structured_index_build, SHACL quarantine, per-page embed hash, approved_only tools, escrow gold eval (2026-11-27)

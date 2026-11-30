@@ -13,6 +13,7 @@ from packages.vocab.bridge import promote_run_candidates
 from packages.vocab.config_schema import RunRequestConfig
 from packages.vocab.eval_metrics import Grade
 from packages.vocab.evaluation import EvaluationService
+from packages.vocab.models import SuggestedLayer
 from packages.vocab.orchestrator import ExtractionOrchestrator
 from pydantic import BaseModel, Field
 
@@ -155,6 +156,7 @@ async def get_run_candidates(
     run_id: str,
     extractor: str | None = Query(default=None),
     kind: str | None = Query(default=None),
+    suggested_layer: SuggestedLayer | None = Query(default=None),
     min_score: float = Query(default=0.0),
     search: str | None = Query(default=None),
     sort: str = Query(default="score_desc"),
@@ -170,6 +172,8 @@ async def get_run_candidates(
         if extractor and extractor not in c.extractors:
             continue
         if kind and c.kind != kind:
+            continue
+        if suggested_layer and c.triage.suggested_layer != suggested_layer:
             continue
         if c.composite_score < min_score:
             continue

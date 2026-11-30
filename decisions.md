@@ -1091,4 +1091,39 @@ informational only.
 
 **Status:** Accepted 2026-11-25.
 
+---
+
+## ADR-037 — Advisory layer triage for vocabulary candidates
+
+**Decision:** Add a deterministic, rule-based advisory classifier that sets
+`suggested_layer` (`"vocabulary" | "metadata" | "process_rule" | "noise"`) and
+`triage_reason` on every `VocabCandidateRecord`. The hint is advisory only;
+no automatic promotion, rejection, or layer move occurs. The human reviewer
+sees the suggestion as a badge in Vocab Lab and can accept or override it
+before promoting.
+
+**Context:** Extracted candidates currently all default to `layer="vocabulary"`,
+`kind="concept"`. Reviewers must manually identify metadata fields (Dublin Core
+provenance attributes like `effective_date`, `owner`, `authority` — Ontology
+Pipeline Stage 2), process rules (prohibition/action clauses), and noise
+(markdown formatting, spreadsheet references). This slows review and leads to
+incorrect promotion.
+
+**Alternatives:**
+- LLM-only classification: accurate but adds latency, cost, and breaks the
+  deterministic-first principle.
+- No classification: status quo; reviewer burden stays high.
+- Auto-move: violates human-in-the-loop governance requirement.
+
+**Reasoning:** Deterministic rules match ~85–90% of cases using surface pattern
+matching against the canonical metadata field catalog from `metadata.py` and
+clause/verb heuristics. An optional experimental evaluation phase (Phase 2)
+will benchmark structured-output and decision-model tools against this baseline
+before any AI tool is considered for production. Advisory-only preserves full
+HITL control. Aligns with Talisman's Ontology Pipeline separation of Stage 1
+(Controlled Vocabulary) vs Stage 2 (Metadata Schema).
+
+**Status:** Accepted 2026-11-30 (plan approved).
+
+
 

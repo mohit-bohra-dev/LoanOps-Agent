@@ -1723,3 +1723,62 @@ Updated ARCHITECTURE, PRD, ANALYSIS, CONTEXT, demo/query docs, and STEP 4 in
 **Risk:** Live Langfuse path needs running instance; CI uses jsonl/fixtures.
 
 **Next:** L6 security hard-fail suite; optional Langfuse dashboard wiring.
+
+---
+
+## [2026-11-30] — Advisory Layer Triage Plan (Phase 1 + Phase 2)
+
+**Session type:** Planning / Research
+
+**Completed:**
+- Analyzed 109 existing escrow vocabulary candidates against Jessica Talisman's
+  Ontology Pipeline™ stage definitions (Controlled Vocabulary vs Metadata Schema)
+- Identified candidates that should be routed to metadata, process_rule, or noise
+  instead of staying as vocabulary concepts
+- Designed Phase 1: deterministic rule-based advisory classifier (Steps 1–9) —
+  `TriageHint` model, `triage.py` pure-function classifier, orchestrator wiring,
+  bridge forwarding, API filter, TS types, UI badge + filter in Vocab Lab
+- Researched 7 AI-assisted classification tools for Phase 2 experimental evaluation:
+  - **Jev** — commercial decision engine (TypeSafe AI), calibrated probabilities
+  - **Laya** — open-source decision model (ModernBERT), RLCD-calibrated
+  - **Instructor** — Pydantic structured output over LLM APIs
+  - **Outlines** — FSM/logit-masked constrained decoding
+  - **TypeChat** — Microsoft schema-first auto-repair
+  - **PydanticAI** — agent framework with explicit abstention
+  - **LM Format Enforcer** — char-level parser logits processor
+- Authored complete implementation plan artifact (`advisory-layer-triage-plan.md`)
+  with Phase 1 (9 steps) and Phase 2 (6 steps: gold dataset, experiment harness,
+  8 tool adapters, evaluation metrics, shared prompt, dependency isolation)
+- Updated TASKS.md with Phase 1 + Phase 2 implementation items
+
+**Key design decisions:**
+- Advisory only — human steward always makes final decision
+- Phase 2 is completely independent of Phase 1 (separate experimental code)
+- All adapters return the same `TriageHint` Pydantic model
+- Abstention uses explicit `"uncertain"` enum value, not float threshold
+- Experimental deps under `[project.optional-dependencies] experiments` extra
+- Minimum adoption bar: macro-F1 ≥ baseline + 5pp, schema compliance ≥ 98%
+- No new Provider Protocols for experimental code (SDKs imported directly)
+
+
+---
+
+## [2026-11-30] — Advisory Layer Triage Phase 1 Implementation (ADR-037)
+
+**Session type:** Implementation
+
+**Completed:**
+- Recorded **ADR-037** in `decisions.md`
+- Added `SuggestedLayer` and `TriageHint` to `projects/LoanOps.Vocab/packages/vocab/models.py`
+- Implemented deterministic rule-based classifier `classify_candidate` / `classify_candidates` in `projects/LoanOps.Vocab/packages/vocab/triage.py`
+- Wired `vocab.triage` observable stage in `projects/LoanOps.Vocab/packages/vocab/orchestrator.py`
+- Forwarded `suggested_layer` and `triage_reason` in `projects/LoanOps.Vocab/packages/vocab/bridge.py` (`layer` stays `"vocabulary"`)
+- Added `suggested_layer` query filter to `GET /vocab/runs/{run_id}/candidates` in `projects/LoanOps.AgentApi/apps/agent_api/vocab_routes.py`
+- Updated `apps/web_ui/src/vocab/types.ts` and `apps/web_ui/src/vocab/components/RunResultsWorkspace.tsx` with layer filter dropdown, Suggested badge column, and Triage Advisory detail section
+- Added `projects/LoanOps.Vocab/packages/vocab/tests/test_triage.py` (15 parametrized/unit tests)
+
+**Checks:**
+- `uv run python -m pytest projects/LoanOps.Vocab/packages/vocab/tests -v` — 33 passed
+- `uv run python -m mypy --strict` on `triage.py`, `models.py`, `bridge.py`, `orchestrator.py` — 0 issues
+- `npm.cmd --prefix apps/web_ui run build` (`tsc -b && vite build`) — succeeded
+

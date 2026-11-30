@@ -44,6 +44,8 @@ def candidate_to_semantic_proposal(
         "composite_score": cand.composite_score,
         "signals": cand.signals.model_dump(),
         "ambiguous": cand.ambiguous,
+        "suggested_layer": cand.triage.suggested_layer,
+        "triage_reason": cand.triage.triage_reason,
         "evidence": [e.model_dump() for e in cand.evidence],
         "duplicate_of_suggestions": [
             {

@@ -8,6 +8,7 @@ import json
 import secrets
 import threading
 import time
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -31,6 +32,7 @@ from packages.vocab.models import (
     VocabPresetRecord,
     VocabRunRecord,
 )
+from packages.vocab.triage import classify_candidates
 from packages.vocab.observability import (
     ObsContext,
     VocabObservability,
@@ -424,6 +426,15 @@ class ExtractionOrchestrator:
                     "above_queue_cap": max(0, len(candidates) - request.common_config.queue_cap),
                 }
                 st_score.versions = {"scoring_version": request.common_config.scoring_version}
+
+            with self.obs.stage(ctx, "vocab.triage") as st_triage:
+                classify_candidates(candidates)
+                triage_counts = Counter(c.triage.suggested_layer for c in candidates)
+                st_triage.counts = {
+                    "input": len(candidates),
+                    "output": len(candidates),
+                    **{f"suggested_{k}": v for k, v in triage_counts.items()},
+                }
 
             with self.obs.stage(ctx, "vocab.persist") as st_persist:
                 self.store.save_run_candidates(rid, candidates)
