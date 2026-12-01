@@ -1,0 +1,82 @@
+# Curated source-to-context mapping for context-aware vocabulary extraction (ADR-038).
+# Keys: space_keys (Confluence), repositories (code/OpenAPI), applications (OpenAPI app), doc_prefixes (doc_id prefix).
+
+space_keys:
+  BILL:
+    department: Billing
+    domain: billing
+    application: billing-ledger
+    process: invoicing-and-collections
+    note: Billing Confluence space
+  SUPP:
+    department: Support
+    domain: support
+    application: support-desk
+    process: case-resolution
+    note: Customer Support Confluence space
+  ESCROW:
+    department: Escrow
+    domain: escrow
+    application: escrow-servicing
+    process: escrow-disbursement
+    note: Escrow Confluence space
+  SERV:
+    department: Servicing
+    domain: servicing
+    application: loan-servicing
+    process: payment-processing
+    note: Loan Servicing Confluence space
+  COMP:
+    department: Compliance
+    domain: compliance
+    application: compliance-portal
+    process: regulatory-review
+    note: Compliance Confluence space
+
+repositories:
+  LoanOps.Billing:
+    department: Billing
+    domain: billing
+    application: billing-api
+    process: invoicing-and-collections
+    note: Billing repository
+  LoanOps.Support:
+    department: Support
+    domain: support
+    application: support-api
+    process: case-resolution
+    note: Support repository
+
+applications:
+  billing-api:
+    department: Billing
+    domain: billing
+    application: billing-api
+    process: invoicing-and-collections
+    note: Billing OpenAPI spec
+  support-api:
+    department: Support
+    domain: support
+    application: support-api
+    process: case-resolution
+    note: Support OpenAPI spec
+
+doc_prefixes:
+  billing:
+    department: Billing
+    domain: billing
+    application: billing-ledger
+    process: invoicing-and-collections
+    note: Billing document
+  support:
+    department: Support
+    domain: support
+    application: support-desk
+    process: case-resolution
+    note: Support document
+  escrow:
+    department: Escrow
+    domain: escrow
+    application: escrow-servicing
+    process: escrow-disbursement
+    note: Escrow document
