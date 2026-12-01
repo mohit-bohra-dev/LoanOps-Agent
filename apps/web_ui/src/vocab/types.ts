@@ -127,6 +127,9 @@ export interface CandidateRelationHint {
   confidence: number;
   reason: string;
   requires_review: boolean;
+  origin?: "extracted" | "inferred" | "steward";
+  context?: DefinitionContext | null;
+  evidence_refs?: string[];
 }
 
 export type SuggestedLayer = "vocabulary" | "metadata" | "process_rule" | "noise";

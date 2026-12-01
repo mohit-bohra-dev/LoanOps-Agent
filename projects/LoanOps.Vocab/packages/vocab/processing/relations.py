@@ -104,6 +104,14 @@ def annotate_relation_hints(
             )
             if rel == "distinct":
                 continue
+            ev_refs = sorted(
+                {
+                    e.quote_hash
+                    for e in (*left.evidence[:2], *right.evidence[:2])
+                    if e.quote_hash
+                }
+            )
+            # Leave context empty — do not invent shared context from an arbitrary side.
             hints.append(
                 CandidateRelationHint(
                     target_candidate_id=right.candidate_id,
@@ -113,6 +121,9 @@ def annotate_relation_hints(
                     confidence=conf,
                     reason=reason,
                     requires_review=True,
+                    origin="inferred",
+                    context=None,
+                    evidence_refs=ev_refs,
                 )
             )
         hints.sort(key=lambda h: (-h.score, h.target_label))

@@ -79,6 +79,17 @@ SEMANTIC_STATUSES = frozenset(
 
 DECISION_EVENT = "ontology.decision"
 
+SENSE_DECIDE_ACTIONS = frozenset(
+    {
+        "same_concept",
+        "contextual_definition",
+        "different_concept",
+        "related_concept",
+        "insufficient_evidence",
+        "needs_clarification",
+    }
+)
+
 _WS = re.compile(r"[^a-z0-9]+")
 # Split camelCase / PascalCase before lowercasing (identifier-aware v2).
 _CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
@@ -150,6 +161,12 @@ def coerce_evidence(ev: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def mint_concept_id(candidate_id: str) -> str:
+    """Deterministic concept_id minted at first approval."""
+    digest = hashlib.sha256(str(candidate_id).encode("utf-8")).hexdigest()[:10]
+    return f"cid-{digest}"
+
+
 def signature(domain: str, kind: str, label: str, *, layer: str = "ontology") -> str:
     norm = normalize_label(label)
     blob = f"{domain}|{layer}|{kind}|{norm}".encode()
@@ -213,6 +230,11 @@ class SemanticCandidate:
     duplicate_of_suggestions: list[dict[str, Any]] = field(default_factory=list)
     comments: list[dict[str, Any]] = field(default_factory=list)
     proposed_by: str = ""
+    suggested_layer: str = "vocabulary"
+    concept_id: str | None = None
+    concept_iri: str | None = None
+    sense_suggestions: list[dict[str, Any]] = field(default_factory=list)
+    sense_decisions: list[dict[str, Any]] = field(default_factory=list)
     label_generated: bool | None = None
     extraction: dict[str, Any] | None = None
     signals: dict[str, Any] | None = None
@@ -257,7 +279,15 @@ class SemanticCandidate:
             "duplicate_of_suggestions": self.duplicate_of_suggestions,
             "comments": self.comments,
             "proposed_by": self.proposed_by,
+            "suggested_layer": self.suggested_layer,
+            "sense_suggestions": self.sense_suggestions,
         }
+        if self.concept_id:
+            out["concept_id"] = self.concept_id
+        if self.concept_iri:
+            out["concept_iri"] = self.concept_iri
+        if self.sense_decisions:
+            out["sense_decisions"] = self.sense_decisions
         if self.source_forms:
             out["source_forms"] = self.source_forms
         if self.label_generated is not None:
@@ -427,6 +457,7 @@ def fold_candidates(
                 duplicate_of_suggestions=list(row.get("duplicate_of_suggestions") or []),
                 status=_normalize_incoming_status(str(row.get("status") or "proposed")),
                 proposed_by=str(row.get("proposed_by") or ""),
+                suggested_layer=str(row.get("suggested_layer") or "vocabulary"),
                 label_generated=(
                     bool(row["label_generated"]) if row.get("label_generated") is not None else None
                 ),
@@ -472,6 +503,8 @@ def fold_candidates(
                 existing.confidence = float(row["confidence"])
             if row.get("proposed_by") and not existing.proposed_by:
                 existing.proposed_by = str(row["proposed_by"])
+            if row.get("suggested_layer"):
+                existing.suggested_layer = str(row["suggested_layer"])
             _apply_score_fields(existing, row)
 
     ordered = sorted(
@@ -492,6 +525,10 @@ def fold_candidates(
         st.updated_at = str(ev.get("decided_at") or st.updated_at)
         if action == "approve":
             st.status = "approved"
+            if ev.get("concept_id"):
+                st.concept_id = str(ev["concept_id"])
+            if ev.get("concept_iri"):
+                st.concept_iri = str(ev["concept_iri"])
         elif action == "reject":
             st.status = "rejected"
         elif action == "unstage":
@@ -562,5 +599,41 @@ def fold_candidates(
                 "at": st.updated_at,
             }
             st.comments = [*st.comments, note]
+        elif action in SENSE_DECIDE_ACTIONS:
+            minted_cid = str(ev.get("concept_id") or "") or None
+            child_id = str(ev.get("child_candidate_id") or "") or None
+            raw_patch = ev.get("patch")
+            patch_ev: dict[str, Any] = raw_patch if isinstance(raw_patch, dict) else {}
+            if action == "different_concept":
+                # Parent keeps remaining defs; child was materialized as a proposal.
+                move_ids = {
+                    str(x)
+                    for x in (patch_ev.get("definition_ids") or [])
+                    if str(x).strip()
+                }
+                if move_ids:
+                    st.definitions = [
+                        d
+                        for d in st.definitions
+                        if str(d.get("definition_id") or "") not in move_ids
+                    ]
+                    st.definition = _primary_definition(st.definitions, st.definition)
+                child_id = child_id or str(patch_ev.get("child_candidate_id") or "") or None
+                if child_id and minted_cid:
+                    child = states.get(child_id)
+                    if child is not None and not child.concept_id:
+                        child.concept_id = minted_cid
+            st.sense_decisions = [
+                *st.sense_decisions,
+                {
+                    "action": action,
+                    "rationale": str(ev.get("rationale") or ev.get("reason") or ""),
+                    "reviewer": str(ev.get("reviewer") or ""),
+                    "decided_at": st.updated_at,
+                    "concept_id": minted_cid,
+                    "child_candidate_id": child_id,
+                    "patch": patch_ev,
+                },
+            ]
 
     return states

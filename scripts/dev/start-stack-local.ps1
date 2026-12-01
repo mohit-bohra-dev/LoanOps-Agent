@@ -98,8 +98,9 @@ if (-not $SkipAgent) {
     }
     else {
         Write-Output "[3/4] starting Agent API :8000"
+        # python -m uvicorn: `uv run uvicorn` fails under Start-Process redirect ("canonicalize script path").
         Start-LoggedProcess -Name "agent" -FilePath $uv `
-            -ArgumentList @("run", "uvicorn", "apps.agent_api.main:app", "--host", "127.0.0.1", "--port", "8000") `
+            -ArgumentList @("run", "python", "-m", "uvicorn", "apps.agent_api.main:app", "--host", "127.0.0.1", "--port", "8000") `
             -LogName "agent" | Out-Null
     }
 }
@@ -114,9 +115,11 @@ if (-not $NoUi) {
     }
     else {
         Write-Output "[4/4] starting Vite :5173"
-        $npm = (Get-Command npm -ErrorAction Stop).Source
+        # Prefer npm.cmd: Get-Command npm resolves to npm.ps1, which Start-Process cannot launch.
+        $npm = (Get-Command npm.cmd -ErrorAction Stop).Source
+        # Bind 127.0.0.1 so stack_ops (IPv4) sees the port; Vite default can be ::1-only on Windows.
         Start-LoggedProcess -Name "web_ui" -FilePath $npm `
-            -ArgumentList @("--prefix", "apps/web_ui", "run", "dev") `
+            -ArgumentList @("--prefix", "apps/web_ui", "run", "dev", "--", "--host", "127.0.0.1") `
             -LogName "web_ui" | Out-Null
     }
 }
@@ -128,7 +131,7 @@ Write-Output "Waiting for ports (timeout ${WaitTimeoutSec}s)..."
 & $uv run python (Join-Path $RepoRoot "scripts\dev\stack_ops.py") wait --timeout $WaitTimeoutSec `
     --services postgres graphdb mcp agent_api
 if ($LASTEXITCODE -ne 0) {
-    Write-Warning "Some core ports not ready — run: uv run python scripts/dev/stack_ops.py status"
+    Write-Warning "Some core ports not ready - run: uv run python scripts/dev/stack_ops.py status"
 }
 
 Write-Output ""

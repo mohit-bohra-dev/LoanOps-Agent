@@ -1,3 +1,66 @@
+## [2026-12-01] — ADR-038 review fixes (publish gate, sense split, gaps)
+
+**Session type:** Implementation (post-review)
+
+**Completed:**
+- **Publish/resolve gate:** only `status=approved` contextual definitions enter packs / Turtle / authoritative resolve; unverified defs omitted
+- **`different_concept`:** requires `patch.definition_ids`, materializes child candidate, moves defs off parent; rejects colliding `concept_id`
+- **Predicate gaps:** removed `supported_by_api` → `implementedBy`; gap predicates reified as `gap_pending_adr`; ADR-038 items 6–7
+- **IRI stability:** `_reserve_prev_iris` reserves legacy slug IRIs; duplicate explicit `concept_iri` blocks Turtle; relation targets resolve via `object_id` IRI index
+- **Sense suggestions:** per-`candidate_id` route, embed cache, Jaccard vs cosine bands + `distance_method` signal; approved compare uses definition context not domain slug
+- **Studio:** per-definition approve/reject, definition checkboxes for split, badge wording, suggestions loaded on detail open only
+- **Data:** `.gitignore` carve-outs; force-tracked `data/ontology/context_map.yaml` + `context_vocabulary.gold.jsonl`
+- Tests & gates: 16 focused + Vocab suite green; `mypy --strict` clean; `web_ui` build OK
+
+---
+
+## [2026-12-01] — Context-Aware Enterprise KG Phases 5–8 (ADR-038 Complete)
+
+**Session type:** Implementation
+
+**Completed:**
+- **Phases 5/6 (`LoanOps.Eakg`, `LoanOps.AgentApi`)**: added `semantic/concept_resolve.py` (`resolve_concepts`) and `GET /ontology/concepts/resolve?term=&domain=&department=&application=&process=&include_candidates=` serving active published packs by default (`authoritative=True`) with `ambiguous` flag and optional `include_candidates=true` (`authoritative=False`)
+- **Phase 7 (`LoanOps.Eval`, `scripts/`)**: added `data/eval/semantic/context_vocabulary.gold.jsonl` (Customer, Account, Payment, Borrower, Escrow across Billing, Servicing, Support, Compliance); added `false_merge_rate`, `false_split_rate`, `definition_completeness`, `context_accuracy`, `conflict_recall`, `resolve_precision` to `semantic_metrics.py`; added `--context-compare` to `vocab_baseline_eval.py` (3 modes × with/without `llm_pass`, report-only)
+- **Phase 8 (`apps/web_ui/src/studio/`)**: updated `types.ts`, `api.ts`, and `CandidatePanel.tsx` with conflict badges, Senses view grouped by context, side-by-side definition comparison, and rationale-gated sense-decision buttons reusing History
+- Tests & gates: 22 passed across Phase 1–7 focused suites; `mypy --strict` clean on 5 Phase 5–7 files; `web_ui` build OK; `vocab_baseline_eval.py --context-compare` clean
+
+---
+
+## [2026-12-01] — Context-Aware Enterprise KG Phase 4 (ADR-038)
+
+**Session type:** Implementation
+
+**Completed:**
+- `LoanOps.Vocab`: added `RelationOrigin` (`extracted | inferred | steward`), `context`, and `evidence_refs` to `CandidateRelationHint` (`models.py`), `annotate_relation_hints()` (`relations.py`), `candidate_to_semantic_proposal()` (`bridge.py`), `sql/004_vocab_relation_provenance.sql`, and `apps/web_ui/src/vocab/types.ts`
+- `LoanOps.Eakg`: updated `semantic/release.py` to distinguish `inferred` relations (reified `loanops:ConceptRelationship` with `hasReviewStatus="inferred"`, `prov:wasDerivedFrom`, `loanops:appliesInContext`) from approved/steward relations (direct SKOS / `loanops:implementedBy` for `supported_by_api`); flagged `implemented_by_capability` gap in `RELATION_PREDICATE_GAPS` for ADR approval
+- Tests & gates: 3 new tests in `test_relation_provenance.py`; 18 passed across Phase 1–4 focused suites; `mypy --strict` clean on 5 Phase 4 files; `web_ui` build OK
+
+---
+
+## [2026-12-01] — Context-Aware Enterprise KG Phase 3 (ADR-038)
+
+**Session type:** Implementation
+
+**Completed:**
+- `LoanOps.Eakg`: added `mint_concept_id` and `SemanticCandidate.concept_iri` (`state.py`); `ontology_review.decide("approve")` mints `concept_id` and collision-safe `concept_iri`
+- `LoanOps.Eakg`: added `compute_concept_iri` in `semantic/release.py`; `publish()` preserves existing published slug IRIs and suffixes colliding labels with `{slug}-{short_id}`; `build_domain_turtle()` emits literal `skos:definition` plus resource-valued `skos:definition` nodes (`rdf:value`, `skos:scopeNote`, `prov:wasDerivedFrom`, `loanops:appliesInContext` → `org:OrganizationalUnit`, `loanops:Application`, `loanops:BusinessProcess`)
+- `LoanOps.CapabilityKg`: bumped `ontology.ttl` to `4.2.0` adding `loanops:appliesInContext`; added `loanops:ContextualDefinitionShape` to `shapes/core.shapes.ttl`
+- Tests & gates: 4 new tests in `test_release_context_iris.py`; 29 passed, 1 skipped across EAKG + SHACL suites; `mypy --strict` clean on 4 Phase 3 files
+
+---
+
+## [2026-12-01] — Context-Aware Enterprise KG Phase 2 (ADR-038)
+
+**Session type:** Implementation
+
+**Completed:**
+- `LoanOps.Eakg`: added `semantic/sense_suggestions.py` (`suggest_senses`, `suggest_senses_sync`) computing definition-embedding distance via `get_embedding_provider()`, context divergence, evidence overlap, and existing approved concept matches, restricted to `layer == "vocabulary"` and `suggested_layer == "vocabulary"` with `requires_review=True`
+- `LoanOps.Eakg`: extended `ontology_review.decide()` and `semantic/state.py` (`SemanticCandidate.concept_id`, `suggested_layer`, `sense_suggestions`, `sense_decisions`) with 6 sense actions (`same_concept`, `contextual_definition`, `different_concept`, `related_concept`, `insufficient_evidence`, `needs_clarification`), requiring non-empty `rationale` and minting `concept_id` on `different_concept`
+- `LoanOps.AgentApi`: added `rationale` to `DecideRequest` and `GET /ontology/domains/{domain}/sense-suggestions` in `ontology_routes.py`
+- Tests & gates: 4 new tests in `test_sense_suggestions.py` (incl. no-auto-merge guard); 16 passed, 1 skipped in EAKG suite; 42 passed in Vocab suite; `mypy --strict` clean on 5 Phase 2 files
+
+---
+
 ## [2026-11-30] — Context-Aware Enterprise KG Phase 1 (ADR-038)
 
 **Session type:** Implementation

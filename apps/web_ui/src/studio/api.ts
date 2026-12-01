@@ -61,7 +61,13 @@ export async function decideCandidate(
   candidate: Candidate,
   action: string,
   reviewer: string,
-  opts?: { reason?: string; comment?: string; merge_into?: string; patch?: Record<string, unknown> },
+  opts?: {
+    reason?: string;
+    comment?: string;
+    rationale?: string;
+    merge_into?: string;
+    patch?: Record<string, unknown>;
+  },
 ): Promise<Candidate> {
   const res = await fetch(`${API}/ontology/candidates/${candidate.candidate_id}/decide`, {
     method: "POST",
@@ -73,12 +79,25 @@ export async function decideCandidate(
       domain: candidate.domain,
       reason: opts?.reason,
       comment: opts?.comment,
+      rationale: opts?.rationale,
       merge_into: opts?.merge_into,
       patch: opts?.patch,
     }),
   });
   const body = await parse<{ candidate: Candidate }>(res);
   return body.candidate;
+}
+
+export async function getSenseSuggestions(
+  domain: string,
+  candidateId?: string,
+): Promise<Record<string, unknown[]>> {
+  const qs = candidateId ? `?candidate_id=${encodeURIComponent(candidateId)}` : "";
+  const res = await fetch(
+    `${API}/ontology/domains/${encodeURIComponent(domain)}/sense-suggestions${qs}`,
+  );
+  const body = await parse<{ suggestions_by_candidate?: Record<string, unknown[]> }>(res);
+  return body.suggestions_by_candidate ?? {};
 }
 
 export async function publishDomain(

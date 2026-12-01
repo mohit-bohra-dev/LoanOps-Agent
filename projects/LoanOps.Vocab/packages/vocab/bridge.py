@@ -57,6 +57,9 @@ def candidate_to_semantic_proposal(
                 "relation_confidence": h.confidence,
                 "reason": h.reason,
                 "requires_review": True,
+                "origin": h.origin,
+                "context": h.context.model_dump() if h.context is not None else None,
+                "evidence_refs": list(h.evidence_refs),
             }
             for h in cand.duplicate_of_suggestions
         ],

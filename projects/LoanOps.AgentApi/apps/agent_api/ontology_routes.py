@@ -70,6 +70,7 @@ class DecideRequest(BaseModel):
     domain: str | None = None
     reason: str | None = None
     comment: str | None = None
+    rationale: str | None = None
 
 
 class PublishRequest(BaseModel):
@@ -186,6 +187,7 @@ async def post_decide(
             domain=body.domain,
             reason=body.reason,
             comment=body.comment,
+            rationale=body.rationale,
         )
     except RevisionConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -212,6 +214,61 @@ async def get_diff(
 @router.get("/domains/{domain}/releases")
 async def get_releases(domain: str) -> dict[str, Any]:
     return sem_release.list_releases(domain)
+
+
+@router.get("/domains/{domain}/sense-suggestions")
+async def get_sense_suggestions(
+    domain: str,
+    candidate_id: str | None = Query(default=None),
+) -> dict[str, Any]:
+    """Advisory sense suggestions for vocabulary-triaged candidates (never auto-merges).
+
+    Pass ``candidate_id`` to compute for one candidate (preferred — avoids O(n)
+    embedding work on every Studio list refresh).
+    """
+    from packages.eakg.semantic.sense_suggestions import suggest_senses
+
+    store = sem_release.get_semantic_store()
+    states = sem_release.rebuild(store, domain, layer="vocabulary")
+    approved = [s for s in states.values() if s.status in {"approved", "modified"}]
+    suggestions_by_candidate: dict[str, list[dict[str, Any]]] = {}
+    targets = (
+        {candidate_id: states[candidate_id]}
+        if candidate_id and candidate_id in states
+        else states
+    )
+    for cid, cand in targets.items():
+        sugg = await suggest_senses(cand, approved_concepts=approved)
+        if sugg:
+            suggestions_by_candidate[cid] = sugg
+    return {
+        "domain": domain,
+        "candidate_id": candidate_id,
+        "candidate_count": len(suggestions_by_candidate),
+        "suggestions_by_candidate": suggestions_by_candidate,
+    }
+
+
+@router.get("/concepts/resolve")
+async def resolve_concept(
+    term: str = Query(..., min_length=1),
+    domain: str | None = Query(default=None),
+    department: str | None = Query(default=None),
+    application: str | None = Query(default=None),
+    process: str | None = Query(default=None),
+    include_candidates: bool = Query(default=False),
+) -> dict[str, Any]:
+    """Resolve a term + context from active published packs (query service only)."""
+    from packages.eakg.semantic.concept_resolve import resolve_concepts
+
+    return resolve_concepts(
+        term,
+        domain=domain,
+        department=department,
+        application=application,
+        process=process,
+        include_candidates=include_candidates,
+    )
 
 
 @router.get("/domains/{domain}/artifact")

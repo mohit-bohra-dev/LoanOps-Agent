@@ -91,5 +91,11 @@ override.tf.json
 terraform.rc
 /confluence
 /data
+# Track curated ontology context map + semantic gold sets (ADR-038).
+!/data/ontology/
+!/data/ontology/context_map.yaml
+!/data/eval/
+!/data/eval/semantic/
+!/data/eval/semantic/**
 /projects/LoanOps.Eakg/packages/eakg/tests/fixtures
 /logs

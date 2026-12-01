@@ -11,8 +11,8 @@
 
 loanops: a owl:Ontology ;
     rdfs:label "LoanOps Capability Ontology" ;
-    owl:versionInfo "4.1.0" ;
-    rdfs:comment "Closed vocabulary for EAKG facts: capabilities, API operations, cross-app edges, evidence, SOP processes, semantic packs, and SOP KG (ADR-036)." .
+    owl:versionInfo "4.2.0" ;
+    rdfs:comment "Closed vocabulary for EAKG facts: capabilities, API operations, cross-app edges, evidence, SOP processes, semantic packs, SOP KG (ADR-036), and contextual definitions (ADR-038)." .
 
 # ----- Classes (v1) -----
 loanops:Capability a owl:Class ;
@@ -615,6 +615,9 @@ loanops:replacedBy a owl:ObjectProperty ;
     rdfs:comment "BusinessConcept has been superseded by another BusinessConcept." ;
     rdfs:domain loanops:BusinessConcept ;
     rdfs:range loanops:BusinessConcept .
+loanops:appliesInContext a owl:ObjectProperty ;
+    rdfs:label "appliesInContext" ;
+    rdfs:comment "Links a contextual definition resource to an org:OrganizationalUnit, loanops:Application, or loanops:BusinessProcess (ADR-038)." .
 
 # ----- Datatype properties (v4 — ADR-035) -----
 loanops:ontologyVersion a owl:DatatypeProperty ;

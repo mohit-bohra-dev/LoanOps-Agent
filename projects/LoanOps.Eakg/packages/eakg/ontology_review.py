@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,8 @@ from packages.eakg.ontology_state import (
     ontology_repository_id,
 )
 
+from packages.eakg.semantic.state import SENSE_DECIDE_ACTIONS
+
 _DECIDE_ACTIONS = frozenset(
     {
         "approve",
@@ -39,6 +42,7 @@ _DECIDE_ACTIONS = frozenset(
         "deprecate",
         "split",
         "alt_label",
+        *SENSE_DECIDE_ACTIONS,
     }
 )
 _DOMAINS_KV = "ontology.domains"
@@ -126,6 +130,7 @@ def decide(
     domain: str | None = None,
     reason: str | None = None,
     comment: str | None = None,
+    rationale: str | None = None,
     arts: AbstractEakgArtifactStore | None = None,
 ) -> dict[str, Any]:
     t0_decide = time.perf_counter()
@@ -248,6 +253,151 @@ def decide(
                     "updated_at": now,
                 },
             )
+
+    if action == "approve":
+        from packages.eakg.semantic.release import compute_concept_iri
+        from packages.eakg.semantic.state import mint_concept_id
+
+        existing_cid = getattr(current, "concept_id", None)
+        cid_val = str(existing_cid).strip() if existing_cid else mint_concept_id(candidate_id)
+        existing_iri = getattr(current, "concept_iri", None)
+        if existing_iri:
+            iri_val = str(existing_iri).strip()
+        else:
+            layer_name = str(getattr(current, "layer", None) or "ontology")
+            if layer_name != "ontology":
+                from packages.eakg.semantic.release import rebuild as semantic_rebuild
+
+                domain_states = semantic_rebuild(store, resolved, layer=layer_name)
+            else:
+                domain_states = states
+            taken_iris = {
+                str(getattr(s, "concept_iri", "") or "")
+                for k, s in domain_states.items()
+                if k != candidate_id and getattr(s, "concept_iri", None)
+            }
+            taken_iris.discard("")
+            iri_val = compute_concept_iri(
+                resolved,
+                str(getattr(current, "kind", "concept") or "concept"),
+                str(getattr(current, "pref_label", None) or getattr(current, "label", candidate_id)),
+                cid_val,
+                existing_iris=taken_iris,
+            )
+        event["concept_id"] = cid_val
+        event["concept_iri"] = iri_val
+
+    if action in SENSE_DECIDE_ACTIONS:
+        effective_rationale = str(rationale or reason or "").strip()
+        if not effective_rationale:
+            raise ValueError(f"{action} requires a non-empty rationale")
+        event["rationale"] = effective_rationale
+        if action == "different_concept":
+            # Move selected definition_ids onto a new child candidate (real split).
+            from packages.eakg.semantic.state import (
+                normalize_label,
+                semantic_repository_id,
+                signature,
+            )
+
+            patch = dict(patch or {})
+            move_ids = [str(x) for x in (patch.get("definition_ids") or []) if str(x).strip()]
+            parent_defs = [
+                d
+                for d in (getattr(current, "definitions", None) or [])
+                if isinstance(d, dict) and str(d.get("definition_id") or "").strip()
+            ]
+            parent_ids = {str(d["definition_id"]) for d in parent_defs}
+            if not move_ids:
+                raise ValueError(
+                    "different_concept requires patch.definition_ids "
+                    "(definitions that form the new concept)"
+                )
+            if not set(move_ids) <= parent_ids:
+                raise ValueError("different_concept definition_ids must belong to the candidate")
+            if set(move_ids) == parent_ids:
+                raise ValueError(
+                    "different_concept must leave at least one definition on the parent"
+                )
+            taken_cids = {
+                str(getattr(s, "concept_id", "") or "")
+                for s in states.values()
+                if getattr(s, "concept_id", None)
+            }
+            taken_cids.discard("")
+            supplied = str(patch.get("concept_id") or "").strip()
+            if supplied:
+                if supplied in taken_cids:
+                    raise ValueError(f"concept_id already in use: {supplied}")
+                minted = supplied
+            else:
+                minted = f"cid-{uuid.uuid4().hex[:12]}"
+                while minted in taken_cids:
+                    minted = f"cid-{uuid.uuid4().hex[:12]}"
+
+            layer = str(getattr(current, "layer", None) or "vocabulary")
+            child_label = str(patch.get("label") or getattr(current, "label", "")).strip()
+            if not child_label:
+                raise ValueError("different_concept child needs a label")
+            kind = str(patch.get("kind") or getattr(current, "kind", "concept"))
+            child_sig = signature(resolved, kind, child_label, layer=layer)
+            # Avoid colliding with an existing candidate_id in this domain.
+            if child_sig in states and child_sig != candidate_id:
+                child_sig = f"{child_sig}-{minted.replace('cid-', '')[:8]}"
+            moved_defs = [dict(d) for d in parent_defs if str(d["definition_id"]) in set(move_ids)]
+            moved_hashes = {
+                str(r)
+                for d in moved_defs
+                for r in (d.get("evidence_refs") or [])
+                if r
+            }
+            parent_ev = list(getattr(current, "evidence", []) or [])
+            child_ev = [
+                e
+                for e in parent_ev
+                if isinstance(e, dict) and str(e.get("quote_hash") or "") in moved_hashes
+            ]
+            if not child_ev:
+                child_ev = parent_ev
+            child_defn = str(moved_defs[0].get("text") or "") if moved_defs else ""
+            now = utc_now_iso()
+            repo = (
+                ontology_repository_id(resolved)
+                if layer == "ontology"
+                else semantic_repository_id(resolved, layer)
+            )
+            store.append_proposal(
+                repo,
+                {
+                    "candidate_id": child_sig,
+                    "domain": resolved,
+                    "layer": layer,
+                    "kind": kind,
+                    "label": child_label,
+                    "pref_label": child_label,
+                    "alt_labels": [],
+                    "hidden_labels": [],
+                    "definition": child_defn,
+                    "definitions": moved_defs,
+                    "normalized_label": normalize_label(child_label),
+                    "signature": child_sig,
+                    "status": "proposed",
+                    "source": "different_concept",
+                    "proposed_by": reviewer,
+                    "suggested_layer": str(
+                        getattr(current, "suggested_layer", None) or "vocabulary"
+                    ),
+                    "concept_id": minted,
+                    "evidence": child_ev,
+                    "created_at": now,
+                    "updated_at": now,
+                },
+            )
+            event["concept_id"] = minted
+            event["child_candidate_id"] = child_sig
+            patch["definition_ids"] = move_ids
+            patch["child_candidate_id"] = child_sig
+            event["patch"] = patch
 
     if patch is not None:
         event["patch"] = patch

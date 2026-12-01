@@ -1158,6 +1158,17 @@ every contextual definition with provenance:
    resource-valued `skos:definition` nodes (`rdf:value`, `skos:scopeNote`,
    `prov:wasDerivedFrom`) linked via `loanops:appliesInContext` to
    `org:OrganizationalUnit`, `loanops:Application`, and `loanops:BusinessProcess`.
+   Only steward-approved contextual definitions are published or returned as
+   authoritative by resolve.
+6. **Predicate gaps (Phase 4):** Do not map `supported_by_api` /
+   `implemented_by_capability` onto `loanops:implementedBy` (domain Capability,
+   range APIOperation). These remain in `RELATION_PREDICATE_GAPS` and are
+   reified as `ConceptRelationship` with `hasReviewStatus=gap_pending_adr`
+   until a follow-up ADR mints a correct predicate.
+7. **Sense split (`different_concept`):** Requires `patch.definition_ids` naming
+   a proper subset of the parent's definitions; materializes a child candidate
+   and moves those definitions. Never stamps a new `concept_id` onto the parent
+   alone.
 
 **Context:** Currently `signature` collapses distinct senses of homonyms like
 `"Customer"` (Billing vs Support), and `aggregator.py` / `fold_candidates` keep

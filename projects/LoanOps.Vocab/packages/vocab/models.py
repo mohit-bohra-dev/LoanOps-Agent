@@ -94,6 +94,7 @@ class CandidateEvidence(BaseModel):
 
 ContextSource = Literal["curated_map", "llm_inferred", "steward"]
 DefinitionStatus = Literal["unverified", "approved", "rejected", "conflicting"]
+RelationOrigin = Literal["extracted", "inferred", "steward"]
 
 
 class DefinitionContext(BaseModel):
@@ -151,6 +152,9 @@ class CandidateRelationHint(BaseModel):
     confidence: float
     reason: str
     requires_review: bool = True
+    origin: RelationOrigin = "inferred"
+    context: DefinitionContext | None = None
+    evidence_refs: list[str] = Field(default_factory=list)
 
 
 class ScoringBreakdown(BaseModel):

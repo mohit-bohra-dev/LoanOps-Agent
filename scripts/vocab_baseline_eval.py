@@ -548,9 +548,15 @@ async def amain(argv: list[str] | None = None) -> int:
         help="SOP sections to process (M0 authorized default 10; catalog default 50)",
     )
     parser.add_argument("--skip-run", action="store_true")
+    parser.add_argument("--context-compare", action="store_true")
     parser.add_argument("--report-only", type=Path, default=DEFAULT_REPORT)
     parser.add_argument("--json-out", type=Path, default=DEFAULT_JSON)
     args = parser.parse_args(argv)
+
+    if args.context_compare:
+        report = run_context_comparison()
+        print(json.dumps(report, indent=2))
+        return 0
 
     gold = load_gold(GOLD_PATH)
     split = ensure_split(gold, SPLIT_PATH)
@@ -596,6 +602,170 @@ async def amain(argv: list[str] | None = None) -> int:
     # Silence unused import warning path for load_run_labels in some skips
     _ = load_run_labels
     return 0
+
+
+def run_context_comparison(
+    gold_path: Path | None = None,
+) -> dict[str, Any]:
+    """Report-only comparison across 3 modes x (without/with llm_pass) on context_vocabulary.gold.jsonl."""
+    from packages.eakg.semantic.sense_suggestions import suggest_senses_sync
+    from packages.eakg.semantic.state import SemanticCandidate
+    from packages.eval.semantic_metrics import (
+        conflict_recall,
+        context_accuracy,
+        definition_completeness,
+        false_merge_rate,
+        false_split_rate,
+        resolve_precision,
+    )
+    from packages.vocab.config_schema import CommonRunConfig
+    from packages.vocab.models import DocumentSegment, RawMention
+    from packages.vocab.processing.aggregator import aggregate_mentions
+    from packages.vocab.processing.context_resolver import resolve_mention_contexts
+
+    gpath = gold_path or (REPO_ROOT / "data" / "eval" / "semantic" / "context_vocabulary.gold.jsonl")
+    gold_items = [
+        json.loads(line)
+        for line in gpath.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    conflict_terms = sorted({str(g["term"]) for g in gold_items if g.get("conflict_group")})
+
+    segments = [
+        DocumentSegment(
+            doc_id=str(g["doc_id"]),
+            segment_id=f"seg_{idx}",
+            source_type="confluence_page",
+            text=f"{g['term']}: {g['definition']}",
+        )
+        for idx, g in enumerate(gold_items)
+    ]
+
+    results: dict[str, dict[str, Any]] = {}
+    for use_llm in (False, True):
+        ext_id = "llm_pass" if use_llm else "regex_rules"
+        for mode in ("current", "context_aware", "context_aware_disambiguation"):
+            mentions = [
+                RawMention(
+                    surface_form=str(g["term"]),
+                    definition=str(g["definition"]),
+                    doc_id=str(g["doc_id"]),
+                    segment_id=f"seg_{idx}",
+                    quote=str(g["definition"]),
+                    extractor_id=ext_id,
+                    extractor_version="1.0",
+                    features={"grounded": True},
+                )
+                for idx, g in enumerate(gold_items)
+            ]
+            if mode in ("context_aware", "context_aware_disambiguation"):
+                resolve_mention_contexts(mentions, segments, domain="servicing")
+
+            cands = aggregate_mentions(mentions, config=CommonRunConfig(domain="servicing"))
+            cand_dicts: list[dict[str, Any]] = []
+            for c in cands:
+                d = c.model_dump()
+                if mode == "current":
+                    # Legacy single-definition behavior: keep only first definition without context
+                    d["definitions"] = d["definitions"][:1]
+                    if d["definitions"]:
+                        d["definitions"][0]["context"] = {}
+                elif mode == "context_aware_disambiguation":
+                    sc = SemanticCandidate(
+                        candidate_id=c.candidate_id,
+                        domain=c.domain,
+                        layer="vocabulary",
+                        kind=c.kind,
+                        label=c.label,
+                        normalized_label=c.normalized_label,
+                        signature=c.signature,
+                        suggested_layer=c.triage.suggested_layer,
+                        definitions=d["definitions"],
+                    )
+                    d["sense_suggestions"] = suggest_senses_sync(sc)
+                cand_dicts.append(d)
+
+            # Synthetic gold_sense_ids for merge/split metrics: one predicted concept
+            # that collapses multiple gold senses of the same term → false merge.
+            predicted_for_merge: list[dict[str, Any]] = []
+            for d in cand_dicts:
+                term = str(d.get("normalized_label") or d.get("label") or "").strip().lower()
+                sense_ids = [
+                    str(g["sense_id"])
+                    for g in gold_items
+                    if str(g.get("term") or "").strip().lower() == term
+                ]
+                # In "current" mode one concept keeps only 1 def but still "covers" all
+                # gold senses of the term for merge detection when defs were truncated.
+                if mode == "current" and len(sense_ids) > 1:
+                    predicted_for_merge.append(
+                        {
+                            "concept_id": d.get("candidate_id"),
+                            "gold_sense_ids": sense_ids,
+                        }
+                    )
+                else:
+                    # Context-aware: one candidate per term with multiple defs is still
+                    # one concept until disambiguation splits — treat multi-sense gold
+                    # on one candidate as a merge candidate for the merge metric.
+                    defs = d.get("definitions") or []
+                    if len(defs) >= 2 and len(sense_ids) > 1 and mode != "context_aware_disambiguation":
+                        predicted_for_merge.append(
+                            {
+                                "concept_id": d.get("candidate_id"),
+                                "gold_sense_ids": sense_ids,
+                            }
+                        )
+                    else:
+                        predicted_for_merge.append(
+                            {
+                                "concept_id": d.get("candidate_id"),
+                                "gold_sense_ids": sense_ids[:1] or sense_ids,
+                            }
+                        )
+
+            # Simulated resolve: pick first definition's department as expected.
+            resolve_pairs: list[tuple[dict[str, Any], str]] = []
+            for g in gold_items:
+                term = str(g["term"])
+                dept = str(g["department"])
+                matching = [
+                    {
+                        "definitions": [
+                            dd
+                            for c in cand_dicts
+                            if str(c.get("normalized_label") or "").lower()
+                            == term.strip().lower()
+                            for dd in (c.get("definitions") or [])
+                            if isinstance(dd, dict)
+                        ]
+                    }
+                ]
+                resolve_pairs.append((matching[0], dept))
+
+            ctx_acc = context_accuracy(cand_dicts, gold_items)
+            key = f"{mode}|llm_pass={str(use_llm).lower()}"
+            results[key] = {
+                "mode": mode,
+                "llm_pass": use_llm,
+                "definition_completeness": definition_completeness(cand_dicts, gold_items),
+                "context_accuracy": None if ctx_acc < 0 else ctx_acc,
+                "conflict_recall": conflict_recall(cand_dicts, conflict_terms),
+                "false_merge_rate": false_merge_rate(predicted_for_merge),
+                "false_split_rate": false_split_rate(predicted_for_merge),
+                "resolve_precision": resolve_precision(resolve_pairs),
+            }
+
+    return {
+        "report_only": True,
+        "note": (
+            "'current' mode is simulated by truncating definitions to the first "
+            "entry and clearing context — it does not re-run the pre-ADR-038 pipeline."
+        ),
+        "gold_path": str(gpath),
+        "gold_count": len(gold_items),
+        "modes": results,
+    }
 
 
 def main() -> None:

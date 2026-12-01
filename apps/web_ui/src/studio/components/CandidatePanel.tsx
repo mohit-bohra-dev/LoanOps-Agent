@@ -4,10 +4,20 @@ import {
   candidateHistory,
   decideCandidate,
   formatApiError,
+  getSenseSuggestions,
   listCandidates,
 } from "../api";
-import type { Candidate, HistoryEvent, SemanticLayer } from "../types";
+import type { Candidate, HistoryEvent, SemanticLayer, SenseSuggestion } from "../types";
 import { EvidenceDrawer } from "./EvidenceDrawer";
+
+const SENSE_ACTIONS = [
+  "same_concept",
+  "contextual_definition",
+  "different_concept",
+  "related_concept",
+  "insufficient_evidence",
+  "needs_clarification",
+] as const;
 
 const STATUS_COLORS: Record<string, string> = {
   pending_review: "bg-amber-500/20 text-amber-200 border-amber-500/40",
@@ -39,6 +49,9 @@ export function CandidatePanel({ domain, layer, reviewer, apiKey, setNote }: Pro
   const [history, setHistory] = useState<HistoryEvent[]>([]);
   const [evidence, setEvidence] = useState<Candidate["evidence"] | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [senseRationale, setSenseRationale] = useState("");
+  const [senseSuggestionsMap, setSenseSuggestionsMap] = useState<Record<string, SenseSuggestion[]>>({});
+  const [splitDefIds, setSplitDefIds] = useState<string[]>([]);
   const [modifyLabel, setModifyLabel] = useState("");
   const [altTargetId, setAltTargetId] = useState("");
   const [splitLabelB, setSplitLabelB] = useState("");
@@ -79,7 +92,7 @@ export function CandidatePanel({ domain, layer, reviewer, apiKey, setNote }: Pro
   async function decide(
     c: Candidate,
     action: string,
-    opts?: { reason?: string; merge_into?: string; patch?: Record<string, unknown> },
+    opts?: { reason?: string; rationale?: string; merge_into?: string; patch?: Record<string, unknown> },
   ) {
     if (!apiKey) {
       setNote("Set X-API-Key with ontology.review scope.");
@@ -89,18 +102,48 @@ export function CandidatePanel({ domain, layer, reviewer, apiKey, setNote }: Pro
       setNote("Reject requires a reason.");
       return;
     }
+    const isSenseAction = (SENSE_ACTIONS as readonly string[]).includes(action);
+    if (isSenseAction && !(opts?.rationale || senseRationale).trim()) {
+      setNote(`${action} requires a rationale.`);
+      return;
+    }
+    let patch = opts?.patch;
+    if (action === "different_concept") {
+      const ids = (patch?.definition_ids as string[] | undefined) ?? splitDefIds;
+      if (!ids.length) {
+        setNote("different_concept requires selecting definition(s) to move to the new concept.");
+        return;
+      }
+      patch = { ...(patch || {}), definition_ids: ids };
+    }
     setBusy(true);
     try {
       const updated = await decideCandidate(apiKey, c, action, reviewer, {
         reason: opts?.reason || rejectReason || undefined,
+        rationale: opts?.rationale || (isSenseAction ? senseRationale.trim() : undefined),
         merge_into: opts?.merge_into,
-        patch: opts?.patch,
+        patch,
       });
       setNote(`${action} ok: ${updated.label || c.label}`);
       setRejectReason("");
+      if (isSenseAction) {
+        setSenseRationale("");
+        setSplitDefIds([]);
+      }
       await load();
       setSelected(updated);
       setHistory(await candidateHistory(updated.candidate_id, domain));
+      if (layer === "vocabulary") {
+        try {
+          const sugg = await getSenseSuggestions(domain, updated.candidate_id);
+          setSenseSuggestionsMap((prev) => ({
+            ...prev,
+            ...(sugg as Record<string, SenseSuggestion[]>),
+          }));
+        } catch {
+          /* ignore */
+        }
+      }
     } catch (err) {
       setNote(formatApiError(err));
       if (err instanceof ApiError && err.status === 409) await load();
@@ -112,11 +155,29 @@ export function CandidatePanel({ domain, layer, reviewer, apiKey, setNote }: Pro
   async function openDetail(c: Candidate) {
     setSelected(c);
     setModifyLabel(c.label);
+    setSplitDefIds([]);
     try {
       setHistory(await candidateHistory(c.candidate_id, domain));
     } catch {
       setHistory([]);
     }
+    if (layer === "vocabulary") {
+      try {
+        const sugg = await getSenseSuggestions(domain, c.candidate_id);
+        setSenseSuggestionsMap((prev) => ({
+          ...prev,
+          ...(sugg as Record<string, SenseSuggestion[]>),
+        }));
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  async function setDefinitionStatus(c: Candidate, definitionId: string, status: string) {
+    await decide(c, "modify", {
+      patch: { definition_status: { definition_id: definitionId, status } },
+    });
   }
 
   return (
@@ -184,7 +245,16 @@ export function CandidatePanel({ domain, layer, reviewer, apiKey, setNote }: Pro
                   onClick={() => void openDetail(c)}
                 >
                   <td className="px-3 py-1.5 max-w-[18rem] truncate" title={c.definition || c.label}>
-                    {c.label}
+                    <span>{c.label}</span>
+                    {((c.definitions?.length ?? 0) >= 2 ||
+                      c.definitions?.some((d) => d.status === "conflicting")) && (
+                      <span
+                        className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/15 text-amber-200"
+                        title="Multiple contextual definitions or sense conflict"
+                      >
+                        {c.definitions?.length ?? 0} definitions
+                      </span>
+                    )}
                   </td>
                   <td className="font-mono">{c.kind}</td>
                   <td>
@@ -449,6 +519,148 @@ export function CandidatePanel({ domain, layer, reviewer, apiKey, setNote }: Pro
               >
                 Defer
               </button>
+            </div>
+
+            <div>
+              <div className="text-text-muted uppercase tracking-wider text-[10px] mb-1">
+                Definitions ({selected.definitions?.length ?? 0})
+              </div>
+              {(() => {
+                const defs = selected.definitions ?? [];
+                const suggs =
+                  selected.sense_suggestions && selected.sense_suggestions.length > 0
+                    ? selected.sense_suggestions
+                    : (senseSuggestionsMap[selected.candidate_id] ?? []);
+                const hasConflict =
+                  defs.length >= 2 ||
+                  defs.some((d) => d.status === "conflicting") ||
+                  suggs.length > 0;
+                const grouped = new Map<string, typeof defs>();
+                for (const d of defs) {
+                  const ctxKey =
+                    [d.context?.department, d.context?.application, d.context?.process]
+                      .filter(Boolean)
+                      .join(" / ") || "Unscoped";
+                  grouped.set(ctxKey, [...(grouped.get(ctxKey) ?? []), d]);
+                }
+                return (
+                  <div className="space-y-2">
+                    {hasConflict && (
+                      <div className="inline-block text-[10px] px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/15 text-amber-200">
+                        Sense review needed ({defs.length} definitions)
+                      </div>
+                    )}
+                    {defs.length > 0 ? (
+                      <div
+                        className={
+                          defs.length >= 2
+                            ? "grid grid-cols-1 md:grid-cols-2 gap-1.5"
+                            : "space-y-1.5"
+                        }
+                      >
+                        {Array.from(grouped.entries()).map(([ctxKey, items]) => (
+                          <div key={ctxKey} className="border border-surface-3 rounded p-2 space-y-1">
+                            <div className="font-mono text-[10px] text-sky-300">{ctxKey}</div>
+                            {items.map((d) => (
+                              <div key={d.definition_id} className="space-y-0.5">
+                                <label className="flex items-start gap-1.5 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    className="mt-1"
+                                    checked={splitDefIds.includes(d.definition_id)}
+                                    onChange={(e) => {
+                                      setSplitDefIds((prev) =>
+                                        e.target.checked
+                                          ? [...prev, d.definition_id]
+                                          : prev.filter((id) => id !== d.definition_id),
+                                      );
+                                    }}
+                                    title="Select to move with different_concept"
+                                  />
+                                  <span className="text-text-primary">{d.text}</span>
+                                </label>
+                                <div className="font-mono text-[10px] text-text-muted">
+                                  {d.status || "unverified"} · {d.context_source || "curated_map"}
+                                </div>
+                                <div className="flex gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={busy || d.status === "approved"}
+                                    className="px-1.5 py-0.5 rounded border border-emerald-500/40 text-emerald-200 text-[10px] disabled:opacity-50"
+                                    onClick={() =>
+                                      void setDefinitionStatus(selected, d.definition_id, "approved")
+                                    }
+                                  >
+                                    Approve def
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy || d.status === "rejected"}
+                                    className="px-1.5 py-0.5 rounded border border-red-500/40 text-red-200 text-[10px] disabled:opacity-50"
+                                    onClick={() =>
+                                      void setDefinitionStatus(selected, d.definition_id, "rejected")
+                                    }
+                                  >
+                                    Reject def
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-text-muted">No contextual definitions recorded.</div>
+                    )}
+                    {suggs.length > 0 && (
+                      <div className="space-y-1">
+                        {suggs.map((s, idx) => (
+                          <div
+                            key={idx}
+                            className="border border-sky-500/30 bg-sky-500/10 rounded p-1.5 text-[11px]"
+                          >
+                            <span className="font-mono text-sky-200">{s.suggested_action}</span>:{" "}
+                            {s.reason}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="space-y-1 pt-1">
+                      <label className="text-text-muted block">Sense decision rationale</label>
+                      <input
+                        className="w-full bg-surface-0 border border-surface-3 rounded px-2 py-1"
+                        value={senseRationale}
+                        onChange={(e) => setSenseRationale(e.target.value)}
+                        placeholder="required for sense actions"
+                      />
+                      <div className="text-[10px] text-text-muted">
+                        Check definitions above, then use different_concept to move them to a new concept.
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {SENSE_ACTIONS.map((act) => (
+                          <button
+                            key={act}
+                            type="button"
+                            disabled={
+                              busy ||
+                              !senseRationale.trim() ||
+                              (act === "different_concept" &&
+                                (splitDefIds.length === 0 ||
+                                  splitDefIds.length >= (selected.definitions?.length ?? 0)))
+                            }
+                            className="px-1.5 py-0.5 rounded border border-sky-500/40 text-sky-200 text-[10px] disabled:opacity-50"
+                            onClick={() =>
+                              void decide(selected, act, { rationale: senseRationale.trim() })
+                            }
+                          >
+                            {act}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             <div>
