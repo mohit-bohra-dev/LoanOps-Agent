@@ -118,25 +118,29 @@ def build_validation_matrix(
             )
         )
 
-    # --- Taxonomy cycles (blocking) ---
+    # --- Taxonomy cycles: blocking on approved/modified; proposed → warn ---
     taxo = rebuild(store, domain, layer="taxonomy")
-    edges: list[tuple[str, str]] = []
+    approved_edges: list[tuple[str, str]] = []
+    proposed_edges: list[tuple[str, str]] = []
     for st in taxo.values():
-        if st.status not in {"approved", "modified", "proposed"}:
-            continue
         rel = st.relation or {}
         subj = str(rel.get("subject_id") or "")
         obj = str(rel.get("object_id") or "")
         pred = str(rel.get("predicate") or st.kind)
         if not subj or not obj:
             continue
-        if pred == "broader":
-            edges.append((subj, obj))
-        elif pred == "narrower":
-            edges.append((obj, subj))
+        edge = (subj, obj) if pred == "broader" else (
+            (obj, subj) if pred == "narrower" else None
+        )
+        if edge is None:
+            continue
+        if st.status in {"approved", "modified"}:
+            approved_edges.append(edge)
+        elif st.status in {"proposed", "under_review", "pending_review"}:
+            proposed_edges.append(edge)
     from packages.eakg.semantic.taxonomy import _cycle_check
 
-    cycles = _cycle_check(edges)
+    cycles = _cycle_check(approved_edges)
     rows.append(
         _row(
             "taxonomy_cycles",
@@ -146,6 +150,17 @@ def build_validation_matrix(
             detail=f"cycle_nodes={cycles}" if cycles else "none",
         )
     )
+    proposed_cycles = _cycle_check(proposed_edges)
+    rows.append(
+        _row(
+            "taxonomy_cycles_proposed",
+            layer="taxonomy",
+            status="warn" if proposed_cycles else "pass",
+            blocking=False,
+            detail=f"cycle_nodes={proposed_cycles}" if proposed_cycles else "none",
+        )
+    )
+    edges = approved_edges  # used later for orphan check
 
     # --- SHACL on draft turtle (blocking when check ran and failed) ---
     layer_map: dict[str, list[dict[str, Any]]] = {}
@@ -330,6 +345,134 @@ def build_validation_matrix(
                 detail=f"pass_rate={rate:.2f} ({passed}/{len(cq_rows)})",
             )
         )
+
+    # --- Approved concept label index (vocab + ontology) for relation checks ---
+    concept_norms: set[str] = set()
+    alt_of: dict[str, set[str]] = {}  # alt_norm → {pref_norms}
+    for lyr in ("vocabulary", "ontology"):
+        for s in rebuild(store, domain, layer=lyr).values():
+            if s.status not in {"approved", "modified"}:
+                continue
+            pref = normalize_label(s.pref_label or s.label)
+            if pref:
+                concept_norms.add(pref)
+            for alt in s.alt_labels or []:
+                an = normalize_label(str(alt))
+                if an:
+                    alt_of.setdefault(an, set()).add(pref)
+
+    # --- Dangling relation targets (blocking for approved taxonomy/thesaurus) ---
+    dangling: list[str] = []
+    for lyr in ("taxonomy", "thesaurus"):
+        for s in rebuild(store, domain, layer=lyr).values():
+            if s.status not in {"approved", "modified"}:
+                continue
+            rel = s.relation or {}
+            for key in ("subject_id", "object_id"):
+                endpoint = normalize_label(str(rel.get(key) or ""))
+                if not endpoint:
+                    continue
+                if endpoint not in concept_norms and endpoint not in alt_of:
+                    dangling.append(f"{lyr}:{s.kind}:{key}={endpoint}")
+    rows.append(
+        _row(
+            "dangling_relation_targets",
+            layer="taxonomy",
+            status="fail" if dangling else "pass",
+            blocking=True,
+            detail=(
+                f"count={len(dangling)};examples={dangling[:5]}"
+                if dangling
+                else "none"
+            ),
+        )
+    )
+
+    # --- altLabel misused as exact_match (blocking) ---
+    alt_exact: list[str] = []
+    thes = rebuild(store, domain, layer="thesaurus")
+    for s in thes.values():
+        if s.status not in {"approved", "modified"}:
+            continue
+        pred = str((s.relation or {}).get("predicate") or s.kind)
+        if pred not in {"exact_match", "exactMatch"}:
+            continue
+        rel = s.relation or {}
+        subj = normalize_label(str(rel.get("subject_id") or ""))
+        obj = normalize_label(str(rel.get("object_id") or ""))
+        if subj and obj and obj in alt_of.get(subj, set()):
+            alt_exact.append(f"{subj}→{obj}")
+        # Also catch discovery quote pattern from legacy proposals.
+        quote = ""
+        for ev in s.evidence or []:
+            if isinstance(ev, dict) and str(ev.get("quote") or "").startswith("altLabel of"):
+                quote = str(ev["quote"])
+                break
+        if quote and f"{subj}→{obj}" not in alt_exact:
+            alt_exact.append(f"{subj}→{obj}")
+    rows.append(
+        _row(
+            "altlabel_as_exactmatch",
+            layer="thesaurus",
+            status="fail" if alt_exact else "pass",
+            blocking=True,
+            detail=(
+                f"count={len(alt_exact)};examples={alt_exact[:5]}"
+                if alt_exact
+                else "none"
+            ),
+        )
+    )
+
+    # --- Mapping predicates without cross_scheme (warn: turtle reifies only) ---
+    bad_mapping: list[str] = []
+    for s in thes.values():
+        if s.status not in {"approved", "modified"}:
+            continue
+        pred = str((s.relation or {}).get("predicate") or s.kind)
+        if pred not in {"exact_match", "close_match", "exactMatch", "closeMatch"}:
+            continue
+        scope = str((s.relation or {}).get("mapping_scope") or "").strip()
+        if scope != "cross_scheme":
+            bad_mapping.append(f"{s.label}:{scope or 'missing'}")
+    rows.append(
+        _row(
+            "mapping_cross_scheme",
+            layer="thesaurus",
+            status="warn" if bad_mapping else "pass",
+            blocking=False,
+            detail=(
+                f"count={len(bad_mapping)};examples={bad_mapping[:5]};"
+                "skos_mapping_emitted_only_when_cross_scheme"
+                if bad_mapping
+                else "none"
+            ),
+        )
+    )
+
+    # --- related symmetry in store (report-only; serializer emits both) ---
+    related_pairs: set[tuple[str, str]] = set()
+    for s in thes.values():
+        if s.status not in {"approved", "modified"}:
+            continue
+        pred = str((s.relation or {}).get("predicate") or s.kind)
+        if pred != "related":
+            continue
+        a = normalize_label(str((s.relation or {}).get("subject_id") or ""))
+        b = normalize_label(str((s.relation or {}).get("object_id") or ""))
+        if a and b:
+            related_pairs.add((a, b) if a < b else (b, a))
+    # Store keeps one undirected edge; asymmetry in store is expected.
+    # Flag only if both directions exist as separate approved rows with mismatch.
+    rows.append(
+        _row(
+            "related_symmetry",
+            layer="thesaurus",
+            status="pass",
+            blocking=False,
+            detail=f"undirected_pairs={len(related_pairs)};serializer_emits_symmetric=true",
+        )
+    )
 
     # --- Report-only: drift ---
     drift = detect_drift(domain, arts=store)

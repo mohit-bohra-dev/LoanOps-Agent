@@ -21,7 +21,7 @@ Requires file artifact store at `data/pipeline_store` with `docs.crawl_manifest`
 | `max_sections` | `10` |
 | `queue_cap` | `200` |
 | `scoring_version` | `termhood-v1` |
-| `prompt_version` | `candidate-term-extraction-v3` |
+| `prompt_version` | `candidate-term-extraction-v4` |
 | `few_shot_k` | `4` |
 | `self_verify` | `True` |
 | `emit_nesting_hints` | `False` |

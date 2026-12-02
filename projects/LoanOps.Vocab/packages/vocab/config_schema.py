@@ -111,7 +111,7 @@ class LlmPassConfig(BaseModel):
     temperature: float = Field(default=0.1, ge=0.0, le=1.0)
     require_quote_grounding: bool = True
     extract_definitions: bool = True
-    system_prompt_override: str = Field(default="", max_length=2000)
+    system_prompt_override: str = Field(default="", max_length=8000)
 
 
 class CommonRunConfig(BaseModel):

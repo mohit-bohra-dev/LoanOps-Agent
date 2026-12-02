@@ -101,11 +101,35 @@ def _reserve_prev_iris(
     return prev_iris, prev_by_cid
 
 
+_EDGE_KINDS = frozenset(
+    {
+        "broader",
+        "narrower",
+        "related",
+        "exact_match",
+        "close_match",
+        "exactMatch",
+        "closeMatch",
+    }
+)
+_MAPPING_PREDICATES = frozenset(
+    {"exact_match", "close_match", "exactMatch", "closeMatch"}
+)
+
+
 def _iri_index(candidates: list[dict[str, Any]]) -> dict[str, str]:
-    """Map candidate_id / concept_id → concept_iri for relation target lookup."""
+    """Map candidate_id / concept_id / normalized labels → concept_iri.
+
+    Taxonomy/thesaurus discovery stores normalized labels in subject_id/object_id,
+    so label keys are required for correct concept-to-concept edge resolution.
+    """
     index: dict[str, str] = {}
     for row in candidates:
         if not isinstance(row, dict):
+            continue
+        kind = str(row.get("kind") or "concept")
+        # Edge/relation candidates are not concept endpoints.
+        if kind in _EDGE_KINDS or kind == "relationship":
             continue
         iri = str(row.get("concept_iri") or "").strip()
         if not iri:
@@ -114,7 +138,30 @@ def _iri_index(candidates: list[dict[str, Any]]) -> dict[str, str]:
             ks = str(key or "").strip()
             if ks:
                 index[ks] = iri
+        label = str(row.get("pref_label") or row.get("label") or "").strip()
+        if label:
+            index[label] = iri
+            index[normalize_label(label)] = iri
+        for alt in row.get("alt_labels") or []:
+            alt_s = str(alt).strip()
+            if alt_s:
+                # Alt labels resolve to the same concept (synonym → concept IRI).
+                index[alt_s] = iri
+                index[normalize_label(alt_s)] = iri
     return index
+
+
+def _resolve_iri(key: str, iri_by_id: dict[str, str]) -> str | None:
+    """Resolve a relation endpoint key to a concept IRI, or None if dangling."""
+    ks = str(key or "").strip()
+    if not ks:
+        return None
+    if ks in iri_by_id:
+        return iri_by_id[ks]
+    norm = normalize_label(ks)
+    if norm in iri_by_id:
+        return iri_by_id[norm]
+    return None
 
 
 def register_domain(arts: AbstractEakgArtifactStore, domain: str) -> None:
@@ -285,14 +332,29 @@ def build_domain_turtle(
             if isinstance(rows, list):
                 candidates.extend(rows)
 
-    iri_by_id = _iri_index([c for c in candidates if isinstance(c, dict)])
+    pred_map = {
+        "broader": SKOS.broader,
+        "narrower": SKOS.narrower,
+        "related": SKOS.related,
+        "exactMatch": SKOS.exactMatch,
+        "closeMatch": SKOS.closeMatch,
+        "exact_match": SKOS.exactMatch,
+        "close_match": SKOS.closeMatch,
+    }
+
+    # Pass 1: mint concept IRIs for non-edge rows so label/id index is complete.
     seen_iris: set[str] = set()
+    concept_rows: list[dict[str, Any]] = []
+    edge_rows: list[dict[str, Any]] = []
     for cand in candidates:
         if not isinstance(cand, dict):
             continue
         kind = str(cand.get("kind") or "concept")
         label = str(cand.get("pref_label") or cand.get("label") or "")
         if not label:
+            continue
+        if kind in _EDGE_KINDS:
+            edge_rows.append(cand)
             continue
         cid_val = str(cand.get("concept_id") or cand.get("candidate_id") or "")
         explicit_iri = str(cand.get("concept_iri") or "").strip()
@@ -311,6 +373,77 @@ def build_domain_turtle(
                 existing_iris=seen_iris,
             )
         seen_iris.add(iri_str)
+        row = dict(cand)
+        row["concept_iri"] = iri_str
+        concept_rows.append(row)
+
+    iri_by_id = _iri_index(concept_rows)
+
+    def _reify_relation(
+        *,
+        anchor_iri: str,
+        pred: str,
+        obj_iri: URIRef,
+        origin: str,
+        status: str,
+        rel: dict[str, Any],
+        review_status: str,
+    ) -> None:
+        rel_node = URIRef(f"{anchor_iri}/rel/{_slug(pred)}-{_slug(str(obj_iri).rsplit('/', 1)[-1])}")
+        g.add((rel_node, RDF.type, rel_cls))
+        g.add((rel_node, loanops["relatedConcept"], obj_iri))
+        g.add((rel_node, loanops["relationshipType"], Literal(pred)))
+        g.add((rel_node, loanops["hasReviewStatus"], Literal(review_status)))
+        g.add((rel_node, loanops["source"], Literal(origin or "steward")))
+        scope = str(rel.get("mapping_scope") or "").strip()
+        if scope:
+            g.add((rel_node, loanops["mappingScope"], Literal(scope)))
+        for ev_ref in rel.get("evidence_refs") or []:
+            ev_s = str(ev_ref).strip()
+            if ev_s:
+                g.add(
+                    (
+                        rel_node,
+                        prov_ns["wasDerivedFrom"],
+                        URIRef(loanops[f"evidence/{_slug(ev_s)}"]),
+                    )
+                )
+        rctx_raw = rel.get("context")
+        rctx: dict[str, Any] = rctx_raw if isinstance(rctx_raw, dict) else {}
+        rdept = str(rctx.get("department") or "").strip()
+        if rdept:
+            g.add(
+                (
+                    rel_node,
+                    loanops["appliesInContext"],
+                    URIRef(loanops[f"org/{_slug(rdept)}"]),
+                )
+            )
+        _ = status  # reserved for future steward-status annotations
+
+    def _emit_skos_edge(
+        subj_iri: URIRef,
+        pred: str,
+        obj_iri: URIRef,
+        *,
+        mapping_scope: str,
+    ) -> bool:
+        """Assert SKOS triple(s) when allowed. Return True if asserted."""
+        target_pred = pred_map.get(pred)
+        if target_pred is None:
+            return False
+        if pred in _MAPPING_PREDICATES and mapping_scope != "cross_scheme":
+            return False
+        g.add((subj_iri, target_pred, obj_iri))
+        if pred == "related":
+            g.add((obj_iri, SKOS.related, subj_iri))
+        return True
+
+    # Pass 2: emit concept individuals + embedded relations.
+    for cand in concept_rows:
+        kind = str(cand.get("kind") or "concept")
+        label = str(cand.get("pref_label") or cand.get("label") or "")
+        iri_str = str(cand["concept_iri"])
         iri = URIRef(iri_str)
         owl_type = kind_map.get(kind, concept_cls)
         g.add((iri, RDF.type, owl_type))
@@ -351,7 +484,13 @@ def build_domain_turtle(
             for ev_ref in cdef.get("evidence_refs") or []:
                 ev_s = str(ev_ref).strip()
                 if ev_s:
-                    g.add((def_node, prov_ns["wasDerivedFrom"], URIRef(loanops[f"evidence/{_slug(ev_s)}"])))
+                    g.add(
+                        (
+                            def_node,
+                            prov_ns["wasDerivedFrom"],
+                            URIRef(loanops[f"evidence/{_slug(ev_s)}"]),
+                        )
+                    )
             dept = str(ctx.get("department") or "").strip()
             if dept:
                 dept_iri = URIRef(loanops[f"org/{_slug(dept)}"])
@@ -378,63 +517,75 @@ def build_domain_turtle(
             g.add((iri, RDFS.comment, Literal(label)))
         rel = cand.get("relation")
         if isinstance(rel, dict):
-            pred = str(rel.get("predicate") or "")
-            obj_id = str(rel.get("object_id") or "").strip()
-            obj_label = str(rel.get("object_label") or "").strip()
-            obj = obj_id or obj_label
-            if pred and obj:
-                if obj_id and obj_id in iri_by_id:
-                    obj_iri = URIRef(iri_by_id[obj_id])
-                elif obj_label and obj_label in iri_by_id:
-                    obj_iri = URIRef(iri_by_id[obj_label])
-                else:
-                    obj_iri = URIRef(loanops[f"{domain}/concept/{_slug(obj_label or obj)}"])
-                pred_map = {
-                    "broader": SKOS.broader,
-                    "narrower": SKOS.narrower,
-                    "related": SKOS.related,
-                    "exactMatch": SKOS.exactMatch,
-                    "closeMatch": SKOS.closeMatch,
-                    "exact_match": SKOS.exactMatch,
-                    "close_match": SKOS.closeMatch,
-                }
+            pred = str(rel.get("predicate") or rel.get("kind") or "").strip()
+            if not pred:
+                pred = str(cand.get("kind") or "")
+            obj_key = str(
+                rel.get("object_id") or rel.get("object_label") or ""
+            ).strip()
+            if pred and obj_key:
+                obj_resolved = _resolve_iri(obj_key, iri_by_id)
+                # Mint only for gap/inferred reification display — never for
+                # asserted SKOS triples (dangling → skip assert).
+                minted = URIRef(loanops[f"{domain}/concept/{_slug(obj_key)}"])
+                obj_iri = URIRef(obj_resolved) if obj_resolved else minted
                 origin = str(rel.get("origin") or "").strip().lower()
-                is_inferred = origin == "inferred" and str(rel.get("status") or "").lower() != "approved"
-                target_pred = pred_map.get(pred)
+                rel_status = str(rel.get("status") or "").strip().lower()
+                is_inferred = (
+                    origin == "inferred" and rel_status != "approved"
+                )
                 gap_reason = RELATION_PREDICATE_GAPS.get(pred)
+                mapping_scope = str(rel.get("mapping_scope") or "").strip()
                 if gap_reason:
-                    # Gap predicates: reify only, never assert domain-breaking triples.
-                    rel_node = URIRef(f"{iri_str}/rel/{_slug(pred)}-{_slug(obj)}")
-                    g.add((rel_node, RDF.type, rel_cls))
-                    g.add((rel_node, loanops["relatedConcept"], obj_iri))
-                    g.add((rel_node, loanops["relationshipType"], Literal(pred)))
-                    g.add((rel_node, loanops["hasReviewStatus"], Literal("gap_pending_adr")))
-                    g.add((rel_node, loanops["source"], Literal(origin or "steward")))
+                    _reify_relation(
+                        anchor_iri=iri_str,
+                        pred=pred,
+                        obj_iri=obj_iri,
+                        origin=origin or "steward",
+                        status=rel_status,
+                        rel=rel,
+                        review_status="gap_pending_adr",
+                    )
                 elif is_inferred:
-                    # Inferred relations are reified ConceptRelationship nodes, never asserted.
-                    rel_node = URIRef(f"{iri_str}/rel/{_slug(pred)}-{_slug(obj)}")
-                    g.add((rel_node, RDF.type, rel_cls))
-                    g.add((rel_node, loanops["relatedConcept"], obj_iri))
-                    g.add((rel_node, loanops["relationshipType"], Literal(pred)))
-                    g.add((rel_node, loanops["hasReviewStatus"], Literal("inferred")))
-                    g.add((rel_node, loanops["source"], Literal("inferred")))
-                    for ev_ref in rel.get("evidence_refs") or []:
-                        ev_s = str(ev_ref).strip()
-                        if ev_s:
-                            g.add(
-                                (
-                                    rel_node,
-                                    prov_ns["wasDerivedFrom"],
-                                    URIRef(loanops[f"evidence/{_slug(ev_s)}"]),
-                                )
-                            )
-                    rctx_raw = rel.get("context")
-                    rctx: dict[str, Any] = rctx_raw if isinstance(rctx_raw, dict) else {}
-                    rdept = str(rctx.get("department") or "").strip()
-                    if rdept:
-                        g.add((rel_node, loanops["appliesInContext"], URIRef(loanops[f"org/{_slug(rdept)}"])))
-                elif target_pred is not None:
-                    g.add((iri, target_pred, obj_iri))
+                    _reify_relation(
+                        anchor_iri=iri_str,
+                        pred=pred,
+                        obj_iri=obj_iri,
+                        origin="inferred",
+                        status=rel_status,
+                        rel=rel,
+                        review_status="inferred",
+                    )
+                elif obj_resolved is None:
+                    # Dangling SKOS target — skip assert (no silent mint).
+                    pass
+                elif pred in pred_map:
+                    asserted = _emit_skos_edge(
+                        iri,
+                        pred,
+                        URIRef(obj_resolved),
+                        mapping_scope=mapping_scope,
+                    )
+                    if not asserted and pred in _MAPPING_PREDICATES:
+                        _reify_relation(
+                            anchor_iri=iri_str,
+                            pred=pred,
+                            obj_iri=URIRef(obj_resolved),
+                            origin=origin or "steward",
+                            status=rel_status or "approved",
+                            rel=rel,
+                            review_status="intra_scheme_similarity",
+                        )
+                    elif asserted:
+                        _reify_relation(
+                            anchor_iri=iri_str,
+                            pred=pred,
+                            obj_iri=URIRef(obj_resolved),
+                            origin=origin or "steward",
+                            status=rel_status or "approved",
+                            rel=rel,
+                            review_status="approved",
+                        )
         if cand.get("deprecated") or cand.get("status") == "deprecated":
             g.add((iri, OWL.deprecated, Literal(True)))
         # Competency questions → annotated individuals.
@@ -444,11 +595,67 @@ def build_domain_turtle(
             qtext = str(cand.get("definition") or cand.get("question") or label)
             g.add((iri, RDFS.comment, Literal(qtext)))
             sparql = ""
-            rel = cand.get("relation")
-            if isinstance(rel, dict):
-                sparql = str(rel.get("sparql") or "")
+            rel_cq = cand.get("relation")
+            if isinstance(rel_cq, dict):
+                sparql = str(rel_cq.get("sparql") or "")
             if sparql:
                 g.add((iri, URIRef(loanops["sparqlAsk"]), Literal(sparql)))
+
+    # Pass 3: taxonomy/thesaurus edge candidates → concept-to-concept SKOS.
+    for edge_cand in edge_rows:
+        edge_rel_raw = edge_cand.get("relation")
+        edge_rel: dict[str, Any] = (
+            dict(edge_rel_raw) if isinstance(edge_rel_raw, dict) else {}
+        )
+        pred = str(
+            edge_rel.get("predicate") or edge_cand.get("kind") or ""
+        ).strip()
+        subj_key = str(edge_rel.get("subject_id") or "").strip()
+        obj_key = str(
+            edge_rel.get("object_id") or edge_rel.get("object_label") or ""
+        ).strip()
+        if not pred or not subj_key or not obj_key:
+            continue
+        subj_resolved = _resolve_iri(subj_key, iri_by_id)
+        obj_resolved = _resolve_iri(obj_key, iri_by_id)
+        if subj_resolved is None or obj_resolved is None:
+            # Dangling — no mint, no assert.
+            continue
+        subj_iri = URIRef(subj_resolved)
+        obj_iri = URIRef(obj_resolved)
+        origin = str(edge_rel.get("origin") or "steward").strip().lower()
+        rel_status = str(edge_rel.get("status") or "approved").strip().lower()
+        mapping_scope = str(edge_rel.get("mapping_scope") or "").strip()
+        # Evidence from candidate for provenance reification.
+        if not edge_rel.get("evidence_refs"):
+            refs: list[str] = []
+            for ev in edge_cand.get("evidence") or []:
+                if isinstance(ev, dict) and ev.get("quote_hash"):
+                    refs.append(str(ev["quote_hash"]))
+                elif isinstance(ev, dict) and ev.get("page_id"):
+                    refs.append(str(ev["page_id"]))
+            if refs:
+                edge_rel = {**edge_rel, "evidence_refs": refs}
+        asserted = _emit_skos_edge(
+            subj_iri, pred, obj_iri, mapping_scope=mapping_scope
+        )
+        review_status = "approved" if asserted else (
+            "intra_scheme_similarity"
+            if pred in _MAPPING_PREDICATES
+            else "approved"
+        )
+        if pred in _MAPPING_PREDICATES and mapping_scope != "cross_scheme":
+            review_status = "intra_scheme_similarity"
+        _reify_relation(
+            anchor_iri=subj_resolved,
+            pred=pred,
+            obj_iri=obj_iri,
+            origin=origin,
+            status=rel_status,
+            rel=edge_rel,
+            review_status=review_status,
+        )
+
     turtle: str = g.serialize(format="turtle")
     return turtle
 

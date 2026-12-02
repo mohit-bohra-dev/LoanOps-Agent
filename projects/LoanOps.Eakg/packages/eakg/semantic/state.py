@@ -466,6 +466,8 @@ def fold_candidates(
                 ),
                 signals=dict(row["signals"]) if isinstance(row.get("signals"), dict) else None,
                 composite_score=float(score_raw) if score_raw is not None else None,
+                sense_suggestions=list(row.get("sense_suggestions") or []),
+                sense_decisions=list(row.get("sense_decisions") or []),
             )
         else:
             # Proposals never overwrite steward-owned status / merge_into / revision.
@@ -473,6 +475,12 @@ def fold_candidates(
             existing.kind = str(row.get("kind") or existing.kind)
             existing.evidence = _merge_evidence(existing.evidence, list(row.get("evidence") or []))
             existing.updated_at = str(row.get("updated_at") or existing.updated_at)
+            if row.get("sense_suggestions"):
+                existing.sense_suggestions = list(row["sense_suggestions"])
+            if row.get("sense_decisions"):
+                # Prefer steward decisions from the event stream; only fill if empty.
+                if not existing.sense_decisions:
+                    existing.sense_decisions = list(row["sense_decisions"])
             if row.get("pref_label"):
                 existing.pref_label = str(row["pref_label"])
             if row.get("alt_labels"):
@@ -529,6 +537,12 @@ def fold_candidates(
                 st.concept_id = str(ev["concept_id"])
             if ev.get("concept_iri"):
                 st.concept_iri = str(ev["concept_iri"])
+            # Steward approval stamps relation provenance for taxonomy/thesaurus edges.
+            if st.relation and isinstance(st.relation, dict):
+                rel = dict(st.relation)
+                rel["origin"] = "steward"
+                rel["status"] = "approved"
+                st.relation = rel
         elif action == "reject":
             st.status = "rejected"
         elif action == "unstage":
@@ -586,6 +600,16 @@ def fold_candidates(
                         st.definition = _primary_definition(st.definitions, st.definition)
                 if patch.get("alt_labels") is not None:
                     st.alt_labels = [str(x) for x in patch["alt_labels"] if x]
+                if isinstance(patch.get("relation"), dict):
+                    base = dict(st.relation) if isinstance(st.relation, dict) else {}
+                    base.update(
+                        {
+                            k: v
+                            for k, v in patch["relation"].items()
+                            if v is not None
+                        }
+                    )
+                    st.relation = base
         elif action == "claim":
             st.status = "under_review"
         elif action == "defer":

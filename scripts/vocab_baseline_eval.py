@@ -289,7 +289,7 @@ async def run_discovery(max_sections: int) -> dict[str, Any]:
         "force": True,
         "queue_cap": 200,
         "scoring_version": "termhood-v1",
-        "prompt_version": "candidate-term-extraction-v3",
+        "prompt_version": "candidate-term-extraction-v4",
         "few_shot_k": 4,
         "self_verify": True,
         "emit_nesting_hints": False,  # D2: vocabulary stage only
@@ -362,7 +362,7 @@ def build_report(
             "max_sections": (discovery or {}).get("section_count"),
             "queue_cap": (discovery or {}).get("queue_cap", 200),
             "scoring_version": "termhood-v1",
-            "prompt_version": "candidate-term-extraction-v3",
+            "prompt_version": "candidate-term-extraction-v4",
             "few_shot_k": 4,
             "self_verify": True,
             "emit_nesting_hints": False,
@@ -371,7 +371,7 @@ def build_report(
             "force": True,
         },
         "model_and_prompt": {
-            "prompt_version": "candidate-term-extraction-v3",
+            "prompt_version": "candidate-term-extraction-v4",
             "note": model_note,
             "captured_in_discovery": {
                 k: (discovery or {}).get(k)

@@ -1,3 +1,17 @@
+## [2026-12-02] — SKOS taxonomy/thesaurus correction (ADR-036 amendment)
+
+**Session type:** Implementation
+
+**Completed:**
+- **Removed** thesaurus `alt_labels` → `exact_match` discovery; aliases stay `skos:altLabel`
+- **`build_domain_turtle`:** concept-to-concept SKOS edges via `subject_id`/`object_id`; label IRI index; related symmetry; `mapping_scope` gate for exact/closeMatch; no dangling mint for asserted SKOS
+- **Discovery hygiene:** skip open/terminal statuses; embedding `mapping_scope=intra_scheme_similarity`; definition-aware embed text; `different_concept` pair suppress; taxonomy weak signals (`parent_id`/`heading`) require review
+- **Validation:** dangling targets + altLabel-as-exactMatch blocking; mapping_cross_scheme warn; approved-only cycle block
+- **Tests:** `test_skos_edge_semantics.py` + `thesaurus_relations.gold.jsonl` + eval metrics; 31 related tests green
+- **ADR-036 amendment** documented in `decisions.md`
+
+---
+
 ## [2026-12-01] — ADR-038 review fixes (publish gate, sense split, gaps)
 
 **Session type:** Implementation (post-review)

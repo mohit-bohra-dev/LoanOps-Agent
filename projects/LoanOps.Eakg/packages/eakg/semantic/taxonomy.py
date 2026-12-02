@@ -16,6 +16,13 @@ from packages.eakg.semantic.state import (
     signature,
 )
 
+# Skip re-propose for any open or terminal steward status.
+_SKIP_STATUSES = frozenset(
+    {"proposed", "under_review", "approved", "modified", "rejected", "pending_review"}
+)
+# Structural outline signals are noisier than explicit is-a prose.
+_WEAK_SIGNALS = frozenset({"parent_id", "heading"})
+
 _TYPE_OF = re.compile(
     r"^(.{3,60}?)\s+(is a type of|is a kind of|falls under)\s+(.{3,60})$",
     re.IGNORECASE,
@@ -122,6 +129,8 @@ async def run_taxonomy_discovery(params: dict[str, Any]) -> dict[str, Any]:
                     "quote": f"page {pid} parent_id={parent_id}",
                     "page_id": str(pid),
                     "source": "structural",
+                    "signal": "parent_id",
+                    "requires_review": True,
                 }
             )
 
@@ -146,6 +155,8 @@ async def run_taxonomy_discovery(params: dict[str, Any]) -> dict[str, Any]:
                             "quote": line.strip()[:120],
                             "page_id": str(pid),
                             "source": "structural",
+                            "signal": "type_of",
+                            "requires_review": False,
                         }
                     )
             sm = _SUCH_AS.match(line.strip())
@@ -164,6 +175,8 @@ async def run_taxonomy_discovery(params: dict[str, Any]) -> dict[str, Any]:
                                 "quote": line.strip()[:120],
                                 "page_id": str(pid),
                                 "source": "structural",
+                                "signal": "such_as",
+                                "requires_review": False,
                             }
                         )
 
@@ -196,6 +209,8 @@ async def run_taxonomy_discovery(params: dict[str, Any]) -> dict[str, Any]:
                             "quote": f"h{level} under h{stack[-1][0]}: {hm.group(2).strip()[:80]}",
                             "page_id": str(pid),
                             "source": "structural",
+                            "signal": "heading",
+                            "requires_review": True,
                         }
                     )
             if title_norm:
@@ -237,9 +252,12 @@ async def run_taxonomy_discovery(params: dict[str, Any]) -> dict[str, Any]:
         label = f"{e['subject']} {e['predicate']} {e['object']}"
         kind = e["predicate"]
         sig = signature(domain, kind, label, layer="taxonomy")
-        if sig in existing and existing[sig].status == "rejected":
+        if sig in existing and existing[sig].status in _SKIP_STATUSES:
             continue
         in_cycle = e["subject"] in cycle_nodes or e["object"] in cycle_nodes
+        signal = str(e.get("signal") or "structural")
+        weak = signal in _WEAK_SIGNALS
+        requires_review = bool(e.get("requires_review")) or weak or in_cycle
         cand = {
             "candidate_id": sig,
             "domain": domain,
@@ -254,16 +272,19 @@ async def run_taxonomy_discovery(params: dict[str, Any]) -> dict[str, Any]:
             "confidence": score_confidence(
                 source=e["source"],
                 evidence=[{"page_id": e["page_id"], "quote": e["quote"]}],
-                ambiguous=in_cycle or e["subject"] in duplicate_cats,
+                ambiguous=in_cycle or e["subject"] in duplicate_cats or weak,
                 grounded=True,
             ),
-            "ambiguous": in_cycle,
+            "ambiguous": in_cycle or weak,
             "relation": {
                 "subject_id": e["subject"],
                 "predicate": e["predicate"],
                 "object_id": e["object"],
                 "cycle": in_cycle,
                 "duplicate_category": e["subject"] in duplicate_cats,
+                "signal": signal,
+                "requires_review": requires_review,
+                "origin": "discovered",
             },
             "evidence": [
                 {

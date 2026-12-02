@@ -1,16 +1,16 @@
-# Graph Report - LoanOps-Agent  (2026-12-01)
+# Graph Report - LoanOps-Agent  (2026-12-02)
 
 ## Corpus Check
-- 1577 files · ~1,243,777 words
+- 1610 files · ~1,251,867 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 39523 nodes · 74002 edges · 1990 communities (1784 shown, 206 thin omitted)
-- Extraction: 84% EXTRACTED · 16% INFERRED · 0% AMBIGUOUS · INFERRED: 11515 edges (avg confidence: 0.71)
+- 40720 nodes · 75250 edges · 2046 communities (1829 shown, 217 thin omitted)
+- Extraction: 85% EXTRACTED · 15% INFERRED · 0% AMBIGUOUS · INFERRED: 11548 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e67d3fe6`
+- Built from commit: `a436ea77`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1816,13 +1816,69 @@
 - [[_COMMUNITY_Community 1987|Community 1987]]
 - [[_COMMUNITY_Community 1988|Community 1988]]
 - [[_COMMUNITY_Community 1989|Community 1989]]
+- [[_COMMUNITY_Community 1990|Community 1990]]
+- [[_COMMUNITY_Community 1991|Community 1991]]
+- [[_COMMUNITY_Community 1992|Community 1992]]
+- [[_COMMUNITY_Community 1993|Community 1993]]
+- [[_COMMUNITY_Community 1994|Community 1994]]
+- [[_COMMUNITY_Community 1995|Community 1995]]
+- [[_COMMUNITY_Community 1996|Community 1996]]
+- [[_COMMUNITY_Community 1997|Community 1997]]
+- [[_COMMUNITY_Community 1998|Community 1998]]
+- [[_COMMUNITY_Community 1999|Community 1999]]
+- [[_COMMUNITY_Community 2000|Community 2000]]
+- [[_COMMUNITY_Community 2001|Community 2001]]
+- [[_COMMUNITY_Community 2002|Community 2002]]
+- [[_COMMUNITY_Community 2003|Community 2003]]
+- [[_COMMUNITY_Community 2004|Community 2004]]
+- [[_COMMUNITY_Community 2005|Community 2005]]
+- [[_COMMUNITY_Community 2006|Community 2006]]
+- [[_COMMUNITY_Community 2007|Community 2007]]
+- [[_COMMUNITY_Community 2008|Community 2008]]
+- [[_COMMUNITY_Community 2009|Community 2009]]
+- [[_COMMUNITY_Community 2010|Community 2010]]
+- [[_COMMUNITY_Community 2011|Community 2011]]
+- [[_COMMUNITY_Community 2012|Community 2012]]
+- [[_COMMUNITY_Community 2013|Community 2013]]
+- [[_COMMUNITY_Community 2014|Community 2014]]
+- [[_COMMUNITY_Community 2015|Community 2015]]
+- [[_COMMUNITY_Community 2016|Community 2016]]
+- [[_COMMUNITY_Community 2017|Community 2017]]
+- [[_COMMUNITY_Community 2018|Community 2018]]
+- [[_COMMUNITY_Community 2019|Community 2019]]
+- [[_COMMUNITY_Community 2020|Community 2020]]
+- [[_COMMUNITY_Community 2021|Community 2021]]
+- [[_COMMUNITY_Community 2022|Community 2022]]
+- [[_COMMUNITY_Community 2023|Community 2023]]
+- [[_COMMUNITY_Community 2024|Community 2024]]
+- [[_COMMUNITY_Community 2025|Community 2025]]
+- [[_COMMUNITY_Community 2026|Community 2026]]
+- [[_COMMUNITY_Community 2027|Community 2027]]
+- [[_COMMUNITY_Community 2028|Community 2028]]
+- [[_COMMUNITY_Community 2029|Community 2029]]
+- [[_COMMUNITY_Community 2030|Community 2030]]
+- [[_COMMUNITY_Community 2031|Community 2031]]
+- [[_COMMUNITY_Community 2032|Community 2032]]
+- [[_COMMUNITY_Community 2033|Community 2033]]
+- [[_COMMUNITY_Community 2034|Community 2034]]
+- [[_COMMUNITY_Community 2035|Community 2035]]
+- [[_COMMUNITY_Community 2036|Community 2036]]
+- [[_COMMUNITY_Community 2037|Community 2037]]
+- [[_COMMUNITY_Community 2038|Community 2038]]
+- [[_COMMUNITY_Community 2039|Community 2039]]
+- [[_COMMUNITY_Community 2040|Community 2040]]
+- [[_COMMUNITY_Community 2041|Community 2041]]
+- [[_COMMUNITY_Community 2042|Community 2042]]
+- [[_COMMUNITY_Community 2043|Community 2043]]
+- [[_COMMUNITY_Community 2044|Community 2044]]
+- [[_COMMUNITY_Community 2045|Community 2045]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `_` - 525 edges
 2. `Settings` - 235 edges
 3. `Any` - 209 edges
-4. `AbstractEakgArtifactStore` - 175 edges
-5. `FileEakgArtifactStore` - 150 edges
+4. `AbstractEakgArtifactStore` - 176 edges
+5. `FileEakgArtifactStore` - 154 edges
 6. `FileEakgArtifactStore` - 129 edges
 7. `AbstractEakgArtifactStore` - 119 edges
 8. `str` - 104 edges
@@ -1853,76 +1909,76 @@
 - 1-file cycle: `provider_contracts/provider_contracts/eval_store/mock.py -> provider_contracts/provider_contracts/eval_store/mock.py`
 - 1-file cycle: `provider_contracts/provider_contracts/queue/celery_redis.py -> provider_contracts/provider_contracts/queue/celery_redis.py`
 - 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/eval_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/eval_routes.py`
-- 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/pipeline_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py`
-- 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/kg_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/kg_routes.py`
-- 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/mcp_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py`
 - 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/ontology_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py`
+- 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/mcp_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py`
+- 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/kg_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/kg_routes.py`
+- 2-file cycle: `projects/LoanOps.AgentApi/apps/agent_api/main.py -> projects/LoanOps.AgentApi/apps/agent_api/pipeline_routes.py -> projects/LoanOps.AgentApi/apps/agent_api/main.py`
 
-## Communities (1990 total, 206 thin omitted)
+## Communities (2046 total, 217 thin omitted)
 
 ### Community 0 - "testing.py"
-Cohesion: 0.12
-Nodes (22): Reranker provider protocol — re-exports from provider_contracts., reranker/_base.py, AbstractRerankerProvider, ABC, BaseModel, Abstract base class for re-ranker providers., Contract that every re-ranker adapter must satisfy., Re-rank documents based on relevance to the query. Args: query: The query… (+14 more)
+Cohesion: 0.06
+Nodes (24): google_genai, chat(), AnthropicProvider, Adapter for Anthropic Claude API., AzureOpenAIProvider, Adapter for Azure OpenAI Service. Uses ``openai.AsyncAzureOpenAI`` which…, LLMMessage, BaseModel (+16 more)
 
 ### Community 1 - "Feature Specification: Enterprise App Scale"
-Cohesion: 0.06
-Nodes (28): Every ToolsClientProvider implementation must pass these tests., TestToolsClientProviderContract, provider(), fixture, ToolsClientProvider, Contract tests for the tools client provider., Every ToolsClientProvider implementation must pass these tests., TestToolsClientProviderContract (+20 more)
+Cohesion: 0.07
+Nodes (32): Every ToolsClientProvider implementation must pass these tests., TestToolsClientProviderContract, Not used, Extra tools in ModularToolsClient (not MCP-registered), F18 — Dev-only SQL / wiki / index_docs, ToolsClientProvider, Every ToolsClientProvider implementation must pass these tests., TestToolsClientProviderContract (+24 more)
 
 ### Community 2 - "vis-network.min.js"
 Cohesion: 0.05
-Nodes (34): aT(), Ax(), Bk(), Bx(), cO(), $d(), ey(), fm() (+26 more)
+Nodes (37): qv, aT(), Ax(), Bk(), Bx(), cO(), $d(), ey() (+29 more)
 
 ### Community 3 - "AnalyzerResult"
-Cohesion: 0.03
-Nodes (115): cancel_run(), compare_runs(), create_preset(), EvalBenchmarkRequest, export_run(), get_run(), get_run_candidates(), list_extractors() (+107 more)
+Cohesion: 0.04
+Nodes (64): cancel_run(), compare_runs(), create_preset(), export_run(), get_run(), get_run_candidates(), list_extractors(), list_presets() (+56 more)
 
 ### Community 4 - "_"
 Cohesion: 0.02
-Nodes (149): Branch Naming, Environment Values, Feature Branches, Patterns, _, Ad(), ax, Bd() (+141 more)
+Nodes (161): _, Ad(), ae(), an(), At(), ax, Bd(), bi() (+153 more)
 
 ### Community 5 - "pa"
 Cohesion: 0.01
 Nodes (308): AcquisitionDate, AcquisitionPrincipalBalance, AcquisitionTypeID, ActualSaleDate, AdjustmentChangeEffectiveDueDate, AdjustmentChangeInterestRate, AdjustmentChangePaymentAmount, AgeOfLoan (+300 more)
 
 ### Community 6 - "api.ts"
-Cohesion: 0.13
-Nodes (38): addCq(), API, ApiError, authHeaders(), discover(), evaluateCq(), formatApiError(), getArtifact() (+30 more)
+Cohesion: 0.14
+Nodes (36): addCq(), API, ApiError, authHeaders(), discover(), evaluateCq(), formatApiError(), getChangelog() (+28 more)
 
 ### Community 7 - "signature"
 Cohesion: 0.17
 Nodes (25): cmd_health(), cmd_refresh_index(), cmd_status(), cmd_wait(), http_ok(), main(), Agent /health + GraphDB + MCP TCP., tcp_open() (+17 more)
 
 ### Community 8 - "Program"
-Cohesion: 0.16
-Nodes (12): ClassDeclarationSyntax, CompilationUnitSyntax, Dictionary, ExpressionElementSyntax, GlobalStatementSyntax, HashSet, LocalFunctionStatementSyntax, MethodDeclarationSyntax (+4 more)
+Cohesion: 0.17
+Nodes (10): ClassDeclarationSyntax, Dictionary, ExpressionElementSyntax, GlobalStatementSyntax, LocalFunctionStatementSyntax, MethodDeclarationSyntax, OpDto, List (+2 more)
 
 ### Community 9 - "test_loan_data.py"
-Cohesion: 0.03
-Nodes (122): LoanApiConfig, LoanApiConfig, AbstractLoanDataProvider, _apply_delinquencies(), _as_dict_list(), _build_mock_escrow_breakdown(), _build_mock_payment_schedule(), _derive_delinquency_days() (+114 more)
+Cohesion: 0.05
+Nodes (59): _apply_delinquencies(), _as_dict_list(), _build_mock_escrow_breakdown(), _build_mock_payment_schedule(), _derive_delinquency_days(), _derive_flags(), _derive_status(), FixtureLoanProvider (+51 more)
 
 ### Community 10 - "get_eakg_artifact_store"
-Cohesion: 0.08
-Nodes (20): Do this instead, docs/__init__.py, Docs module — unified SOP + wiki narrative search., DocLinkGraph, Adjacency over corpus-relative paths or ``pageId#anchor`` section keys.…, Load edges from an in-memory ``docs.doc_links`` KV payload. Accepts either era:…, Out-edges from *node*, keeping full edge attributes. Hyperlink edges sort…, DocsService (+12 more)
+Cohesion: 0.03
+Nodes (124): AbstractEakgArtifactStore, str, AbstractEakgArtifactStore, str, Any, bool, float, str (+116 more)
 
 ### Community 11 - "PennyMac_Demos/packages/eval/models.py"
-Cohesion: 0.02
-Nodes (170): chat(), _get_bound_providers(), get_chat_memory(), health(), Aggregate health of all 10 providers; 503 on any failure., Aggregate health of all 10 providers; 503 on any failure., Return the current API version., Return the current API version. (+162 more)
+Cohesion: 0.03
+Nodes (66): CandidateEvidence, CandidateRelationHint, ContextualDefinition, DefinitionContext, DocumentSegment, ExtractorDependencyHealth, ExtractorMetadata, ExtractorRunSummary (+58 more)
 
 ### Community 12 - "ontology_concepts.py"
 Cohesion: 0.07
-Nodes (65): _active_release(), _approved_concepts(), _build_section_graph(), _Concept, _concept_embed_text(), _heading_concept(), _match_section(), _parse_synonym() (+57 more)
+Nodes (67): RDF capability knowledge graph (ADR-014)., _active_release(), _approved_concepts(), _build_section_graph(), _Concept, _concept_embed_text(), _heading_concept(), _match_section() (+59 more)
 
 ### Community 13 - "properties"
 Cohesion: 0.05
 Nodes (39): additionalProperties, format, type, minLength, type, type, minLength, type (+31 more)
 
 ### Community 14 - "MockLLMProvider"
-Cohesion: 0.07
-Nodes (38): Run a single agent turn and return structured output., run_agent_turn(), load_system_prompt(), Load and return the system prompt template.      The prompt store is expected, PromptStoreProvider, str, MockLLMProvider, MockPromptStoreProvider (+30 more)
+Cohesion: 0.05
+Nodes (46): 6. Agent, ADR-013 — Agent tools via MCP client flag, [2026-06-08] — Fix mypy test monkeypatch signatures, _execute_tools(), Execute tool calls and return recorded items (PII-aware)., Run a single agent turn and return structured output., _records_to_items(), run_agent_turn() (+38 more)
 
 ### Community 15 - "normalize_label"
 Cohesion: 0.02
-Nodes (194): Existing Infrastructure, CandidateState, B.1 Design thesis, B.2 Layers A–G, B.3 Architecture diagram, B.4 Serialization, B. Target Architecture, 2. Five highest-priority implementation tasks (+186 more)
+Nodes (301): `GET /ontology/domains/{domain}/releases`, Existing Infrastructure, ReviewActions, CandidateState, 5. Should all adapters produce the same candidate/evidence contract?, 2. Five highest-priority implementation tasks, A. Critical Review Summary, B.4 Vector vs lexical vs identity vs ontology (+293 more)
 
 ### Community 16 - "compilerOptions"
 Cohesion: 0.11
@@ -1930,7 +1986,7 @@ Nodes (18): compilerOptions, allowImportingTsExtensions, erasableSyntaxOnly, jsx
 
 ### Community 17 - "PennyMac_Demos/packages/common/providers/contract_tests/test_chat.py"
 Cohesion: 0.02
-Nodes (235): ac(), add(), ae(), Af, ai(), an(), ao(), As() (+227 more)
+Nodes (208): aa(), ac(), ae(), Af, ai(), an(), ao(), As() (+200 more)
 
 ### Community 18 - "compilerOptions"
 Cohesion: 0.11
@@ -1945,24 +2001,24 @@ Cohesion: 0.08
 Nodes (25): type, type, $id, type, items, additionalProperties, properties, required (+17 more)
 
 ### Community 21 - "AbstractLLMProvider"
-Cohesion: 0.07
-Nodes (51): Any, bool, EmbeddingResult, float, object, SemanticCandidate, str, _T (+43 more)
+Cohesion: 0.05
+Nodes (71): Any, bool, EmbeddingResult, float, object, SemanticCandidate, str, _T (+63 more)
 
 ### Community 22 - "kg_extract.py"
-Cohesion: 0.12
-Nodes (33): Any, str, file_store(), FileEakgArtifactStore, fixture, MonkeyPatch, object, Path (+25 more)
+Cohesion: 0.14
+Nodes (30): Any, str, file_store(), FileEakgArtifactStore, fixture, MonkeyPatch, object, Path (+22 more)
 
 ### Community 23 - "providers/factory.py"
-Cohesion: 0.04
-Nodes (42): aa(), ap, constructor(), Do(), eo(), ev, fa(), fc() (+34 more)
+Cohesion: 0.06
+Nodes (59): LoanApiConfig, LoanApiConfig, Any, date, float, int, str, MonkeyPatch (+51 more)
 
 ### Community 24 - "properties"
 Cohesion: 0.12
 Nodes (17): type, type, type, type, type, type, type, properties (+9 more)
 
 ### Community 25 - "lu"
-Cohesion: 0.04
-Nodes (12): au, cu(), Fu, lu, Mu(), Ou(), su, uu() (+4 more)
+Cohesion: 0.05
+Nodes (10): au, cu(), ju(), lu, Ou(), su, uu(), vu() (+2 more)
 
 ### Community 26 - "generate.mjs"
 Cohesion: 0.11
@@ -1970,35 +2026,35 @@ Nodes (25): dest, destDir, here, root, src, ref_node_fs, ref_node_path, ref_node
 
 ### Community 27 - "MockPromptStoreProvider"
 Cohesion: 0.02
-Nodes (173): Ad(), au, Bd(), eu(), Fu, Hd(), Kp(), lu (+165 more)
+Nodes (175): Ad(), au, Bd(), eu(), Fu, Hd(), Kp(), lu (+167 more)
 
 ### Community 28 - "MockToolsClientProvider"
 Cohesion: 0.03
-Nodes (70): _, a(), assign(), At(), b, block(), _blockNode(), c() (+62 more)
+Nodes (80): _, a(), add(), assign(), At(), b, block(), _blockNode() (+72 more)
 
 ### Community 29 - "MarkdownChunker"
 Cohesion: 0.05
-Nodes (65): Context brief — enterprise-app-scale (execution grounding), Conventions execution must follow, Gap classification summary, Integration & wiring points, P1 / P2 quality-gate blockers (for execution), Relevant files, Sizing, Tests present vs plan names (+57 more)
+Nodes (76): 9.5 Phase 5 — Health, metrics, schedule, scale, Runtime operation catalog: load/build operations.json + resolver., Construct registry + shard store wired to the configured artifact backend (ADR-0, main(), Run the MCP listener. Chat on :8000 is unchanged., packages_eakg_registry, packages_eakg_spec_cache, packages_eakg_store (+68 more)
 
 ### Community 30 - "int"
 Cohesion: 0.03
-Nodes (30): al(), bl(), cl(), dl(), Ea(), Ei(), el(), fl() (+22 more)
+Nodes (25): al(), bl(), cl(), dl(), Ei(), el(), ev, fl() (+17 more)
 
 ### Community 31 - "MockTelemetryProvider"
-Cohesion: 0.14
-Nodes (20): chat(), health(), post, Aggregate health of all 10 providers; 503 on any failure., Handle a chat turn and stream the result as SSE. The agent output is computed…, LoanOps.AgentApi/apps/agent_api/models.py, AuditRecord, ChatMemoryResponse (+12 more)
+Cohesion: 0.02
+Nodes (124): kg_graph(), kg_page(), kg_status(), SOP knowledge graph status routes (ADR-036)., lifespan(), Servicing Agent API — FastAPI on :8000.  Endpoints:     POST /chat   — stream, Application lifespan: warm up providers on startup, flush audit sink on shutdown, Application lifespan: warm up providers on startup, flush audit sink on shutdown (+116 more)
 
 ### Community 32 - "LoanOps — Application Flows"
 Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 33 - "PennyMac_Demos/packages/common/providers/contract_tests/test_content_safety.py"
-Cohesion: 0.04
-Nodes (127): lifespan(), Application lifespan: warm up providers on startup, flush audit sink on shutdown, Application lifespan: warm up providers on startup, flush audit sink on shutdown, OperationCatalog, In-memory catalog backed by operations.json (or an in-process build)., AppHealthService, Merge registry, specs, index coverage, broker, last invoke, breaker., main() (+119 more)
+Cohesion: 0.05
+Nodes (122): OperationCatalog, In-memory catalog backed by operations.json (or an in-process build)., AppHealthService, Merge registry, specs, index coverage, broker, last invoke, breaker., main(), CapabilityCatalogService, ApiIndexConfig, EakgConfig (+114 more)
 
 ### Community 34 - "KnowledgeStudio.tsx"
-Cohesion: 0.03
-Nodes (99): AbstractEakgArtifactStore, Any, str, AbstractEakgArtifactStore, Any, bool, float, str (+91 more)
+Cohesion: 0.31
+Nodes (9): file_store(), FileEakgArtifactStore, fixture, MonkeyPatch, Path, file_store(), AI assist never publishes; drops ungrounded items., test_assist_never_calls_publish() (+1 more)
 
 ### Community 35 - "Update Worktree"
 Cohesion: 0.04
@@ -2013,28 +2069,28 @@ Cohesion: 0.70
 Nodes (3): Ensure-Directory(), Get-InitFileManifest(), Write-InitFile()
 
 ### Community 40 - "str"
-Cohesion: 0.05
-Nodes (54): ApiParameter, DB module — one SQL driver for fixed + read-only queries., mcp, mcp_client_streamable_http, Auth and read-only checks for the MCP boundary. No HTTP client., mcp_types, packages_common_providers_tools_client, packages_common_scopes (+46 more)
+Cohesion: 0.07
+Nodes (55): ApiParameter, OpenApiCatalog, Any, ApiOperation, int, str, Path, ApiOperation (+47 more)
 
 ### Community 41 - "typing"
 Cohesion: 0.06
-Nodes (58): _AppBreaker, InMemoryBreaker, Implements BreakerRegistry: 5 consecutive unavailable → open 30s → half_open tri, Current breaker state for /ready (may transition open → half_open)., ApiIndexConfig, EakgConfig, Enterprise Application Knowledge Graph (ADR-015..019). Multi-repo shards., Unified OpenAPI+EAKG vector index (ADR-024 / enterprise-app-scale P3+). (+50 more)
+Nodes (38): [2026-06-18] — Fix EscrowBalance Field Collision, AgentTurnOutput, CitationItem, DisbursementItem, EligibilityHint, EscalationItem, EscrowBreakdown, LoanSummary (+30 more)
 
 ### Community 42 - "run_agent_turn"
-Cohesion: 0.04
-Nodes (67): Architecture Overview, Blockers / decisions (fill during execution), Core Dependencies, Deviations, doc-graphrag - Implementation Plan, Existing Infrastructure, How to Use This Plan, Implementation Phases (+59 more)
+Cohesion: 0.06
+Nodes (37): CitationGrounder (AgentCore), Implementation Details, P1 — Measurement, P2 — Baseline, P3 — Deterministic upgrades, P4–P6, _fix_citations(), _normalize_turn_payload() (+29 more)
 
 ### Community 43 - "AbstractTTSProvider"
 Cohesion: 0.02
-Nodes (125): [2026-04-08] — Cursor → MCP hardening (5 Required), [2026-05-28] — Step 7: Safety layer implemented, [2026-05-31] — Tooling: Graphify knowledge graph, [2026-06-08] — Fix mypy test monkeypatch signatures, [2026-06-09] — Fix Safety Middleware Showstopper, [2026-06-09] — Graphify-first rule added to all agent instructions, [2026-06-10] — Conversational Memory Feature, [2026-06-18] — Bedrock API Key Auth & PII Stub Fixes (+117 more)
+Nodes (127): [2026-04-08] — Cursor → MCP hardening (5 Required), [2026-05-28] — Step 7: Safety layer implemented, [2026-05-31] — Tooling: Graphify knowledge graph, [2026-06-08] — Fix mypy test monkeypatch signatures, [2026-06-09] — Fix Safety Middleware Showstopper, [2026-06-09] — Graphify-first rule added to all agent instructions, [2026-06-10] — Conversational Memory Feature, [2026-06-18] — Bedrock API Key Auth & PII Stub Fixes (+119 more)
 
 ### Community 44 - "layer3.py"
 Cohesion: 0.13
 Nodes (29): arguments/__init__.py, Layer 3 — tool argument evaluation., ArgsCase, CaseResult, Layer3Report, _load_args_cases(), _load_golden(), main() (+21 more)
 
 ### Community 45 - "release.py"
-Cohesion: 0.07
-Nodes (46): kg_graph(), kg_page(), kg_status(), SOP knowledge graph status routes (ADR-036)., Architecture, Frontend layout, `GET /kg/graph`, `GET /ontology/domains/{domain}/artifact` (+38 more)
+Cohesion: 0.34
+Nodes (13): AbstractEakgArtifactStore, Any, int, str, build_graph_view(), _edge_kind_from_pred(), _ensure_node(), _iter_candidates() (+5 more)
 
 ### Community 46 - "execute_tool"
 Cohesion: 0.05
@@ -2045,8 +2101,8 @@ Cohesion: 0.04
 Nodes (45): create-worktree/SKILL.md, Actions, Actions, Actions, Actions, Actions, Branch mode resolution, BranchInUseError (+37 more)
 
 ### Community 48 - "AuditSinkProvider"
-Cohesion: 0.19
-Nodes (25): ChildStub, _clip(), CuratedMaps, draft_to_dict(), _extract_hub_children(), extract_page(), _extract_related_page_ids(), _extract_steps() (+17 more)
+Cohesion: 0.06
+Nodes (113): _chunks(), IndexManifest, IndexReport, load_manifest(), ManifestEntry, _meta(), model_fingerprint(), namespace_for() (+105 more)
 
 ### Community 49 - "demo-pitch/package.json"
 Cohesion: 0.14
@@ -2057,20 +2113,20 @@ Cohesion: 0.04
 Nodes (45): setup-worktrees/SKILL.md, Actions, Actions, Actions, Actions, Actions, Actions, Error Handling (+37 more)
 
 ### Community 51 - "run.py"
-Cohesion: 0.05
-Nodes (67): 5. Observability, LoanOps.Eval/packages/eval/__init__.py, LoanOps.Eval/packages/eval/models.py, EvalReport, GoldenItem, MetricValues, BaseModel, Pydantic models for the eval harness data pipeline. These models flow through:… (+59 more)
+Cohesion: 0.04
+Nodes (99): _compute_ragas_metrics(), _load_golden(), main(), _print_report(), Compute Ragas faithfulness and answer_relevance.      Uses the ChatProvider as, Run full evaluation pipeline.      Args:         golden_path: Path to golden, Print human-readable summary to stdout., CLI entrypoint for ``python -m packages.eval.run``. (+91 more)
 
 ### Community 52 - ".replace"
-Cohesion: 0.10
-Nodes (30): 1 · API discovery at scale ✅, 2 · API metadata → embeddings ✅, 3 · Vector retrieval ✅, 4 · Vector-search false negatives 🟡, 5 · Business-process graph ✅, 6 · Graph expansion 🟡, 7 · Combined retrieval 🟡, 9 · Business context 🟡 (+22 more)
+Cohesion: 0.19
+Nodes (8): provider(), Every PiiProvider implementation must pass these tests., TestPiiProviderContract, provider(), fixture, PiiProvider, Every PiiProvider implementation must pass these tests., TestPiiProviderContract
 
 ### Community 53 - "invoke_sse_api"
-Cohesion: 0.04
-Nodes (83): Phase 3 — Vector index, incremental reindex, two-stage search, 2.2 Component design, 6.3 `packages/api_index` project — G4, 8.2 Modified files, 9.1 Phase 1 — Registry, spec cache, catalog from cache, P1–P2 already shipped (touch carefully; gates verify), Status snapshot, _p95_for() (+75 more)
+Cohesion: 0.02
+Nodes (169): 2.2 Component design, 6.3 `packages/api_index` project — G4, 8.1 New files, 8.2 Modified files, 8. File Structure, 9.1 Phase 1 — Registry, spec cache, catalog from cache, D2 — Fetch specs in the pipeline, never at boot, Context brief — enterprise-app-scale (execution grounding) (+161 more)
 
 ### Community 54 - "settings.py"
-Cohesion: 0.06
-Nodes (49): [2026-10-09] — ADR-026 SPARQL graph store (GraphDB / Neptune path), _settings(), AgentRuntimeConfig, AISearchConfig, AOAIChatConfig, AOAIEmbeddingConfig, AuditConfig, BedrockChatConfig (+41 more)
+Cohesion: 0.05
+Nodes (64): Phase 3 — Vector index, incremental reindex, two-stage search, 1. Stack and structure, CI, How to run locally, _settings(), Tests for independent loan / SOP source selection., test_defaults_are_mock_local_cache(), test_explicit_confluence_only_overrides_legacy() (+56 more)
 
 ### Community 55 - "pydantic"
 Cohesion: 0.05
@@ -2085,24 +2141,24 @@ Cohesion: 0.05
 Nodes (39): Actions, Actions, Actions, AuthenticationError, Commit and Push, Commit Errors (delegated to {{prompt:commit}}), CommitMessageGenerationError, Error Handling (+31 more)
 
 ### Community 59 - "Phase 1 Plan"
-Cohesion: 0.13
-Nodes (14): 1. Phase-1 intent, 2. In / out of scope, 3. Mapping user’s “implementation order” → reality, 4. Proposed work packages (after approval), 5. Acceptance criteria (Phase 1 done), 6. Suggested sequencing (post-approval), 7. Risks & mitigations, 8. Decision needed from reviewers (+6 more)
+Cohesion: 0.15
+Nodes (12): 1. Phase-1 intent, 3. Mapping user’s “implementation order” → reality, 4. Proposed work packages (after approval), 5. Acceptance criteria (Phase 1 done), 6. Suggested sequencing (post-approval), 7. Risks & mitigations, 8. Decision needed from reviewers, Phase 1 Plan (+4 more)
 
 ### Community 61 - "schemas.py"
-Cohesion: 0.04
-Nodes (125): _chunks(), IndexManifest, IndexReport, load_manifest(), ManifestEntry, _meta(), model_fingerprint(), namespace_for() (+117 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 62 - "t"
-Cohesion: 0.04
-Nodes (115): ac(), ae(), ao(), ap, At(), bc(), be(), bi() (+107 more)
+Cohesion: 0.05
+Nodes (53): ac(), ao(), ap, bc(), ci(), co(), dc(), ec() (+45 more)
 
 ### Community 63 - "Technical Specification: Vocabulary Multi-Source"
-Cohesion: 0.08
-Nodes (25): API Design, Candidate extensions (proposal JSON), Configuration, CorpusStats / migration remap, Data Model, Decide body extensions, Decision events, Dependencies (+17 more)
+Cohesion: 0.05
+Nodes (43): Algorithms & Logic, API Design, C-value and contrastive weirdness (FR-001), Candidate extensions (proposal JSON), Configuration, CorpusStats / migration remap, Data Model, Decide body extensions (+35 more)
 
 ### Community 64 - "score_trajectory"
-Cohesion: 0.08
-Nodes (56): trajectory/__init__.py, Layer 4 — trajectory evaluation., CaseResult, Layer4Report, _load_golden(), _load_trajectories(), main(), _print_report() (+48 more)
+Cohesion: 0.16
+Nodes (29): trajectory/__init__.py, Layer 4 — trajectory evaluation., trajectory/score.py, _check_dependencies(), _first_index(), BaseModel, Layer 4 trajectory scorer — pure, no LLM, no I/O. Constraint-based path checks…, What Layer 4 expects of an ordered tool-name list. (+21 more)
 
 ### Community 66 - "ApiSearchService"
 Cohesion: 0.07
@@ -2113,44 +2169,44 @@ Cohesion: 0.10
 Nodes (19): type, type, type, type, $id, items, additionalProperties, properties (+11 more)
 
 ### Community 68 - "Implementation Plan: Enterprise App Scale"
-Cohesion: 0.05
-Nodes (42): ADR-007 — Native Tool Calling, _one_call(), _normalize_legacy_tool_names(), Expose only tools allowed by the modular client's scope (SSE-first)., Prefer clean ``text`` payloads over Python dict repr for the LLM., Rewrite few-shot legacy tool names to live SSE/docs tools., _records_to_items(), _run_body() (+34 more)
+Cohesion: 0.04
+Nodes (64): Agent runner — orchestrates a single agent turn.  Flow: 1. Load the system pr, System prompt loader — reads the Helix system prompt from the prompt store.  T, ADR-007 — Native Tool Calling, enum, packages_common_providers, packages_common_providers_agent_runtime, packages_common_providers_telemetry, packages_common_schemas (+56 more)
 
 ### Community 69 - "test_adr029_investigate.py"
-Cohesion: 0.13
-Nodes (25): _apply_owner_patterns(), _apply_sdk_patterns(), backtest_from_dirs(), backtest_pattern_proposal(), BacktestReport, _patterns_from_fragment(), Backtest pattern proposals before git review (ADR-029)., Best-effort merge of a YAML fragment into a PatternSet copy. (+17 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 70 - "LastEscrowAnalysisDate"
 Cohesion: 0.67
 Nodes (3): format, type, LastEscrowAnalysisDate
 
 ### Community 71 - "EvalPortal"
-Cohesion: 0.11
-Nodes (22): EvalPortal(), onRowsChange(), onSaved(), Health, normalizeApiRow(), View, EvalInsightsBar(), PipelineCard (+14 more)
+Cohesion: 0.25
+Nodes (8): PHASE_LABEL, ScenarioBoard(), statusBadge(), REVIEWER_STORAGE_KEY, ScenarioPhase, ScenarioStatus, TEST_SCENARIOS, TestScenario
 
 ### Community 72 - "Instructions"
 Cohesion: 0.09
 Nodes (23): Actions, Actions, Actions, Actions, Actions, Inputs, Inputs, Inputs (+15 more)
 
 ### Community 73 - "PiiProvider"
-Cohesion: 0.08
-Nodes (33): Ambiguous, alias_key(), Ambiguous, build_operations_from_openapi(), _last_literal(), NotFound, _public_ids_for_app(), Unified operation records, path normalize, and join. (+25 more)
+Cohesion: 0.07
+Nodes (59): Ambiguous, _attach_capabilities(), build_operations(), _facts_from_interface(), load_operations(), mismatch_report(), Join cached OpenAPI + EAKG interfaces for every active app., write_operations() (+51 more)
 
 ### Community 74 - "v"
 Cohesion: 0.05
-Nodes (59): 9. How to connect SQL tables, API ops, code symbols, and Confluence concepts?, [2026-06-18] — Fix EscrowBalance Field Collision, AgentTurnOutput, CitationItem, DisbursementItem, EligibilityHint, EscalationItem, EscrowBreakdown (+51 more)
+Nodes (41): Bn(), br(), cn(), dn(), ee(), en(), fn(), Fr() (+33 more)
 
 ### Community 75 - "layer1.py"
-Cohesion: 0.05
-Nodes (74): AsgiMcpDriver, FakeMode, AsgiMcpDriver, _empty_text(), eval_settings(), FakeClient, FakeMode, FixtureCatalogClient (+66 more)
+Cohesion: 0.10
+Nodes (50): AsgiMcpDriver, FakeMode, AsgiMcpDriver, FakeClient, FakeMode, FixtureCatalogClient, Deterministic fixture-shaped responses for SSE catalog tools (no HF / live HTTP), In-process Streamable HTTP via TestClient (default).      Each ``rpc`` builds (+42 more)
 
 ### Community 76 - "ControllerBase"
 Cohesion: 0.06
 Nodes (30): ControllerBase, Escrow.Api.Controllers, EscrowController, FeeController, Fees.WebApi.Controllers, LoansController, LoanServices.WebApi.Controllers, LoanServices.WebApi.Controllers (+22 more)
 
 ### Community 77 - "state.py"
-Cohesion: 0.29
-Nodes (7): Documents, Executive Summary, Gate, Governance amendment (2026-11-25), Pilot baselines (2026-11-25 structural), SOP Semantic Foundation, What Gets Implemented
+Cohesion: 0.12
+Nodes (16): sop-semantic-foundation/README.md, Documents, Executive Summary, Gate, Governance amendment (2026-11-25), Pilot baselines (2026-11-25 structural), SOP Semantic Foundation, What Gets Implemented (+8 more)
 
 ### Community 78 - "Constrained Decoding — Simple Guide"
 Cohesion: 0.14
@@ -2161,8 +2217,8 @@ Cohesion: 0.05
 Nodes (37): create-and-switch-worktree/SKILL.md, Actions, Actions, Actions, Actions, Actions, Bundled Scripts, Create and Switch Worktree (+29 more)
 
 ### Community 80 - "STTResult"
-Cohesion: 0.07
-Nodes (49): default_registry(), ExtractorPlugin, ExtractorRegistry, ExtractorPlugin protocol and registry for deterministic vocabulary extractors., Contract every deterministic vocabulary extractor must satisfy., In-process registry of available deterministic extractors., Build registry with all 6 deterministic extractors + optional LLM pass., CValueExtractor (+41 more)
+Cohesion: 0.03
+Nodes (95): default_registry(), ExtractorPlugin, ExtractorRegistry, ExtractorPlugin protocol and registry for deterministic vocabulary extractors., Contract every deterministic vocabulary extractor must satisfy., In-process registry of available deterministic extractors., Build registry with all 6 deterministic extractors + optional LLM pass., CValueExtractor (+87 more)
 
 ### Community 81 - "Enterprise App Scale"
 Cohesion: 0.09
@@ -2173,12 +2229,12 @@ Cohesion: 0.05
 Nodes (38): llm, structural, llm, structural, created_at, domain, gold_hit_count, gold_hits (+30 more)
 
 ### Community 83 - "eakg/models.py"
-Cohesion: 0.06
-Nodes (65): Decision 2: Tiered extraction (inventory decides, Phase 1 confirms), detect_technology(), Technology detection — extensible extractor registry key., extract_controllers_roslyn(), _loanops_repo_root(), Invoke Roslyn-based .NET controller extractor (tools/eakg-dotnet-extract)., Find LoanOps-Agent root (uv install copies eakg into site-packages)., roslyn_tool_available() (+57 more)
+Cohesion: 0.09
+Nodes (33): as_analyzer(), _ensure_ignore(), Optional Graphify AST extract — not fatal; does not write EAKG operations., extract_controllers_roslyn(), _loanops_repo_root(), Invoke Roslyn-based .NET controller extractor (tools/eakg-dotnet-extract)., Find LoanOps-Agent root (uv install copies eakg into site-packages)., roslyn_tool_available() (+25 more)
 
 ### Community 84 - "layer4.py"
-Cohesion: 0.15
-Nodes (21): bool, GoldenItem, int, str, Layer 4 runner smoke tests (canned only — no LLM)., test_run_layer4_default_no_live(), CaseResult, Layer4Report (+13 more)
+Cohesion: 0.08
+Nodes (48): CaseResult, Layer4Report, _load_golden(), _load_trajectories(), main(), _print_report(), BaseModel, bool (+40 more)
 
 ### Community 85 - "properties"
 Cohesion: 0.05
@@ -2205,12 +2261,12 @@ Cohesion: 0.05
 Nodes (8): q(), y, b, e(), J, l(), t, U()
 
 ### Community 91 - "Technical Specification: Eval Improvement Platform"
-Cohesion: 0.04
-Nodes (61): 10. Security Considerations, 11. Performance Considerations, 12. Testing Strategy, 13. Configuration, 14. Dependencies, 15. Portal Screen Spec (IA), 16. Open Technical Questions, 17. References (+53 more)
+Cohesion: 0.05
+Nodes (44): 10. Security Considerations, 11. Performance Considerations, 12. Testing Strategy, 13. Configuration, 14. Dependencies, 15. Portal Screen Spec (IA), 16. Open Technical Questions, 17. References (+36 more)
 
 ### Community 92 - "Any"
-Cohesion: 0.05
-Nodes (74): ADR-031 — Agent runtime via provider_contracts (LangGraph), 1. Stack and structure, CI, How to run locally, Agent runtime provider — re-exports from provider_contracts., get_agent_runtime_provider(), Return the configured agent runtime (AGENT_RUNTIME__PROVIDER). Stateless…, agent_runtime/_base.py (+66 more)
+Cohesion: 0.06
+Nodes (68): ADR-031 — Agent runtime via provider_contracts (LangGraph), agent_runtime/_base.py, AbstractAgentRuntimeProvider, AgentCheckpointState, AgentStreamEvent, AgentTurnRequest, AgentTurnResult, AgentValidatorResult (+60 more)
 
 ### Community 93 - "Remove Worktree"
 Cohesion: 0.05
@@ -2218,14 +2274,14 @@ Nodes (37): remove-worktree/SKILL.md, Actions, Actions, Actions, Actions, Error 
 
 ### Community 94 - "create_app"
 Cohesion: 0.02
-Nodes (92): Contract tests for the audit sink provider., Contract tests for the content safety provider., Contract tests for the embedding provider., fake_store(), Contract tests for AbstractGraphStore (Fake + HTTP against a fake ASGI app)., test_fake_replace_and_select(), test_fake_replace_clears_prior(), Contract tests for the PII provider. (+84 more)
+Nodes (84): BedrockProvider, Contract tests for the audit sink provider., Contract tests for the content safety provider., Contract tests for the embedding provider., Contract tests for the PII provider., provider(), Contract tests for the prompt store provider., Contract tests for the telemetry provider. (+76 more)
 
 ### Community 95 - "PolicyError"
-Cohesion: 0.07
-Nodes (35): build_doc_links(), build_section_link_graph(), DocLinkGraph, Scan markdown under *corpus_root* for deterministic edges., Build the ``version: 2`` section-key link graph (ADR-035 Phase 1).      Args:, Deterministic sha256 over a JSON-serializable object., Adjacency over corpus-relative paths or ``pageId#anchor`` section keys.      `, Load edges from an in-memory ``docs.doc_links`` KV payload.          Accepts e (+27 more)
+Cohesion: 0.05
+Nodes (45): DocLinkGraph, build_doc_links(), build_section_link_graph(), DocLinkGraph, Scan markdown under *corpus_root* for deterministic edges., Build the ``version: 2`` section-key link graph (ADR-035 Phase 1).      Args:, Deterministic sha256 over a JSON-serializable object., Adjacency over corpus-relative paths or ``pageId#anchor`` section keys.      ` (+37 more)
 
 ### Community 96 - "Create GitLab Project"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (17): AuthenticationError, BackendUnavailableError, Create GitLab Project, CreationFailedError, Error Handling, Example 1: Create a project with defaults (minimal), Example 2: Create an internal project in a group, initialized with a README, Example 3: Project already exists (error case) (+9 more)
 
 ### Community 97 - "Conversation Memory Extension Plan"
@@ -2237,36 +2293,36 @@ Cohesion: 0.06
 Nodes (35): git-push/SKILL.md, Actions, Actions, Actions, AuthenticationError, Error Handling, Example 1: Clean Push, Example 2: Push with Skipped Hooks (+27 more)
 
 ### Community 100 - "wu"
-Cohesion: 0.05
-Nodes (71): AbstractVectorStoreProvider, AsyncEngine, azure_core_credentials, azure_search_documents, azure_search_documents_indexes, ProviderConfigError, Raised when provider configuration is invalid or a collection size mismatches., Any (+63 more)
+Cohesion: 0.09
+Nodes (39): AsyncEngine, ProviderConfigError, Raised when provider configuration is invalid or a collection size mismatches., Any, float, int, SearchResult, str (+31 more)
 
 ### Community 101 - "AbstractContentSafetyProvider"
 Cohesion: 0.05
 Nodes (39): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain, extractor_version (+31 more)
 
 ### Community 102 - "PiiTokenizer"
-Cohesion: 0.15
-Nodes (26): 1. Project map (file → purpose), 6. Safety middleware processing order, [2026-06-09] — Fix Safety Middleware Showstopper, LoanOps.Safety/packages/safety/__init__.py, evaluate_outbound(), Convenience wrapper for the safety middleware. Obtains providers from factories…, PII tokenise inbound prompt. Write PII audit event. Instead of destructively…, Content safety check outbound answer. Write safety audit event. (+18 more)
+Cohesion: 0.08
+Nodes (48): 1. Project map (file → purpose), 6. Safety middleware processing order, [2026-06-09] — Fix Safety Middleware Showstopper, LoanOps.Safety/packages/safety/__init__.py, evaluate_outbound(), Convenience wrapper for the safety middleware. Obtains providers from factories…, PII tokenise inbound prompt. Write PII audit event. Instead of destructively…, Content safety check outbound answer. Write safety audit event. (+40 more)
 
 ### Community 103 - "properties"
 Cohesion: 0.05
 Nodes (41): $id, type, items, additionalProperties, properties, required, type, format (+33 more)
 
 ### Community 104 - "Any"
-Cohesion: 0.04
-Nodes (128): AccessStatus, _attach_capabilities(), build_operations(), _facts_from_interface(), load_operations(), mismatch_report(), Runtime operation catalog: load/build operations.json + resolver., Join cached OpenAPI + EAKG interfaces for every active app. (+120 more)
+Cohesion: 0.05
+Nodes (100): AppHealth, _breaker_state(), HealthSnapshot, _issue_codes(), _parse_fetched_at(), AppEnvironment, _environments(), import_taac() (+92 more)
 
 ### Community 105 - "4.2 Required (active)"
-Cohesion: 0.06
-Nodes (69): as_analyzer(), DotNetRoslynAdapter, ASP.NET Core / Roslyn adapter — only writer of EAKG API operations in MVP., as_analyzer(), _ensure_ignore(), GraphifyAstAdapter, Optional Graphify AST extract — not fatal; does not write EAKG operations., __getattr__() (+61 more)
+Cohesion: 0.04
+Nodes (135): as_analyzer(), DotNetRoslynAdapter, ASP.NET Core / Roslyn adapter — only writer of EAKG API operations in MVP., GraphifyAstAdapter, __getattr__(), EAKG analyzer plugins (MVP: Roslyn + Graphify + tree-sitter)., Analyzer, Language or tool adapter selected by inventory + flags. (+127 more)
 
 ### Community 106 - ".bind"
 Cohesion: 0.06
-Nodes (12): Af, Lb, Lf, ma(), oh, th, ui(), Zw() (+4 more)
+Nodes (15): activateOneOf(), Af, constructor(), hl(), Lb, Lf, oh, sh (+7 more)
 
 ### Community 107 - "6. Functional Requirements"
-Cohesion: 0.15
-Nodes (19): AsgiMcpDriver, In-process Streamable HTTP via TestClient (default). Each ``rpc`` builds a…, Normalize tools/list entries for snapshot compare., tool_list_snapshot_payload(), test_payload_budgets(), test_initialize_negotiates_protocol_version(), test_malformed_json_parse_error(), test_missing_required_param_fails() (+11 more)
+Cohesion: 0.09
+Nodes (41): packages_eakg, packages_eakg_semantic, get_api_key_store(), Process-local shared API key store for the Agent API. Both ``mcp_routes`` and…, CompetencyAddRequest, DecideRequest, DiscoverRequest, get_artifact() (+33 more)
 
 ### Community 108 - "worktrees"
 Cohesion: 0.06
@@ -2274,175 +2330,175 @@ Nodes (32): Switch Worktree, worktrees/1.3.1/README.md, 1.0.0, 1.1.0, 1.2.0, 1.3
 
 ### Community 109 - "Spec Review Rubric"
 Cohesion: 0.07
-Nodes (31): Categories, Critical — missing core functionality (requirement), Example Findings, Field rules, Finding Format & Severity, Finding Object, Major — technical deviation, Mapping to the Org Code-Review Standard (+23 more)
+Nodes (30): Categories, Critical — missing core functionality (requirement), Example Findings, Field rules, Finding Format & Severity, Finding Object, Major — technical deviation, Mapping to the Org Code-Review Standard (+22 more)
 
 ### Community 110 - "Story Authoring"
 Cohesion: 0.07
 Nodes (30): story-authoring/SKILL.md, Acceptance scenarios, Do NOT put implementation detail in the story, Each story MUST have, Edge Cases as Questions, Errors, Format-Pluggable Authoring, ID stability (+22 more)
 
 ### Community 111 - "DocLinkGraph"
-Cohesion: 0.09
-Nodes (17): DocumentSegment, int, object, str, VocabCandidateRecord, VocabPresetRecord, VocabRunRecord, Tests for LLM-free deterministic extractors, shared processing, and orchestrator (+9 more)
+Cohesion: 0.12
+Nodes (12): DocumentSegment, int, object, str, VocabCandidateRecord, VocabPresetRecord, VocabRunRecord, AbstractVocabStore (+4 more)
 
 ### Community 112 - "tools_for_role"
-Cohesion: 0.03
-Nodes (126): Docs module — unified SOP + wiki narrative search., Wave 3 Extractor: NetworkX TextRank Co-occurrence Graph Centrality., load_artifact(), Exit contract: non-local SOP source must not write repo artifacts., Load communities + manifest (+ optional graph) from Postgres or file mirror., _read_json(), refuse_confluence_repo_write(), write_artifact() (+118 more)
+Cohesion: 0.09
+Nodes (31): _assert_model_pin(), build_and_index(), _chunk_corpus(), main(), Return list of (chunk_id, rel_path, content)., _resolved_model_id(), _run_extract(), _chunk_corpus() (+23 more)
 
 ### Community 113 - "_make_mock_session_store"
-Cohesion: 0.04
-Nodes (98): LoanOps + provider_contracts lockstep (new libraries), Provider Abstraction (load-bearing rule), LlmVocabExtract (extended `_llm_pass`), 11. RAG, 8. Real API Integration, Provider categories, A.6.1 Provider Abstraction Pattern, R8c. MCP health and settings (+90 more)
+Cohesion: 0.13
+Nodes (18): Chunk, MarkdownChunker, Any, Split content by markdown headers, preserving headers with their sections., Split a large section into smaller chunks., A chunk of text with metadata., Generate a unique ID for a chunk based on its content and metadata., Splits markdown content into chunks with ~600 tokens and 80 token overlap. (+10 more)
 
 ### Community 114 - "AbstractQueueProvider"
 Cohesion: 0.05
 Nodes (38): llm, structural, llm, structural, created_at, domain, gold_hit_count, gold_hits (+30 more)
 
 ### Community 115 - "test_engineering.py"
-Cohesion: 0.07
-Nodes (60): CitationItem, DisbursementItem, EligibilityHint, EscalationItem, EscrowBreakdown, LoanSummary, PaymentSchedule, PaymentScheduleItem (+52 more)
+Cohesion: 0.06
+Nodes (66): CitationItem, A citation backing a factual claim in agent turn output., AgentTrace, append_review_record(), _as_span_kind(), build_agent_trace(), list_agent_traces(), load_agent_trace() (+58 more)
 
 ### Community 116 - "Step 2 — Generate commit message"
 Cohesion: 0.29
 Nodes (7): commands/commit.md, Examples from this repo, Scope rules, Step 1 — Show current status, Step 2 — Generate commit message, Subject rules, Types
 
 ### Community 117 - "MockCredentialBroker"
-Cohesion: 0.10
-Nodes (49): AbstractCredentialBroker, Auth0M2MCredentialBroker, Auth0 client-credentials broker with injectable destination map., Mint Auth0 client-credentials tokens with optional ``requested_destination``., AbstractCredentialBroker, AccessToken, broker_token_source(), CredentialCheck (+41 more)
+Cohesion: 0.11
+Nodes (46): AbstractCredentialBroker, Auth0M2MCredentialBroker, Auth0 client-credentials broker with injectable destination map., Mint Auth0 client-credentials tokens with optional ``requested_destination``., AbstractCredentialBroker, AccessToken, broker_token_source(), CredentialCheck (+38 more)
 
 ### Community 118 - "FileEakgArtifactStore"
 Cohesion: 0.02
-Nodes (59): Backend, AbstractEakgArtifactStore, _apply_numbered_migrations(), content_hash_payload(), FileEakgArtifactStore, get_eakg_artifact_store(), _loads_obj(), normalize_asyncpg_dsn() (+51 more)
+Nodes (53): Backend, AbstractEakgArtifactStore, _apply_numbered_migrations(), content_hash_payload(), FileEakgArtifactStore, _loads_obj(), normalize_asyncpg_dsn(), PostgresEakgArtifactStore (+45 more)
 
 ### Community 120 - "ApiOperationFact"
 Cohesion: 0.05
-Nodes (92): cheap_contains(), iter_source_files(), make_fact(), node_text(), ApiOperationFact, AuthzSource, bool, bytes (+84 more)
+Nodes (93): cheap_contains(), iter_source_files(), make_fact(), node_text(), ApiOperationFact, AuthzSource, bool, bytes (+85 more)
 
 ### Community 121 - "test_capability_kg.py"
-Cohesion: 0.06
-Nodes (54): allowed_permissions_for_role(), assert_capability_permission(), normalize_permission(), Capability requiresPermission checks for the MCP boundary. Pure; no HTTP., Strip whitespace and lower-case a permission label., Raise PolicyError when enforce is on and required perm not in allowed.…, Resolve allowed perms: configured set wins; else role defaults (system/dev)., apply_capability_bind() (+46 more)
+Cohesion: 0.02
+Nodes (137): BaseSettings, 2. MCP servers, 4. Agent / client flow (MCP-centric), 5. Observability, 7. Data and configs, 8. Gap analysis vs nine layers, 9. Risks and unknowns, Appendix A — Thresholds in force (do not lower) (+129 more)
 
 ### Community 122 - "runner.py"
-Cohesion: 0.10
-Nodes (53): post_domain_assist(), BaseModel, post, start_run(), StartRunBody, StartRunResponse, get_pipeline(), PipelineSpec (+45 more)
+Cohesion: 0.12
+Nodes (43): BaseModel, post, start_run(), StartRunBody, StartRunResponse, get_pipeline(), PipelineSpec, One catalog entry: metadata + async entrypoint(params) -> report dict. (+35 more)
 
 ### Community 123 - "pattern_backtest.py"
-Cohesion: 0.17
-Nodes (17): graph_db_dir(), pgvector_dir(), pipeline_root(), postgres_dir(), File-mode layout mirroring product stores (GraphDB / Postgres / pgvector).  Ro, resolve_file_shard_dir(), Path, graph_db_dir() (+9 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 124 - "Qc"
-Cohesion: 0.24
-Nodes (12): By, Fm, Ay(), f(), Fy(), gE(), Mm(), Ny() (+4 more)
+Cohesion: 0.23
+Nodes (15): By, Ay(), em(), Fy(), Gc(), im(), Jc(), nm() (+7 more)
 
 ### Community 125 - "Examples (source → output)"
 Cohesion: 0.06
-Nodes (69): MockCredentialBroker, In-memory broker for tests and contract tests., InvokeOutcome, packages_api_index_breaker, AbstractCredentialBroker, Any, ApiOperation, AppTarget (+61 more)
+Nodes (75): _AppBreaker, InMemoryBreaker, Implements BreakerRegistry: 5 consecutive unavailable → open 30s → half_open tri, Current breaker state for /ready (may transition open → half_open)., BreakerState, MockCredentialBroker, In-memory broker for tests and contract tests., InvokeOutcome (+67 more)
 
 ### Community 126 - "test_validate.py"
-Cohesion: 0.02
-Nodes (30): Ba(), bs(), Cs(), Dg(), Fd(), Ff, fg(), hi() (+22 more)
+Cohesion: 0.04
+Nodes (19): ap, Dg(), Ff, fg(), Iw, jg(), Lb, Lg() (+11 more)
 
 ### Community 127 - "EAKG extractor upgrade"
 Cohesion: 0.06
 Nodes (37): llm, structural, llm, structural, created_at, domain, gold_hit_count, gold_hits (+29 more)
 
 ### Community 128 - "pb"
-Cohesion: 0.22
-Nodes (18): ab(), bb(), cb(), db(), Eb(), fb(), gb(), hb() (+10 more)
+Cohesion: 0.15
+Nodes (23): Nb(), Rb, Zv(), ab(), _b(), bb(), cb(), db() (+15 more)
 
 ### Community 129 - "semantic.py"
-Cohesion: 0.06
-Nodes (67): CatalogMode, InvokeTarget, OpenApiCatalog, OperationRefResolver, AppTarget, bool, float, Path (+59 more)
+Cohesion: 0.10
+Nodes (40): InvokeTarget, OperationRefResolver, EmbedFn, Path, AbstractCredentialBroker, ApiOperation, AuditSinkProvider, bool (+32 more)
 
 ### Community 130 - "LoanOps Agent"
-Cohesion: 0.03
-Nodes (103): Notes, 11. Edge Cases & Error Handling, 12. Security Considerations, 13. Performance Considerations, 15. Configuration, 16. Deployment Considerations, 17. Dependencies, 18. Migration Path (+95 more)
+Cohesion: 0.06
+Nodes (37): 12. Security Considerations, 13. Performance Considerations, 14.3 Gates per phase, 14.4 Coverage / thresholds — G10, 14. Testing Strategy, 15. Configuration, 16. Deployment Considerations, 17. Dependencies (+29 more)
 
 ### Community 131 - "search_docs"
 Cohesion: 0.06
-Nodes (69): AbstractEvalStoreProvider, AbstractEvalStoreProvider, DatasetItem, Abstract base class for eval-store providers (L7–L9)., List items in a dataset, optionally filtered by status., Open a new experiment / dataset run., Record scores (and optional output) for one item in a run., One item in an eval dataset. (+61 more)
+Nodes (66): AbstractEvalStoreProvider, AbstractEvalStoreProvider, DatasetItem, Abstract base class for eval-store providers (L7–L9)., List items in a dataset, optionally filtered by status., Open a new experiment / dataset run., Record scores (and optional output) for one item in a run., One item in an eval dataset. (+58 more)
 
 ### Community 132 - "ModularToolsClient"
-Cohesion: 0.14
-Nodes (14): maps/README.md, Process KG curated maps, A.4 Document / Confluence / binary formats, 6. Existing tests and evals, Golden datasets on disk, What is covered, What is not covered (or only declared), 10.1 Synthetic Loans (`data/loans.json`) (+6 more)
+Cohesion: 0.10
+Nodes (20): maps/README.md, Process KG curated maps, A.4 Document / Confluence / binary formats, Backlog, D. Revised Implementation Roadmap, Explicitly removed or demoted vs first review, Guiding order, Hidden dependencies (+12 more)
 
 ### Community 133 - "sys"
-Cohesion: 0.08
-Nodes (50): [2026-10-29] — Layers 7-9 on Langfuse (EvalStore), GoldenExpected, Expected outcome for a golden item., aggregate_results(), CaseAgg, BaseModel, Pass-rate aggregation + Wilson lower bound for Layer 7., Wilson score interval lower bound for a binomial proportion. (+42 more)
+Cohesion: 0.07
+Nodes (55): Drivers, Files, Layer 5 — Outcomes, Out of scope, Run, Scoring rules, GoldenExpected, Expected outcome for a golden item. (+47 more)
 
 ### Community 134 - "test_taxonomy.py"
-Cohesion: 0.10
-Nodes (41): [2026-10-15] — Multi-lang structural API extract (review fixes), eakg_operation_local_name(), Shared join key: application + METHOD + normalized HTTP path., RDF local name matching ``interface_to_graph`` (route-key hash)., empty_repo_interface(), _evidence_sig(), _fact_to_op_dict(), merge_api_results() (+33 more)
+Cohesion: 0.06
+Nodes (68): 9. STEP 5 (EAKG write RDF) — short, _authz_source(), _bound_str(), enrich_operations_from_openapi(), evidence_to_graph(), interface_to_graph(), _materialize_interface_surface(), Return (graph.ttl facts, evidence.ttl). (+60 more)
 
 ### Community 135 - "build_deck.py"
 Cohesion: 0.10
 Nodes (41): Canvas, build_pdf(), build_pptx(), _lines(), main(), _rect(), _rgb(), S() (+33 more)
 
 ### Community 136 - "test_scale.py"
-Cohesion: 0.05
-Nodes (88): P3–P5 implementation targets, [2026-10-09] — Phase 3: vector index + two-stage search, packages_sse_semantic, _chunks(), IndexManifest, IndexReport, load_manifest(), ManifestEntry (+80 more)
+Cohesion: 0.02
+Nodes (168): Notes, 11. Edge Cases & Error Handling, 14.2 Scale suite (`-m scale`, Phase 5), 2.3 Data flow, 6.4 `invoke_sse_api` per-app flow (FR-009, FR-010, NFR-010), 9.2 Phase 2 — Unified record and bind fix, 9.3 Phase 3 — Vector index and search, Header (+160 more)
 
 ### Community 137 - "call_sse_api"
-Cohesion: 0.04
-Nodes (141): 5.1 MCP tool surface (additive), 10 · Final API selection (agent receives subset) ✅, 11 · MCP integration ✅, 19. MCP Tool Boundary, 20. Capability Model, 23. Risks, 4. End-to-End Request Flow, 7. Tool Inventory (+133 more)
+Cohesion: 0.02
+Nodes (186): 5.1 MCP tool surface (additive), 10 · Final API selection (agent receives subset) ✅, 11 · MCP integration ✅, 10b. RDF Capability Knowledge Graph (ADR-012 / ADR-014), 11. RAG, 13. Evaluation, 14. Audit and Observability, 18. Proposed MCP Architecture (+178 more)
 
 ### Community 138 - "eval_routes.py"
 Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 139 - "server.py"
-Cohesion: 0.03
-Nodes (143): CapabilityKgConfig, McpConfig, SSE OpenAPI gateway (packages.sse) — sole live data path for answers., Streamable HTTP MCP listener. Empty auth_token rejects every MCP call., RDF capability knowledge graph (ADR-014 facade). Product truth is SPARQL store (, SseConfig, Exception, apply_capability_bind() (+135 more)
+Cohesion: 0.06
+Nodes (42): CapabilityKgConfig, McpConfig, Streamable HTTP MCP listener. Empty auth_token rejects every MCP call., RDF capability knowledge graph (ADR-014 facade). Product truth is SPARQL store (, Exception, McpEvalCase, In-code MCP fixture cases for Bedrock-free eval (no JSONL on disk)., _FakeClient (+34 more)
 
 ### Community 140 - "CONTEXT.md — Quick-Reference Companion"
-Cohesion: 0.09
-Nodes (47): bool, float, int, SpanKind, str, Any, float, SpanContext (+39 more)
+Cohesion: 0.12
+Nodes (25): bool, float, int, str, begin_trace_collection(), BufferedSpan, current_span_context(), drain_trace_spans() (+17 more)
 
 ### Community 141 - "DocsService"
 Cohesion: 0.10
-Nodes (18): _Emb, Any, asyncio, EmbeddingResult, int, MonkeyPatch, Path, str (+10 more)
+Nodes (19): _Emb, Any, asyncio, EmbeddingResult, int, MonkeyPatch, Path, str (+11 more)
 
 ### Community 142 - "Any"
-Cohesion: 0.06
-Nodes (67): ExtractorRegistry, main(), AbstractEakgArtifactStore, AbstractVocabStore, Any, str, VocabCandidateRecord, VocabObservability (+59 more)
+Cohesion: 0.03
+Nodes (169): EvalBenchmarkRequest, PresetCreateRequest, PromoteRequest, BaseException, ExtractionOrchestrator, ExtractorRegistry, main(), LogLevel (+161 more)
 
 ### Community 143 - "operations/metrics.py"
 Cohesion: 0.11
 Nodes (24): AbstractPiiProvider, AbstractPiiProvider, PiiResult, PiiSpan, Abstract base class for PII detection and anonymisation providers., Result of a PII detection pass., Contract that every PII adapter must satisfy., Detect and redact PII from *text*.          Args:             text: Raw input (+16 more)
 
 ### Community 144 - "Enterprise AI Evaluation & Improvement Platform — Architecture Assessment"
-Cohesion: 0.11
-Nodes (19): 10. Golden Dataset Governance, 12. Security and Governance, 14. Risks and Trade-offs, 15. Final Recommendations, 1. Executive Summary, 3. Current Architecture, 6. Langfuse Integration Strategy, Appendix A — Critical architecture answers (explicit) (+11 more)
+Cohesion: 0.05
+Nodes (38): 10. Golden Dataset Governance, 12. Security and Governance, 13. Prioritized Implementation Roadmap, 14. Risks and Trade-offs, 15. Final Recommendations, 1. Executive Summary, 3. Current Architecture, 4.1 Project profiles (+30 more)
 
 ### Community 145 - "Technical Specification: Doc GraphRAG"
-Cohesion: 0.04
-Nodes (56): Agent / tools / MCP, Algorithms & Logic, API Design / Function Signatures, Architecture, Citation grounding, Community routing (P4), Component Design, Configuration (+48 more)
+Cohesion: 0.02
+Nodes (101): ADR-030 — Doc GraphRAG under kill gate (draft), Alternatives considered, Approval checklist, Consequences, Context, Decision, Negative, Neutral / process (+93 more)
 
 ### Community 147 - "provider_contracts/__init__.py"
-Cohesion: 0.10
-Nodes (19): storage/_base.py, AbstractStorageProvider, ABC, BaseModel, Abstract base class for file storage providers., Contract that every storage adapter must satisfy., Upload raw bytes and return storage metadata. Args: data: File contents. key:…, Download and return raw bytes for the given key. (+11 more)
+Cohesion: 0.06
+Nodes (27): boto3, botocore_client, storage/_base.py, AbstractStorageProvider, ABC, BaseModel, Abstract base class for file storage providers., Contract that every storage adapter must satisfy. (+19 more)
 
 ### Community 148 - "test_capability_authz.py"
 Cohesion: 0.05
-Nodes (53): eakg_operation_local_name(), join_key(), Shared join key: application + METHOD + normalized HTTP path., RDF local name matching ``interface_to_graph`` (route-key hash)., empty_repo_interface(), _evidence_sig(), _fact_to_op_dict(), merge_api_results() (+45 more)
+Nodes (51): eakg_operation_local_name(), join_key(), Shared join key: application + METHOD + normalized HTTP path., RDF local name matching ``interface_to_graph`` (route-key hash)., empty_repo_interface(), _evidence_sig(), _fact_to_op_dict(), merge_api_results() (+43 more)
 
 ### Community 149 - "Feature Specification: Web UI Process Pipeline"
-Cohesion: 0.12
-Nodes (17): Business Constraints, Dependencies & Constraints, External Dependencies, Feature Specification: Web UI Process Pipeline, Functional Requirements, Key Entities *(include if feature involves data)*, Measurable Outcomes, Non-Functional Requirements (+9 more)
+Cohesion: 0.15
+Nodes (13): Business Constraints, Dependencies & Constraints, External Dependencies, Feature Specification: Web UI Process Pipeline, Measurable Outcomes, Open Questions, Out of Scope, Privacy Considerations (+5 more)
 
 ### Community 150 - "Eval Improvement Platform — Implementation Plan"
-Cohesion: 0.13
-Nodes (21): extract_from_paths(), Path, str, _paths(), ADR-029 process benchmark gate: rule extractor baseline on 4 fixtures.  Invest, test_process_drafts_produce_ledger_items(), test_rule_extractor_reproducible_three_runs(), maps_dir() (+13 more)
+Cohesion: 0.09
+Nodes (40): apply_capability_bind(), apply_capability_bind_async(), assert_call_matches_binding(), CapabilityBinding, CapabilityLookup, catalog_from_settings(), GraphStoreCapabilityLookup, OperationResolveLookup (+32 more)
 
 ### Community 151 - "bl"
-Cohesion: 0.08
-Nodes (5): bl(), il(), vl(), wl(), xl()
+Cohesion: 0.06
+Nodes (10): bl(), ig(), il(), kl(), ng(), rg(), ug, vl() (+2 more)
 
 ### Community 152 - "Eval layers — plain English"
-Cohesion: 0.07
-Nodes (28): Built suites today, Eval layers — plain English, Executable golden cases, How they stack, Layer 1 — MCP server, Layer 2 — Discoverability / tool selection, Layer 3 — Arguments, Layer 4 — Trajectory (+20 more)
+Cohesion: 0.08
+Nodes (25): Built suites today, Eval layers — plain English, Executable golden cases, How they stack, Layer 1 — MCP server, Layer 3 — Arguments, Layer 4 — Trajectory, Layer 5 — Outcomes (+17 more)
 
 ### Community 153 - "McpToolsClient"
-Cohesion: 0.08
-Nodes (19): CallToolResult, Any, bool, float, int, str, ToolCall, ToolResult (+11 more)
+Cohesion: 0.06
+Nodes (33): CallToolResult, McpSessionHooks, Any, bool, float, int, Protocol, str (+25 more)
 
 ### Community 154 - "doc-graphrag - Implementation Plan"
 Cohesion: 0.06
@@ -2461,8 +2517,8 @@ Cohesion: 0.12
 Nodes (16): AuthenticationError, BackendUnavailableError, Error Handling, Example 1: Create MR from current branch (no parameters), Example 2: Create a draft MR with a custom title, Example 3: Create MR targeting a specific branch, Examples, MRCreationFailedError (+8 more)
 
 ### Community 160 - "build.py"
-Cohesion: 0.11
-Nodes (16): AbstractAuditSinkProvider, AbstractAuditSinkProvider, AuditEvent, Abstract base class for audit sink providers., A structured audit log entry., Contract that every audit sink adapter must satisfy., Emit a single audit event to the sink.          Implementations must be non-bl, Flush any buffered events to the backing store.          Called on graceful sh (+8 more)
+Cohesion: 0.17
+Nodes (20): Upsert approved cases + rubrics into the eval store. Returns counts., sync_approved(), _case_ids_from_layer_file(), jaccard(), list_rubric_versions(), _load_jsonl(), load_registry(), L9 validate — CI gate over registry + rubrics + case files. (+12 more)
 
 ### Community 161 - "Step 3: Verify Each Project"
 Cohesion: 0.07
@@ -2477,24 +2533,24 @@ Cohesion: 0.08
 Nodes (25): "401 Unauthorized" Error, Author, Backends, `check-branch-protection`, Development, Environment Configuration, `gitlab-backend`, GitLab CI/CD Prompts (+17 more)
 
 ### Community 164 - "Web UI Process Pipeline — Implementation Plan"
-Cohesion: 0.13
-Nodes (15): Dependencies between phases, Explicit non-goals (reminders), Goal, Goal, Notes, Notes, Phase 2 — Extraction, Phase 5 — Docs, graph, pilot (+7 more)
+Cohesion: 0.20
+Nodes (10): Dependencies between phases, Explicit non-goals (reminders), Goal, Notes, Phase 1 — Approval, inventory, fixtures, Progress, Quality gates (each phase), Success criteria (+2 more)
 
 ### Community 166 - "e"
 Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 167 - "eval_run.py"
-Cohesion: 0.07
-Nodes (38): ContextualDefinition, ProposalIntegrityError, Raised when a proposal payload claims a steward-only status., aggregate_mentions(), compute_definition_id(), _merge_contextual_definition(), Union raw mentions into deduplicated candidates preserving all provenance., Stable hash of normalized definition text + context dimensions. (+30 more)
+Cohesion: 0.03
+Nodes (93): ContextualDefinition, assert_proposal_writable(), audit_forbidden_proposal_statuses(), audit_store_proposals(), _forbidden_definition_statuses(), proposal_status(), ProposalIntegrityError, Proposal status integrity (M1a) — steward statuses require decide events.  Can (+85 more)
 
 ### Community 168 - "ontology_routes.py"
 Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 169 - "AuditEvent"
-Cohesion: 0.17
-Nodes (22): ChildStub, _clip(), CuratedMaps, _extract_hub_children(), extract_page(), _extract_related_page_ids(), _extract_steps(), _extract_thresholds() (+14 more)
+Cohesion: 0.06
+Nodes (16): Ba(), Ea(), hi(), ia(), Iv(), iy, Jv, Lf (+8 more)
 
 ### Community 170 - "Git Workflow Prompts"
 Cohesion: 0.11
@@ -2505,24 +2561,24 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 172 - "PHASE_STATUS.md"
-Cohesion: 0.03
-Nodes (64): ARD Integration (later), Prerequisites before ARD, Role, Target shape, ARD Resource Choice (decision draft), Candidates, Decision question, Dependencies (+56 more)
+Cohesion: 0.10
+Nodes (7): Live repo #4+, Onboard repository #N (registry-only), Proof already in tests, Steps, MCP / ARD Phase Matrix, Phase status, Servicing Agent â€” Task Tracker
 
 ### Community 173 - "test_dispatch_filters_when_flag_on"
 Cohesion: 0.05
 Nodes (40): candidate_count, common_config, classify_max_pairs, classify_relations, domain, emit_nesting_hints, enable_structured, language (+32 more)
 
 ### Community 174 - "FakeClient"
-Cohesion: 0.15
-Nodes (23): FakeClient, FixtureCatalogClient, _Op, percentile(), Deterministic fixture-shaped responses for SSE catalog tools (no HF / live…, Call ``execute_tool`` with fixture bearer (tool-level path)., In-process stub matching MCP ``execute_tool`` client Protocol., run_execute() (+15 more)
+Cohesion: 0.03
+Nodes (109): Add a case, Layer 1 — MCP server evaluation, Notes, Run, Snapshots, Suites, mcp_server_fastmcp_exceptions, LoanOps Model Context Protocol server (Streamable HTTP). (+101 more)
 
 ### Community 175 - "policy_source.py"
-Cohesion: 0.07
-Nodes (32): AsyncClient, bool, ConfluenceConfig, int, Path, str, asyncio, Path (+24 more)
+Cohesion: 0.06
+Nodes (37): ConfluenceConfig, Any, AsyncClient, bool, ConfluenceConfig, int, Path, str (+29 more)
 
 ### Community 176 - "traces.py"
-Cohesion: 0.07
-Nodes (33): compute_citation_coverage(), compute_citation_groundedness(), compute_cost_avg(), compute_latency_p95(), compute_refusal_correctness(), Metric computation functions for the eval harness.  All functions are pure — t, Accuracy of refusal and escalation classification.      For each item:     -, 95th percentile latency in milliseconds.      Returns 0.0 if no valid results. (+25 more)
+Cohesion: 0.05
+Nodes (80): _emit_runtime_spans(), _execute_tools(), _normalize_legacy_tool_names(), Prefer clean ``text`` payloads over Python dict repr for the LLM., Rewrite few-shot legacy tool names to live SSE/docs tools., Execute tool calls and return recorded items (PII-aware)., Mirror runtime LLM / validator records into the active span buffer., Run a single agent turn and return structured output. (+72 more)
 
 ### Community 177 - "_make_result"
 Cohesion: 0.05
@@ -2549,16 +2605,16 @@ Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 189 - "Servicing Agent â€” Architecture Decision Records"
-Cohesion: 0.07
-Nodes (26): 1. Five most important corrections to the original review, 3. Should the proposed multi-source architecture be approved?, 4. Recommended first implementation milestone, ADR-V1 — Thin builders over SourceAdapter framework, ADR-V2 — Corroborate-first for structured sources, ADR-V3 — pgvector strategy for vocabulary, ADR-V4 — Knowledge model boundaries, ADR-V5 — Incremental ingestion (+18 more)
+Cohesion: 0.15
+Nodes (20): _fixture_traces(), Layer8Report, load_slos(), main(), _print_report(), Synthetic MCP traces for CI (no live Langfuse)., _repo_data_dir(), run_layer8() (+12 more)
 
 ### Community 190 - "Doc GraphRAG"
 Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 191 - "provider_contracts_agent_runtime_mock"
-Cohesion: 0.05
-Nodes (46): MockLLMProvider, provider_contracts_agent_runtime, provider_contracts_agent_runtime_mock, provider_contracts_audit_sink_mock, provider_contracts_content_safety_mock, provider_contracts_credential_broker_mock, provider_contracts_embedding_mock, provider_contracts_eval_store_mock (+38 more)
+Cohesion: 0.07
+Nodes (30): MockLLMProvider, provider_contracts_agent_runtime, provider_contracts_agent_runtime_mock, provider_contracts_audit_sink_mock, provider_contracts_content_safety_mock, provider_contracts_credential_broker_mock, provider_contracts_embedding_mock, provider_contracts_eval_store_mock (+22 more)
 
 ### Community 192 - "Instructions"
 Cohesion: 0.07
@@ -2569,12 +2625,12 @@ Cohesion: 0.06
 Nodes (72): description, get, get, get, get, get, get, get (+64 more)
 
 ### Community 195 - "RepositoryRegistry"
-Cohesion: 0.03
-Nodes (108): 14.1 Unit / integration by phase, 14.3 Gates per phase, 14.4 Coverage / thresholds — G10, 14. Testing Strategy, 4.1 Registry record (persisted YAML; additive) — G2, 8.1 New files, 9.6 Scheduled refresh, Control plane (ADR-033) (+100 more)
+Cohesion: 0.02
+Nodes (144): AccessStatus, 4.1 Registry record (persisted YAML; additive) — G2, 5 · Business-process graph ✅, Where the code is, IndexStatus, ipaddress, [2026-10-09] — ADR-026 SPARQL graph store (GraphDB / Neptune path), get_graph_store() (+136 more)
 
 ### Community 196 - "validate.py"
-Cohesion: 0.13
-Nodes (15): aioboto3, llm/bedrock.py, BedrockProvider, AWS Bedrock LLM adapter using the Converse API., Adapter for AWS Bedrock API using the unified Converse API. Supports two…, mock_session(), provider(), asyncio (+7 more)
+Cohesion: 0.15
+Nodes (13): BedrockProvider, Any, Adapter for AWS Bedrock API using the unified Converse API. Supports two…, mock_session(), provider(), asyncio, fixture, Tests for the AWS Bedrock LLM provider. (+5 more)
 
 ### Community 197 - "Feature Specification: Vocabulary Multi-Source"
 Cohesion: 0.09
@@ -2585,8 +2641,8 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 199 - "apps/web_ui/package.json"
-Cohesion: 0.07
-Nodes (30): apps/web_ui/package.json, name, private, scripts, build, dev, lint, postinstall (+22 more)
+Cohesion: 0.06
+Nodes (37): apps/web_ui/package.json, dependencies, lucide-react, react, react-dom, redoc, tailwindcss, @tailwindcss/vite (+29 more)
 
 ### Community 200 - "signature_migrate.py"
 Cohesion: 0.05
@@ -2609,24 +2665,24 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 205 - "PennyMac_Demos/apps/__init__.py"
-Cohesion: 0.09
-Nodes (14): Serialize graph to Turtle, creating parent dirs., save_graph(), content_hash(), Copy JSON engineering artifacts into the artifact store (both backends)., File mode: GraphDb/named_graphs + Postgres/…; postgres mode: no product file wri, Marker path (file mode engineering lives under Postgres/engineering)., ShardStore, Any (+6 more)
+Cohesion: 0.07
+Nodes (22): load_graph(), Load Turtle from disk. Empty graph if file missing., Serialize graph to Turtle, creating parent dirs., save_graph(), content_hash(), Copy JSON engineering artifacts into the artifact store (both backends)., File mode: GraphDb/named_graphs + Postgres/…; postgres mode: no product file wri, Marker path (file mode engineering lives under Postgres/engineering). (+14 more)
 
 ### Community 206 - "tools_api/__init__.py"
-Cohesion: 0.27
-Nodes (7): bool, bytes, int, StoredFile, str, LocalStorageProvider, Persist files on the local filesystem — suitable for dev / single-node deploymen
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 207 - "react"
-Cohesion: 0.21
-Nodes (12): AgentStepItem(), AgentSteps(), AgentStepsProps, ChatMessageProps, Message, AgentTurnOutput, CitationItem, EscalationItem (+4 more)
+Cohesion: 0.15
+Nodes (16): App(), AgentStepItem(), AgentSteps(), AgentStepsProps, ChatMessageProps, Message, apps_web_ui_src_index, AgentTurnOutput (+8 more)
 
 ### Community 208 - "RepoLock"
 Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 210 - "Servicing Agent — AI Agent Instructions"
-Cohesion: 0.11
-Nodes (38): Explainable deterministic termhood + ensemble scorer., Compute explainable deterministic scores for aggregated candidates., score_vocab_candidates(), CommonRunConfig, DocumentSegment, VocabCandidateRecord, AbstractEakgArtifactStore, Any (+30 more)
+Cohesion: 0.07
+Nodes (56): Explainable deterministic termhood + ensemble scorer., Compute explainable deterministic scores for aggregated candidates., score_vocab_candidates(), Any, float, int, str, CommonRunConfig (+48 more)
 
 ### Community 212 - "PennyMac_Demos/packages/agent_core/tests/__init__.py"
 Cohesion: 0.09
@@ -2637,16 +2693,16 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 214 - "PennyMac_Demos/packages/common/providers/contract_tests/__init__.py"
-Cohesion: 0.19
-Nodes (20): load_graph(), Load Turtle from disk. Empty graph if file missing., _app_tail(), audit_stale_proposals(), auto_approve_structural(), decide(), list_pending(), publish_approved_catalog() (+12 more)
+Cohesion: 0.23
+Nodes (17): _app_tail(), audit_stale_proposals(), auto_approve_structural(), decide(), list_pending(), publish_approved_catalog(), Human review CLI helpers — append-only decision log., Approve high-value pilot edges; reject low-confidence callsOperation noise. (+9 more)
 
 ### Community 215 - "PennyMac_Demos/packages/eval/__init__.py"
-Cohesion: 0.11
-Nodes (16): fnmatch, cache/_base.py, AbstractCacheProvider, ABC, Any, Abstract base class for cache providers., Return the cached value for key, or None if missing / expired. Args: key: Cache…, Store a value under key. Args: key: Cache key. value: Serialisable Python… (+8 more)
+Cohesion: 0.05
+Nodes (34): Return the cached value for key, or None if missing / expired.          Args:, Store a value under key.          Args:             key: Cache key., Evict the key from the cache., Return True if the key exists and has not expired., Remove all keys matching the glob pattern.          Returns:             Numb, MemoryCacheProvider, Simple dict-backed cache with optional TTL support., fnmatch (+26 more)
 
 ### Community 216 - "PennyMac_Demos/packages/eval/tests/__init__.py"
-Cohesion: 0.11
-Nodes (46): get_pipeline(), PipelineSpec, One catalog entry: metadata + async entrypoint(params) -> report dict., main(), _arts(), create_run(), dispatch_local(), execute_run() (+38 more)
+Cohesion: 0.09
+Nodes (52): get_pipeline(), PipelineSpec, One catalog entry: metadata + async entrypoint(params) -> report dict., main(), _arts(), create_run(), dispatch_local(), execute_run() (+44 more)
 
 ### Community 217 - "PennyMac_Demos/packages/__init__.py"
 Cohesion: 0.05
@@ -2665,24 +2721,24 @@ Cohesion: 0.10
 Nodes (54): description, get, get, get, get, get, get, get (+46 more)
 
 ### Community 222 - "Web UI Process Pipeline"
-Cohesion: 0.15
-Nodes (13): Approval needed before build, Architecture Summary, Core Approach, Documents, Executive Summary, Key Files, Open Questions, Overview (+5 more)
+Cohesion: 0.29
+Nodes (7): Architecture Summary, Documents, Open Questions, Overview, Quick Reference, Related, Web UI Process Pipeline
 
 ### Community 223 - ".index_directory"
 Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 224 - "test_embedding.py"
-Cohesion: 0.14
-Nodes (10): provider(), Every EmbeddingProvider implementation must pass these tests., TestEmbeddingProviderContract, provider(), EmbeddingProvider, fixture, Contract tests for the embedding provider., Every EmbeddingProvider implementation must pass these tests. (+2 more)
+Cohesion: 0.17
+Nodes (8): provider(), Every EmbeddingProvider implementation must pass these tests., TestEmbeddingProviderContract, provider(), EmbeddingProvider, fixture, Every EmbeddingProvider implementation must pass these tests., TestEmbeddingProviderContract
 
 ### Community 225 - "test_vector_store.py"
-Cohesion: 0.14
-Nodes (10): provider(), Every VectorStoreProvider implementation must pass these tests., TestVectorStoreProviderContract, provider(), fixture, VectorStoreProvider, Contract tests for the vector store provider., Every VectorStoreProvider implementation must pass these tests. (+2 more)
+Cohesion: 0.12
+Nodes (29): ConflictRecord, CoverageManifest, build_ledger(), count_by_shape(), from_conflicts(), from_coverage(), from_detector_near_misses(), from_openapi_join_report() (+21 more)
 
 ### Community 226 - "constructor"
-Cohesion: 0.08
-Nodes (16): an(), Ds(), Es(), Fs(), hs(), Is(), ks(), Ls() (+8 more)
+Cohesion: 0.12
+Nodes (35): chat(), _get_bound_providers(), get_chat_memory(), health(), Aggregate health of all 10 providers; 503 on any failure., Aggregate health of all 10 providers; 503 on any failure., Return the current API version., Return the current API version. (+27 more)
 
 ### Community 227 - "crawl_pipeline.py"
 Cohesion: 0.10
@@ -2693,24 +2749,24 @@ Cohesion: 0.40
 Nodes (19): loanops-agent-api, loanops-agent-core, loanops-api-index, loanops-capability-kg, loanops-common, loanops-db, loanops-docs, loanops-eakg (+11 more)
 
 ### Community 231 - "Feature Specification: Eval Improvement Platform"
-Cohesion: 0.15
-Nodes (13): Controlled Failure Taxonomy (v1) — user-facing labels, Dependencies & Constraints, Feature Specification: Eval Improvement Platform, Functional Requirements, Key Entities *(business meaning)*, Non-Functional Requirements, Open Questions, Out of Scope (+5 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 232 - "Enterprise Vocabulary Pipeline — Architecture Review"
 Cohesion: 0.07
-Nodes (63): Classes, [2026-10-15] — ADR-029 investigator + pattern feedback (implemented), CandidateProposal, _check_boundary(), _check_conflict_with_established(), _check_evidence(), _check_scope(), GateVerdict (+55 more)
+Nodes (59): CandidateProposal, _check_boundary(), _check_conflict_with_established(), _check_evidence(), _check_scope(), GateVerdict, Any, Validation gate for investigator proposals (ADR-029). (+51 more)
 
 ### Community 233 - "Standalone retirement checklist (ADR-010)"
 Cohesion: 0.33
 Nodes (4): Deploy, plaisse-wiki, SSE gateway (Node handoff), Standalone retirement checklist (ADR-010)
 
 ### Community 234 - "sparql.py"
-Cohesion: 0.16
-Nodes (32): 8 · SPARQL / KG queries ✅, by_application(), by_domain(), by_permission(), get_by_id(), _initns(), list_all(), list_read_only() (+24 more)
+Cohesion: 0.17
+Nodes (30): 8 · SPARQL / KG queries ✅, by_application(), by_domain(), by_permission(), get_by_id(), _initns(), list_all(), list_read_only() (+22 more)
 
 ### Community 235 - "AbstractCacheProvider"
-Cohesion: 0.06
-Nodes (44): Provider Catalogue, stt/_base.py, AbstractSTTProvider, ABC, BaseModel, Abstract base class for speech-to-text providers., Contract that every STT adapter must satisfy., Transcribe raw audio bytes to text. Args: audio: Raw audio file bytes.… (+36 more)
+Cohesion: 0.04
+Nodes (63): email/_base.py, AbstractEmailProvider, EmailMessage, EmailResult, ABC, BaseModel, Abstract base class for email providers., Result returned after attempting to send an email. (+55 more)
 
 ### Community 236 - "Instructions"
 Cohesion: 0.18
@@ -2725,8 +2781,8 @@ Cohesion: 0.10
 Nodes (54): description, get, get, get, get, get, get, get (+46 more)
 
 ### Community 239 - "EvalPortal.tsx"
-Cohesion: 0.08
-Nodes (42): Step 6 — Logical Name to Live Field Name, LayerHealth, cellText(), ColKey, COLS, EvalSpreadsheet(), bulkMarkGood(), patchRow() (+34 more)
+Cohesion: 0.07
+Nodes (50): EvalPortal(), onRowsChange(), onSaved(), Health, normalizeApiRow(), View, EvalInsightsBar(), LayerHealth (+42 more)
 
 ### Community 240 - "cli.py"
 Cohesion: 0.10
@@ -2737,8 +2793,8 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 242 - "Aggregated health response for all providers."
-Cohesion: 0.11
-Nodes (55): _app_label(), _app_match_filter(), _binding_str(), _cache_get(), _cache_put(), clear_sparql_dump_caches(), describe_application(), _describe_from_interface() (+47 more)
+Cohesion: 0.10
+Nodes (57): _app_label(), _app_match_filter(), _binding_str(), _cache_get(), _cache_put(), clear_sparql_dump_caches(), describe_application(), _describe_from_interface() (+49 more)
 
 ### Community 243 - "Audit payload stored per agent turn.      Matches the spec: turn_id, rep_id, pro"
 Cohesion: 0.06
@@ -2753,12 +2809,12 @@ Cohesion: 0.11
 Nodes (46): printError(), printJson(), printProgress(), printSuccess(), printSummary(), printTable(), cmdAddressComment(), cmdCheckAllAddressed() (+38 more)
 
 ### Community 246 - "Build history messages from a session using a sliding window strategy.      Stra"
-Cohesion: 0.18
-Nodes (15): build_history_messages(), estimate_tokens(), export_memory_markdown(), Memory strategy — builds history context for the LLM., Estimate token count from free text using a lightweight heuristic., Build history messages from a session using a sliding window strategy.      St, Export session memory as structured markdown for audit/debugging., ConversationSession (+7 more)
+Cohesion: 0.19
+Nodes (14): build_history_messages(), estimate_tokens(), export_memory_markdown(), Estimate token count from free text using a lightweight heuristic., Build history messages from a session using a sliding window strategy.      St, Export session memory as structured markdown for audit/debugging., ConversationSession, int (+6 more)
 
 ### Community 247 - "Raised when the LLM output cannot be parsed into ``AgentTurnOutput``."
 Cohesion: 0.06
-Nodes (32): _fix_citations(), _normalize_turn_payload(), parse_agent_output(), Best-effort schema repair for smaller models after tool rounds.      Soft fixe, Best-effort fixup for citation objects produced by smaller models.      Fixes, Parse the raw LLM output string into an ``AgentTurnOutput``.      Raises ``Age, Try to extract a JSON object from the LLM response.      Handles cases where t, Remove <think>...</think> blocks that thinking models prepend.      Some model (+24 more)
+Nodes (33): _fix_citations(), _normalize_turn_payload(), parse_agent_output(), Best-effort schema repair for smaller models after tool rounds.      Soft fixe, Best-effort fixup for citation objects produced by smaller models.      Fixes, Parse the raw LLM output string into an ``AgentTurnOutput``.      Raises ``Age, Try to extract a JSON object from the LLM response.      Handles cases where t, Remove <think>...</think> blocks that thinking models prepend.      Some model (+25 more)
 
 ### Community 248 - "Try to extract a JSON object from the LLM response.      Handles cases where t"
 Cohesion: 0.05
@@ -2797,8 +2853,8 @@ Cohesion: 0.06
 Nodes (36): AC Mode Detection, Bug Creation, Bug Description Strategy, Common Bug Field Combinations, Critical Rules, Epic Creation, Field Requirements Matrix, Issue Type Requirements (+28 more)
 
 ### Community 257 - "logs.md"
-Cohesion: 0.02
-Nodes (80): Pipeline summary, Same purpose, one writer, [2026-05-28] — Step 7: Safety layer implemented, [2026-05-31] — Tooling: Graphify knowledge graph, [2026-06-09] — Graphify-first rule added to all agent instructions, [2026-06-10] — Conversational Memory Feature, [2026-07-24] — Independent DATA__LOAN_SOURCE / DATA__SOP_SOURCE, [2026-09-29] — Docs sync: tools_api retired (+72 more)
+Cohesion: 0.03
+Nodes (78): [2026-05-28] — Step 7: Safety layer implemented, [2026-05-31] — Tooling: Graphify knowledge graph, [2026-06-09] — Graphify-first rule added to all agent instructions, [2026-06-10] — Conversational Memory Feature, [2026-07-24] — Independent DATA__LOAN_SOURCE / DATA__SOP_SOURCE, [2026-09-29] — Docs sync: tools_api retired, [2026-09-29] — Remove tools_api; SSE-only answer path, [2026-09-30] — ADR-014 RDF Capability KG + Phase 1 baseline refresh (+70 more)
 
 ### Community 258 - "borrower-summary.schema.json"
 Cohesion: 0.25
@@ -2817,20 +2873,20 @@ Cohesion: 0.12
 Nodes (19): _iter_project_py_files(), Repo-wide provider boundary gates (ADR-031 lockstep)., Domain code must not import provider_contracts directly., Only settings.py (and tests) may touch os.environ / os.getenv., Spot-check: banned SDK modules must not appear in domain packages., test_domain_packages_do_not_import_provider_sdks(), test_no_os_environ_outside_settings(), test_no_provider_contracts_outside_common_providers() (+11 more)
 
 ### Community 269 - "AbstractSessionStoreProvider"
-Cohesion: 0.10
-Nodes (28): asyncpg, session_store/_base.py, AbstractSessionStoreProvider, ConversationTurn, ABC, Abstract base class for conversation session stores., A single turn in a conversation., Contract for durable (or in-memory) conversation session storage. (+20 more)
+Cohesion: 0.15
+Nodes (17): session_store/_base.py, AbstractSessionStoreProvider, ABC, Abstract base class for conversation session stores., Contract for durable (or in-memory) conversation session storage., Create a new conversation session., Delete a session entirely., session_store/__init__.py (+9 more)
 
 ### Community 270 - "CapabilityCatalogService"
-Cohesion: 0.07
-Nodes (47): 6.1 Provider abstraction compliance, 6.2 `CredentialBroker` protocol — G7, 6. Provider and module design, 9.4 Phase 4 — Credentials and per-app invoke, [2026-10-09] — Phase 4: CredentialBroker + per-app invoke, get_credential_broker(), get_secrets_provider(), Return the configured secrets provider. (+39 more)
+Cohesion: 0.03
+Nodes (106): LoanOps + provider_contracts lockstep (new libraries), Provider Abstraction (load-bearing rule), 6.1 Provider abstraction compliance, 6.2 `CredentialBroker` protocol — G7, 6. Provider and module design, 9.4 Phase 4 — Credentials and per-app invoke, 8. Real API Integration, Provider categories (+98 more)
 
 ### Community 271 - "Jira Field Mappings"
 Cohesion: 0.10
 Nodes (20): Acceptance Criteria, Bug Field Allowed Values, Bug-Specific Fields, Environment (`{{bugEnvironmentFieldId}}`), Epic Acceptance Criteria Field Availability, Epic-Specific Fields, Format Type Rules, Issue Type IDs (+12 more)
 
 ### Community 272 - "LLMMessage"
-Cohesion: 0.03
-Nodes (79): google, google_genai, [2026-06-08] — Fix mypy test monkeypatch signatures, build_valid_json_output(), Build a valid JSON string matching the AgentTurnOutput schema., asyncio, End-to-end tests for the agent runner against InMemory providers., A normal servicing query should return a valid AgentTurnOutput. (+71 more)
+Cohesion: 0.07
+Nodes (33): mock_tools_client(), Return a MockToolsClientProvider pre-registered with all 5 tools., test_execute_tools_unwraps_text_payload(), provider(), fixture, _DiscoveryThenStopLLM, asyncio, parametrize (+25 more)
 
 ### Community 273 - "ConversationSession"
 Cohesion: 0.05
@@ -2838,11 +2894,11 @@ Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relatio
 
 ### Community 274 - "ReviewLabel"
 Cohesion: 0.04
-Nodes (71): 11. Data Model and API Recommendations, JsonlEvalStoreProvider, MockEvalStoreProvider, post_feedback(), Record human review + taxonomy; enqueue for annotation., get_eval_store_provider(), Return the configured eval store (ADR-032; 17th get_*)., eval_store/_base.py (+63 more)
+Nodes (65): 11. Data Model and API Recommendations, Eval store provider protocol — re-exports from provider_contracts., eval_store/_base.py, AbstractEvalStoreProvider, DatasetItem, ABC, Any, BaseModel (+57 more)
 
 ### Community 275 - "me"
 Cohesion: 0.04
-Nodes (53): Error Handling, Instructions, Notes, Parameters, Response Format, Success Response, Update Jira Epic, Error Handling (+45 more)
+Nodes (47): Error Handling, Instructions, Notes, Parameters, Response Format, Success Response, Update Jira Epic, Error Handling (+39 more)
 
 ### Community 276 - "MCP Tool Usage for Jira Issue Management"
 Cohesion: 0.12
@@ -2874,7 +2930,7 @@ Nodes (11): Decisions and branches, Gazetteers (approved maps), Header, Hub topi
 
 ### Community 285 - "build_index"
 Cohesion: 0.11
-Nodes (35): build_index(), capability_text(), _CapLike, cosine(), EmbeddingEntry, embeddings_path_for_shards(), embeddings_path_for_ttl(), load_index() (+27 more)
+Nodes (39): capability_kg/catalog.py, _app_id_from_uri(), Application-facing Capability Catalog (hides RDF/SPARQL)., build_index(), cosine(), EmbeddingEntry, embeddings_path_for_shards(), embeddings_path_for_ttl() (+31 more)
 
 ### Community 287 - "Story Examples"
 Cohesion: 0.10
@@ -2882,7 +2938,7 @@ Nodes (19): Acceptance Scenarios, Bad, Bad, Bad, Bad, Bad (not independently tes
 
 ### Community 288 - "S"
 Cohesion: 0.04
-Nodes (102): a(), c(), u(), add(), As(), c(), l(), assign() (+94 more)
+Nodes (86): c(), l(), b, be(), bo(), br(), bt(), c() (+78 more)
 
 ### Community 289 - "glab CLI Command Map"
 Cohesion: 0.11
@@ -2938,7 +2994,7 @@ Nodes (18): search-summarize-confluence/SKILL.md, Errors, Inputs, Instructions, 
 
 ### Community 304 - "PennyMac_Demos/packages/safety/__init__.py"
 Cohesion: 0.10
-Nodes (42): FaultKind, GoldenExpected, str, ToolCall, ToolResult, ToolsClientProvider, Any, bool (+34 more)
+Nodes (43): FaultKind, GoldenExpected, str, ToolCall, ToolResult, ToolsClientProvider, Any, bool (+35 more)
 
 ### Community 306 - "MailingRegion"
 Cohesion: 0.50
@@ -2953,8 +3009,8 @@ Cohesion: 0.10
 Nodes (49): description, post, post, post, post, post, post, post (+41 more)
 
 ### Community 309 - "CredentialNotConfigured"
-Cohesion: 0.13
-Nodes (26): ensure_scheduler_started(), Idempotent start for Agent API / MCP lifespan., Seconds until the next ``hour`` UTC (0–23)., Acquire file lock then run ``refresh_nightly``. Returns None if lock busy., Sleep until nightly_hour UTC, refresh under lock, repeat until stopped., Start background nightly task when ``enabled``; else None., run_nightly_locked(), scheduler_loop() (+18 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 310 - "PennyMac_Demos/apps/agent_api/models.py"
 Cohesion: 0.04
@@ -2966,7 +3022,7 @@ Nodes (18): story-dependency-linking/SKILL.md, 1. Resolve every story to a Jira 
 
 ### Community 312 - "run_crawl_confluence_spaces"
 Cohesion: 0.08
-Nodes (60): _as_str_list(), _call_heartbeat(), _crawl_cache(), _crawl_live(), _parse_local_frontmatter(), Re-scan cached Confluence markdown artifacts (offline / file-mode)., Crawl Confluence spaces or selected pages; write SOP cache + manifest.      Li, Call the runner-supplied heartbeat every ``_HEARTBEAT_EVERY`` pages. (+52 more)
+Nodes (59): _as_str_list(), _call_heartbeat(), _crawl_cache(), _crawl_live(), _parse_local_frontmatter(), Re-scan cached Confluence markdown artifacts (offline / file-mode)., Crawl Confluence spaces or selected pages; write SOP cache + manifest.      Li, Call the runner-supplied heartbeat every ``_HEARTBEAT_EVERY`` pages. (+51 more)
 
 ### Community 313 - "Technical Specification: Enterprise App Scale"
 Cohesion: 0.05
@@ -2977,8 +3033,8 @@ Cohesion: 0.67
 Nodes (3): minimum, type, DelinquentPaymentCount
 
 ### Community 315 - "AgentTurnOutput"
-Cohesion: 0.08
-Nodes (36): bytes, str, bytes, str, STTResult, Any, bytes, str (+28 more)
+Cohesion: 0.06
+Nodes (48): AbstractEmailProvider, EmailMessage, EmailResult, Abstract base class for email providers., Result returned after attempting to send an email., Contract that every email adapter must satisfy., Send an email.          Args:             message: The email to deliver., A structured email to be sent. (+40 more)
 
 ### Community 316 - "Any"
 Cohesion: 0.04
@@ -2994,7 +3050,7 @@ Nodes (15): Edge Cases, Functional, Key Entities, Knowledge Studio — Story, No
 
 ### Community 319 - "MagicMock"
 Cohesion: 0.11
-Nodes (25): AbstractEakgArtifactStore, Any, str, AbstractEakgArtifactStore, Any, DocumentSegment, int, Path (+17 more)
+Nodes (26): AbstractEakgArtifactStore, Any, str, AbstractEakgArtifactStore, Any, DocumentSegment, int, Path (+18 more)
 
 ### Community 325 - "BaseModel"
 Cohesion: 0.11
@@ -3002,7 +3058,7 @@ Nodes (26): AbstractToolsClientProvider, str, int, str, ToolCall, ToolResult, st
 
 ### Community 326 - "str"
 Cohesion: 0.05
-Nodes (106): ConflictRecord, CoverageManifest, CandidateProposal, _check_boundary(), _check_conflict_with_established(), _check_evidence(), _check_scope(), GateVerdict (+98 more)
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 327 - "allow"
 Cohesion: 0.04
@@ -3029,8 +3085,8 @@ Cohesion: 0.05
 Nodes (44): frameworks, restore, version, PNMAC.AppServices.AppAuth.AspNetCore, format, Microsoft.AspNetCore.App, Microsoft.NETCore.App, net8.0 (+36 more)
 
 ### Community 333 - "LLMMessage"
-Cohesion: 0.09
-Nodes (54): utc_now_iso(), _active_version(), build_domain_turtle(), bump_semver(), classify_change(), decide(), export_git(), get_draft() (+46 more)
+Cohesion: 0.08
+Nodes (56): utc_now_iso(), _active_version(), build_domain_turtle(), bump_semver(), classify_change(), decide(), export_git(), get_draft() (+48 more)
 
 ### Community 334 - "PromptStoreProvider"
 Cohesion: 0.05
@@ -3041,8 +3097,8 @@ Cohesion: 0.05
 Nodes (43): Microsoft.NETCore.App, net8.0, libraries, privateAssets, assetTargetFallback, frameworkReferences, imports, projectReferences (+35 more)
 
 ### Community 336 - "ToolsClientProvider"
-Cohesion: 0.05
-Nodes (96): CompetencyAddRequest, DecideRequest, DiscoverRequest, get_artifact(), get_candidate(), get_candidate_history(), get_candidates(), get_competency_evaluate() (+88 more)
+Cohesion: 0.10
+Nodes (53): CompetencyAddRequest, DecideRequest, DiscoverRequest, get_artifact(), get_candidate(), get_candidate_history(), get_candidates(), get_competency_evaluate() (+45 more)
 
 ### Community 337 - "PennyMac_Demos/packages/agent_core/__init__.py"
 Cohesion: 0.05
@@ -3073,8 +3129,8 @@ Cohesion: 0.05
 Nodes (40): Actions, Actions, Actions, Actions, Actions, AuthenticationError, BackendUnavailableError, Create GitLab Project (+32 more)
 
 ### Community 344 - "Exception"
-Cohesion: 0.06
-Nodes (36): CandidatePanel(), Props, SENSE_ACTIONS, STATUS_COLORS, EvidenceDrawer(), Props, GraphExplorer(), Props (+28 more)
+Cohesion: 0.05
+Nodes (44): CandidatePanel(), Props, SENSE_ACTIONS, STATUS_COLORS, EvidenceDrawer(), Props, GraphExplorer(), Props (+36 more)
 
 ### Community 345 - "ConversationSession"
 Cohesion: 0.05
@@ -3082,7 +3138,7 @@ Nodes (40): 10. Graphify (LoanOps only), 10b. RDF Capability Knowledge Graph (AD
 
 ### Community 348 - "int"
 Cohesion: 0.05
-Nodes (47): Celery, queue/_base.py, AbstractQueueProvider, EnqueuedTask, ABC, Any, BaseModel, bool (+39 more)
+Nodes (44): Celery, queue/_base.py, AbstractQueueProvider, EnqueuedTask, ABC, Any, BaseModel, bool (+36 more)
 
 ### Community 349 - "LLMMessage"
 Cohesion: 0.05
@@ -3122,7 +3178,7 @@ Nodes (38): **Additional Exceptions Reviews - Daily**, **Authority:**, **Corpora
 
 ### Community 359 - "PromptStoreProvider"
 Cohesion: 0.05
-Nodes (42): ADR-001 â€” Orchestration: Microsoft Agent Framework, ADR-002 â€” Local LLM: Ollama + Llama 3.1 8B, ADR-003 â€” Rep UI: Streamlit, ADR-004 â€” Provider Abstraction Pattern, ADR-005 â€” Unified Agent Rules: AGENTS.md, ADR-006 â€” Rep UI: React with TypeScript, ADR-007 — Native Tool Calling, ADR-008 — Live Confluence SOP ingest (composite, gitignored artifacts) (+34 more)
+Nodes (43): ADR-001 â€” Orchestration: Microsoft Agent Framework, ADR-002 â€” Local LLM: Ollama + Llama 3.1 8B, ADR-003 â€” Rep UI: Streamlit, ADR-004 â€” Provider Abstraction Pattern, ADR-005 â€” Unified Agent Rules: AGENTS.md, ADR-006 â€” Rep UI: React with TypeScript, ADR-007 — Native Tool Calling, ADR-008 — Live Confluence SOP ingest (composite, gitignored artifacts) (+35 more)
 
 ### Community 360 - "ToolsClientProvider"
 Cohesion: 0.05
@@ -3173,8 +3229,8 @@ Cohesion: 0.10
 Nodes (20): counts, llm, structural, created_at, domain, extractor_version, page_ids, params (+12 more)
 
 ### Community 372 - "str"
-Cohesion: 0.24
-Nodes (5): FeedbackRequest, API body for POST /eval/feedback., Structured fields attached to a human review label., ReviewTaxonomy, str
+Cohesion: 0.18
+Nodes (8): FeedbackRequest, is_promotable_label(), API body for POST /eval/feedback., Fail cases (regression) or explicit approve labels may enter candidates., Structured fields attached to a human review label., ReviewTaxonomy, bool, str
 
 ### Community 373 - "str"
 Cohesion: 0.06
@@ -3209,8 +3265,8 @@ Cohesion: 0.06
 Nodes (31): "401 Unauthorized" Error, `addressMRReview`, Backends, `check-branch-protection`, `createProject`, Development, Environment Configuration, `gitlab-backend` (+23 more)
 
 ### Community 384 - "str"
-Cohesion: 0.06
-Nodes (31): ABC, AbstractPromptStoreProvider, AbstractEmailProvider, EmailMessage, EmailResult, Abstract base class for email providers., Result returned after attempting to send an email., Contract that every email adapter must satisfy. (+23 more)
+Cohesion: 0.09
+Nodes (16): AbstractPromptStoreProvider, AbstractPromptStoreProvider, Abstract base class for prompt store providers., Retrieve a prompt template by name.          Args:             name: Logical, Return all known prompt names in this store., Contract that every prompt store adapter must satisfy.      A prompt store is, File-based prompt store — reads markdown templates from a directory., Prompt store provider interfaces. (+8 more)
 
 ### Community 385 - "PennyMac_Demos/packages/safety/tests/test_content_safety.py"
 Cohesion: 0.06
@@ -3229,8 +3285,8 @@ Cohesion: 0.07
 Nodes (38): check_thresholds(), Eval gate thresholds — do not lower without explicit approval.  These match Se, Check metrics against thresholds, return list of breaches.      Args:, GoldenItem, MockToolsClientProvider, Path, Integration tests for the eval runner + seeded regression.  Uses mock provider, float (+30 more)
 
 ### Community 400 - "Shared provider base types for the Servicing Agent.  Project-specific helpers th"
-Cohesion: 0.33
-Nodes (5): ProviderCallEvent, ProviderHealth, Shared provider base types for the Servicing Agent.  Project-specific helpers, Result of a single provider health check., Lightweight audit record for a provider invocation.
+Cohesion: 0.25
+Nodes (7): ProviderCallEvent, ProviderError, ProviderHealth, Shared provider base types for the Servicing Agent.  Project-specific helpers, Result of a single provider health check., Raised when a provider call fails after retries., Lightweight audit record for a provider invocation.
 
 ### Community 401 - "In-memory / mock providers for unit tests.  All mock implementations are re-expo"
 Cohesion: 0.06
@@ -3441,8 +3497,8 @@ Cohesion: 0.18
 Nodes (29): ArgConstraint, ArgsCase, CaseResult, Layer3Report, _load_args_cases(), _load_golden(), main(), _print_report() (+21 more)
 
 ### Community 473 - ".test_error_items_excluded"
-Cohesion: 0.09
-Nodes (53): collect_near_misses(), detect_auth_dependency(), detect_capability_overlap(), detect_data_store(), detect_event_topic(), detect_nuget_sdk(), detect_proxy_class(), detect_route_composition() (+45 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 474 - ".test_empty_results"
 Cohesion: 0.10
@@ -3461,8 +3517,8 @@ Cohesion: 0.07
 Nodes (28): 1. Stack and structure, 2. MCP servers, 3. Enterprise APIs behind the tools, 4. Agent / client flow (MCP-centric), 5. Observability, 6. Existing tests and evals, 7. Data and configs, 8. Gap analysis vs nine layers (+20 more)
 
 ### Community 478 - "react-dom"
-Cohesion: 0.06
-Nodes (76): packages_eakg_semantic_governance, append_publish_event(), assert_decide_allowed(), assert_publish_allowed(), candidate_history(), detect_drift(), domain_changelog(), get_governance() (+68 more)
+Cohesion: 0.05
+Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 479 - "redoc"
 Cohesion: 0.05
@@ -3549,8 +3605,8 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 500 - "Spec Review"
-Cohesion: 0.13
-Nodes (25): assert_proposal_writable(), audit_forbidden_proposal_statuses(), audit_store_proposals(), _forbidden_definition_statuses(), proposal_status(), Proposal status integrity (M1a) — steward statuses require decide events.  Can, Scan proposal streams for steward-only statuses (backfill check)., Reject proposal rows that claim steward-only status.      Call from every arti (+17 more)
+Cohesion: 0.05
+Nodes (40): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain, extractor_version (+32 more)
 
 ### Community 501 - "Spec Jira Sync"
 Cohesion: 0.17
@@ -3565,8 +3621,8 @@ Cohesion: 0.08
 Nodes (24): Add — Success Response, AddFailedError (`add`), Critical Error Handling Requirements, DirtyWorktreeError (`update`), Error Handling, Example 1: Add a knowledge base submodule tracking a branch, Example 2: Update a single submodule to latest, Example 3: Update all submodules (+16 more)
 
 ### Community 504 - "Servicing Agent — Task Tracker"
-Cohesion: 0.05
-Nodes (42): ai(), ADR-001 â€” Orchestration: Microsoft Agent Framework, ADR-002 â€” Local LLM: Ollama + Llama 3.1 8B, ADR-003 â€” Rep UI: Streamlit, ADR-004 â€” Provider Abstraction Pattern, ADR-005 â€” Unified Agent Rules: AGENTS.md, ADR-006 â€” Rep UI: React with TypeScript, ADR-009 — Independent loan vs SOP source switches (+34 more)
+Cohesion: 0.09
+Nodes (31): _docs_store(), asyncio, Two SOP chunks with equal cosine to the fixed query vector → default order is…, _seed_concept(), test_concept_boost_reorders_when_section_concepts_present(), test_no_boost_when_section_concepts_empty(), _FakeReranker, asyncio (+23 more)
 
 ### Community 505 - "AbstractRerankerProvider"
 Cohesion: 0.13
@@ -3577,8 +3633,8 @@ Cohesion: 0.18
 Nodes (11): download-jiras/SKILL.md, Download Jiras, Error Handling, Instructions, Prerequisites, Step 1: Determine Input Type, Step 2: Retrieve Issues, Step 3: Process Each Issue (+3 more)
 
 ### Community 507 - "Feature Specification: Doc GraphRAG"
-Cohesion: 0.12
-Nodes (17): Business Constraints, Dependencies & Constraints, External Dependencies, Feature Specification: Enterprise App Scale, Functional Requirements, Key Entities, Measurable Outcomes, Non-Functional Requirements (+9 more)
+Cohesion: 0.07
+Nodes (28): Business Constraints, Dependencies & Constraints, Edge Cases, External Dependencies, Feature Specification: Enterprise App Scale, Functional Requirements, Key Entities, Measurable Outcomes (+20 more)
 
 ### Community 508 - "story"
 Cohesion: 0.07
@@ -3590,7 +3646,7 @@ Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value
 
 ### Community 510 - ".fail"
 Cohesion: 0.02
-Nodes (94): Direction, Error Handling, Instructions, Link Jira Issues, Parameters, Response Format, Success Response, spec-design-reviewer/AGENT.md (+86 more)
+Nodes (103): Direction, Error Handling, Instructions, Link Jira Issues, Parameters, Response Format, Success Response, spec-design-reviewer/AGENT.md (+95 more)
 
 ### Community 511 - "Usage"
 Cohesion: 0.20
@@ -3602,7 +3658,7 @@ Nodes (9): Additional Tools (if available), Alternative Backend: glab CLI (when 
 
 ### Community 513 - "Provider Catalogue"
 Cohesion: 0.20
-Nodes (16): Content, A tool call the model wants to make., ToolCallRequest, GeminiProvider, Adapter for Google Gemini API using the google-genai SDK., Extract system instruction and convert messages to types.Content list., Any, bool (+8 more)
+Nodes (16): Content, LLMMessage, A single message in a conversation., GeminiProvider, Adapter for Google Gemini API using the google-genai SDK., Extract system instruction and convert messages to types.Content list., Any, bool (+8 more)
 
 ### Community 514 - "LAYERS.md"
 Cohesion: 0.05
@@ -3642,7 +3698,7 @@ Nodes (9): additionalProperties, description, type, additionalProperties, descri
 
 ### Community 523 - ".setup"
 Cohesion: 0.02
-Nodes (90): 10. Graphify (LoanOps only), 10b. RDF Capability Knowledge Graph (ADR-012 / ADR-014), 12. Safety, 14. Audit and Observability, 15. Existing MCP, 1. Executive Summary, 22. Migration Plan, 25. Final Recommendation (+82 more)
+Nodes (146): 15. Existing MCP, ADR-001 â€” Orchestration: Microsoft Agent Framework, ADR-002 â€” Local LLM: Ollama + Llama 3.1 8B, ADR-003 â€” Rep UI: Streamlit, ADR-004 â€” Provider Abstraction Pattern, ADR-005 â€” Unified Agent Rules: AGENTS.md, ADR-006 â€” Rep UI: React with TypeScript, ADR-009 — Independent loan vs SOP source switches (+138 more)
 
 ### Community 524 - "html_sections.py"
 Cohesion: 0.06
@@ -3657,8 +3713,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 527 - "Retrieval Steps"
-Cohesion: 0.40
-Nodes (5): Actions, Inputs, Outputs, Step 1: Get Latest Commit Information, Validation
+Cohesion: 0.25
+Nodes (8): Actions, Actions, Inputs, Outputs, Retrieval Steps, Step 0a: Resolve GitLab Backend, Step 1: Get Latest Commit Information, Validation
 
 ### Community 528 - "Create Jira Epic"
 Cohesion: 0.25
@@ -3681,8 +3737,8 @@ Cohesion: 0.05
 Nodes (40): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain, extractor_version (+32 more)
 
 ### Community 533 - ".verify"
-Cohesion: 0.20
-Nodes (13): OpenAIProvider, Adapter for OpenAI API., Any, bool, float, int, LLMMessage, LLMResponse (+5 more)
+Cohesion: 0.22
+Nodes (12): OpenAIProvider, Adapter for OpenAI API., Any, bool, float, int, LLMMessage, LLMResponse (+4 more)
 
 ### Community 534 - "Spec Author"
 Cohesion: 0.25
@@ -3697,8 +3753,8 @@ Cohesion: 0.25
 Nodes (7): Algorithms & Logic, Architecture & Data Flow, Data Model, Edge Cases & Error Handling, Spec Section Examples, Technical Decisions, Testing Strategy
 
 ### Community 537 - "Settings"
-Cohesion: 0.07
-Nodes (56): explain_operation(), _files_match(), _filter_graph_nodes(), _label_matches_action(), _load_graphify(), _node_blob(), _parse_graphify_query_nodes(), _posix() (+48 more)
+Cohesion: 0.13
+Nodes (33): explain_operation(), _files_match(), _filter_graph_nodes(), _label_matches_action(), _load_graphify(), _node_blob(), _parse_graphify_query_nodes(), _posix() (+25 more)
 
 ### Community 538 - "Story Reviewer"
 Cohesion: 0.25
@@ -3721,8 +3777,8 @@ Cohesion: 0.29
 Nodes (6): Commit, Pull, Push, Notes, Overview, Parameters, Response Format, Success Response
 
 ### Community 543 - "Included Prompts"
-Cohesion: 0.06
-Nodes (35): provider(), Every PiiProvider implementation must pass these tests., TestPiiProviderContract, [2026-06-18] — Bedrock API Key Auth & PII Stub Fixes, provider(), fixture, PiiProvider, Contract tests for the PII provider. (+27 more)
+Cohesion: 0.10
+Nodes (26): [2026-06-18] — Bedrock API Key Auth & PII Stub Fixes, PII provider protocol — re-exports from provider_contracts., asyncio, Test that MockPiiProvider correctly redacts based on its internal mock logic., test_mock_pii_redaction(), pii/_base.py, AbstractPiiProvider, PiiResult (+18 more)
 
 ### Community 544 - "Troubleshooting"
 Cohesion: 0.05
@@ -3765,8 +3821,8 @@ Cohesion: 0.29
 Nodes (6): Error Handling, Get Jira Ticket, Instructions, Parameters, Response Format, Success Response
 
 ### Community 554 - "test_process_kg.py"
-Cohesion: 0.11
-Nodes (43): graphdb, draft_to_dict(), extract_from_paths(), ProcessDraft, _add_process(), build_graph(), _capability_local_from_key(), explain_process() (+35 more)
+Cohesion: 0.09
+Nodes (49): graphdb, extract_from_paths(), ProcessDraft, TransitionDraft, _add_process(), build_graph(), _capability_local_from_key(), explain_process() (+41 more)
 
 ### Community 555 - "Search and Summarize Confluence"
 Cohesion: 0.29
@@ -3801,16 +3857,16 @@ Cohesion: 0.29
 Nodes (6): aidev Triage (Tier 1 failure handling), Detection Algorithm (ordered), Invocation Strategy, Quality-Gate Detection, Tier 2 — Repo `package.json` Scripts (fallback), Tier 3 — Skip With a Noted Assumption
 
 ### Community 563 - ".description"
-Cohesion: 0.07
-Nodes (36): `addressMRReview`, `createProject`, `openMR`, Pipeline Log Retrieval, Prompts, `setup`, Create, createBug (+28 more)
+Cohesion: 0.06
+Nodes (37): `addressMRReview`, `createProject`, `openMR`, Pipeline Log Retrieval, Prompts, `setup`, Create, createBug (+29 more)
 
 ### Community 564 - "Product Requirements Document â€” LoanOps Agent ("Helix")"
-Cohesion: 0.06
-Nodes (33): 13.1 Metrics & Thresholds, 13.2 Eval Harness, 13.3 Sacred Rule, 13.4 CI Workflows, 13. Evaluation & Quality Gates, 14. Delivery Phasing & Milestones, 15. RACI Matrix, 16. Risks & Mitigations (+25 more)
+Cohesion: 0.04
+Nodes (43): 12.1 Grounding Rule, 12.2 Human-in-the-Loop (HITL), 12.3 PII Redaction at Ingress, 12.4 Content Safety at Egress, 12.5 Audit Trail, 12.6 Prompt-Injection Hardening, 12.7 Disclaimers, 12.8 Supervisor Oversight (+35 more)
 
 ### Community 565 - "mcp_routes.py"
-Cohesion: 0.05
-Nodes (40): get_api_key_store(), Process-local shared API key store for the Agent API.  Both ``mcp_routes`` and, Error Handling, Instructions, Notes, Parameters, Point Story, Response Format (+32 more)
+Cohesion: 0.20
+Nodes (10): get_api_key_store(), Process-local shared API key store for the Agent API.  Both ``mcp_routes`` and, ApiKeyStore, packages_sse_api_keys, bool, str, ApiKeyRecord, ApiKeyStore (+2 more)
 
 ### Community 566 - "pg"
 Cohesion: 0.21
@@ -3833,8 +3889,8 @@ Cohesion: 0.29
 Nodes (6): Error Handling, Instructions, Notes, Parameters, Response Format, Transition Story
 
 ### Community 571 - "middleware.py"
-Cohesion: 0.13
-Nodes (27): EvaluationResult, PiiSpan, AuditSinkProvider, ContentSafetyProvider, PiiProvider, str, Any, str (+19 more)
+Cohesion: 0.14
+Nodes (29): EvaluationResult, PiiSpan, AuditSinkProvider, ContentSafetyProvider, PiiProvider, str, Any, str (+21 more)
 
 ### Community 572 - "Instructions"
 Cohesion: 0.33
@@ -3869,16 +3925,16 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 580 - "Field Mapping Heuristics"
-Cohesion: 0.40
-Nodes (4): Field Mapping Heuristics, Override Emission Rules, Step 7 — AC Mode Detection, Step 7 — Channel Requirement Detection
+Cohesion: 0.29
+Nodes (6): Field Mapping Heuristics, Override Emission Rules, Step 6 — Logical Name to Live Field Name, Step 7 — AC Mode Detection, Step 7 — Channel Requirement Detection, Severity
 
 ### Community 581 - "Story ⇄ Jira Field Mapping"
 Cohesion: 0.18
 Nodes (10): Acceptance-criteria diff (item-level), acceptanceCriteria, Choosing acMergeMode, description, Extracting Each Field, Putting It Together, Story ⇄ Jira Field Mapping, summary (+2 more)
 
 ### Community 582 - "HttpSparqlGraphStore"
-Cohesion: 0.07
-Nodes (38): AbstractGraphStore, AuthMode, AbstractGraphStore, GraphStoreError, GraphStoreQueryError, GraphStoreUnavailable, Abstract base class for SPARQL graph store providers., Base error for graph store failures. (+30 more)
+Cohesion: 0.06
+Nodes (48): ABC, AbstractGraphStore, AuthMode, AbstractCacheProvider, Abstract base class for cache providers., Contract that every cache adapter must satisfy., Cache provider interfaces and implementations., In-process dictionary cache provider — for dev/tests (no Redis required). (+40 more)
 
 ### Community 583 - "Execute Specification"
 Cohesion: 0.33
@@ -3929,8 +3985,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 595 - "AbstractPiiProvider"
-Cohesion: 0.23
-Nodes (11): OllamaProvider, Adapter for Ollama local inference server., Configured Ollama model identifier., Any, bool, float, int, LLMMessage (+3 more)
+Cohesion: 0.21
+Nodes (10): Configured Ollama model identifier., Any, bool, float, int, LLMMessage, LLMResponse, str (+2 more)
 
 ### Community 596 - "Step 2: Stash Local Changes"
 Cohesion: 0.40
@@ -3965,8 +4021,8 @@ Cohesion: 0.05
 Nodes (43): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback (+35 more)
 
 ### Community 604 - "telemetry/_base.py"
-Cohesion: 0.10
-Nodes (34): _emit_runtime_spans(), Mirror runtime LLM / validator records into the active span buffer., _docs_span(), _span(), telemetry/_base.py, AbstractTelemetryProvider, BufferedSpan, current_span_context() (+26 more)
+Cohesion: 0.08
+Nodes (37): _emit_runtime_spans(), Mirror runtime LLM / validator records into the active span buffer., Telemetry provider protocol — re-exports from provider_contracts., _span(), telemetry/_base.py, AbstractTelemetryProvider, BufferedSpan, current_span_context() (+29 more)
 
 ### Community 605 - "5. Technical Decisions"
 Cohesion: 0.07
@@ -3977,8 +4033,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 607 - "Step 2: Verify GitLab Project Access"
-Cohesion: 0.25
-Nodes (8): Actions, Actions, Inputs, Outputs, Retrieval Steps, Step 0a: Resolve GitLab Backend, Step 2: Verify GitLab Project Access, Validation
+Cohesion: 0.40
+Nodes (5): Actions, Inputs, Outputs, Step 2: Verify GitLab Project Access, Validation
 
 ### Community 608 - "Step 4: Identify Failed Jobs"
 Cohesion: 0.40
@@ -4009,8 +4065,8 @@ Cohesion: 0.70
 Nodes (4): canon(), flush(), worktree-resolve.sh script, usage()
 
 ### Community 615 - "GeminiEmbeddingProvider"
-Cohesion: 0.05
-Nodes (132): AbstractAgentRuntimeProvider, AbstractEmbeddingProvider, AbstractLoanDataProvider, AbstractPolicySourceProvider, LangGraphAgentRuntimeProvider, LangGraph StateGraph wrapper around the shared ReAct loop., MockAgentRuntimeProvider, Returns a canned turn result (optional scripted tool calls). (+124 more)
+Cohesion: 0.08
+Nodes (109): AbstractAgentRuntimeProvider, AbstractEmbeddingProvider, AbstractLoanDataProvider, AbstractPolicySourceProvider, AbstractVectorStoreProvider, LangGraphAgentRuntimeProvider, LangGraph StateGraph wrapper around the shared ReAct loop., MockAgentRuntimeProvider (+101 more)
 
 ### Community 616 - "Add Submodule"
 Cohesion: 0.50
@@ -4034,7 +4090,7 @@ Nodes (4): Clarifying Questions Format, Merge Conflict Resolution Strategy, When
 
 ### Community 621 - "Top Level Inputs"
 Cohesion: 0.24
-Nodes (13): AzureOpenAIProvider, Adapter for Azure OpenAI Service.      Uses ``openai.AsyncAzureOpenAI`` which, LLMResponse, Structured response from an LLM provider., Any, bool, float, int (+5 more)
+Nodes (13): AzureOpenAIProvider, Adapter for Azure OpenAI Service.      Uses ``openai.AsyncAzureOpenAI`` which, Provider-agnostic tool schema for native tool calling., ToolDefinition, Any, bool, float, int (+5 more)
 
 ### Community 622 - "bugEnvironment"
 Cohesion: 0.50
@@ -4054,7 +4110,7 @@ Nodes (40): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain,
 
 ### Community 626 - "epicName"
 Cohesion: 0.27
-Nodes (10): BedrockProvider, Adapter for AWS Bedrock API using the unified Converse API.      Supports two, Any, bool, float, int, LLMMessage, LLMResponse (+2 more)
+Nodes (9): BedrockProvider, Adapter for AWS Bedrock API using the unified Converse API.      Supports two, bool, float, int, LLMMessage, LLMResponse, str (+1 more)
 
 ### Community 627 - "teams"
 Cohesion: 0.07
@@ -4073,28 +4129,28 @@ Cohesion: 0.13
 Nodes (14): Are we “achieving wiki” with LoanOps?, Auth, env, safety, Cheat sheet, Extra specialists (wiki only), How knowledge is made (the important split), How to think about combining them (not built), Live APIs: find and GET, One sentence each (+6 more)
 
 ### Community 641 - "t"
-Cohesion: 0.12
-Nodes (32): a(), aC(), bC(), bE(), BS(), C(), e(), i() (+24 more)
+Cohesion: 0.08
+Nodes (47): Fm, o(), a(), aC(), AE(), bC(), bE(), BS() (+39 more)
 
 ### Community 642 - "asyncio"
-Cohesion: 0.08
-Nodes (26): Verify short_form letters appear in order as initials/chars in long_form., _schwartz_hearst_match(), ExtractorMetadata, int, str, bool, DocumentSegment, Event (+18 more)
+Cohesion: 0.05
+Nodes (36): counts, created_at, domain, extractor_version, page_ids, params, classify_max_pairs, classify_relations (+28 more)
 
 ### Community 643 - "get_settings"
-Cohesion: 0.10
-Nodes (40): packages_api_index_refresh, Declarative pipeline catalog (ADR-033)., Re-onboard one repo with engineering_graph=True (Graphify AST + links)., _run_capability_embeddings(), _run_code_to_eakg(), _run_code_to_engineering_kg(), _run_crawl(), _run_eakg_sync_nightly() (+32 more)
+Cohesion: 0.14
+Nodes (32): main(), Per-merge: extract only, no LLM., sync_audit(), sync_nightly(), sync_repo(), Declarative pipeline catalog (ADR-033)., Re-onboard one repo with engineering_graph=True (Graphify AST + links)., _run_capability_embeddings() (+24 more)
 
 ### Community 644 - "DataConfig"
-Cohesion: 0.16
-Nodes (15): AbstractTelemetryProvider, bool, MagicMock, object, Contract tests for TelemetryProvider., LangfuseTelemetryProvider, Telemetry provider that exports spans + metrics to Langfuse., Flush buffered events to Langfuse. (+7 more)
+Cohesion: 0.19
+Nodes (12): bool, MagicMock, MonkeyPatch, object, Contract tests for TelemetryProvider., _CurrentSpan, mock_langfuse_client(), test_langfuse_llm_span_uses_generation() (+4 more)
 
 ### Community 646 - "refresh_spec"
 Cohesion: 0.05
 Nodes (38): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain, extractor_version (+30 more)
 
 ### Community 647 - "test_ontology_contract.py"
-Cohesion: 0.10
-Nodes (26): load_ontology_graph(), Ontology terms for the LoanOps capability knowledge graph (v1 + v2 + v3 + v4)., Parse ``ontology.ttl`` into an rdflib Graph.      When ``namespace_base`` diff, load_ontology_graph(), Graph, str, Parse ``ontology.ttl`` into an rdflib Graph. When ``namespace_base`` differs…, Node (+18 more)
+Cohesion: 0.11
+Nodes (24): load_ontology_graph(), loanops_ns(), Ontology terms for the LoanOps capability knowledge graph (v1 + v2 + v3 + v4).…, Parse ``ontology.ttl`` into an rdflib Graph. When ``namespace_base`` differs…, _load_default_shapes_graph(), Graph, SHACL validation for the capability KG (ADR-035 Phase 2). Thin wrapper around…, Validate ``data_graph`` against SHACL shapes. Args: data_graph: The RDF graph… (+16 more)
 
 ### Community 648 - "Workflow"
 Cohesion: 0.07
@@ -4137,12 +4193,12 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 659 - "test_interface_surface.py"
-Cohesion: 0.05
-Nodes (50): A.11 Configuration, CLI, tests, deployment, A.1 Vocabulary extraction, A.2 EAKG architecture and source registration, A.3 Repository scanning and extractors, A.5 RDF generation and ontology models, A.6 Candidate vs approved storage, A.8 GraphDB / named graphs, A.9 Vector store (Qdrant status) (+42 more)
+Cohesion: 0.03
+Nodes (80): A.11 Configuration, CLI, tests, deployment, A.1 Vocabulary extraction, A.2 EAKG architecture and source registration, A.3 Repository scanning and extractors, A.5 RDF generation and ontology models, A.6 Candidate vs approved storage, A.8 GraphDB / named graphs, A.9 Vector store (Qdrant status) (+72 more)
 
 ### Community 660 - "AbstractEmbeddingProvider"
 Cohesion: 0.04
-Nodes (44): [2026-09-29] — ADR-010 One modular Python product, openai, _FakeEmbed, embedding/azure_openai.py, AzureOpenAIEmbeddingProvider, Azure OpenAI embedding adapter., Wraps the Azure OpenAI embeddings API. Requires the ``openai`` optional extra::…, Initialize the Azure OpenAI embedding provider. Args: endpoint: Azure OpenAI… (+36 more)
+Nodes (46): google, [2026-09-29] — ADR-010 One modular Python product, Embedding provider protocol — re-exports from provider_contracts., _FakeEmbed, _FakeEmbed, embedding/azure_openai.py, AzureOpenAIEmbeddingProvider, Azure OpenAI embedding adapter. (+38 more)
 
 ### Community 661 - "vocab_eval_report"
 Cohesion: 0.07
@@ -4153,24 +4209,24 @@ Cohesion: 0.05
 Nodes (38): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain, extractor_version (+30 more)
 
 ### Community 664 - "gen_scale_fixture.py"
-Cohesion: 0.24
-Nodes (24): _app_id(), _app_label(), _build_benchmark(), _build_registry(), _build_spec(), generate(), main(), _operation_id() (+16 more)
+Cohesion: 0.48
+Nodes (14): _app_id(), _app_label(), _build_benchmark(), _build_registry(), _build_spec(), generate(), main(), _operation_id() (+6 more)
 
 ### Community 665 - "selectNodes"
 Cohesion: 0.67
 Nodes (5): filterHighlight(), highlightFilter(), neighbourhoodHighlight(), selectNode(), selectNodes()
 
 ### Community 666 - "ShardStore"
-Cohesion: 0.08
-Nodes (51): ADR-029 — Deterministic extract, LLM investigation, pattern feedback, Where the code is, collect_near_misses(), detect_auth_dependency(), detect_capability_overlap(), detect_data_store(), detect_event_topic(), detect_nuget_sdk() (+43 more)
+Cohesion: 0.06
+Nodes (58): Capability Ontology, Classes, CrossAppRelationship kinds, Example (conceptual), Review status literals, default_patterns_dir(), _load_yaml(), collect_near_misses() (+50 more)
 
 ### Community 667 - "MCP Implementation"
 Cohesion: 0.06
-Nodes (57): azure_search_documents_indexes_models, azure_search_documents_models, asyncio, test_search_one_hop_and_rerank(), ProviderConfigError, ProviderError, Exception, Shared provider error types. (+49 more)
+Nodes (38): D6 — Reuse `VectorStore` provider; extend filter semantics — G6, Vector store provider protocol — re-exports from provider_contracts., ProviderConfigError, ProviderError, Exception, Shared provider error types., Raised when a provider call fails., Raised when provider configuration is invalid or a collection size mismatches. (+30 more)
 
 ### Community 668 - "RepoInterface"
-Cohesion: 0.18
-Nodes (17): email/_base.py, AbstractEmailProvider, EmailMessage, EmailResult, ABC, BaseModel, Abstract base class for email providers., Result returned after attempting to send an email. (+9 more)
+Cohesion: 0.04
+Nodes (85): api_index_dir(), manifest_path(), operations_path(), Filesystem paths for API index artifacts (file-mode pipeline_store mirrors)., Offline pgvector dump aid (file mode only)., Manifest / ops sibling dir under Postgres (file mode)., sidecar_path(), _caps() (+77 more)
 
 ### Community 669 - "kg_routes.py"
 Cohesion: 0.07
@@ -4185,12 +4241,12 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 672 - "ontology_discovery.py"
-Cohesion: 0.04
-Nodes (89): _active_concept_labels(), cand_evidence_pages(), _clip(), _cluster_and_synonym(), _cosine(), _llm_candidates(), _load_sections(), _make_candidate() (+81 more)
+Cohesion: 0.13
+Nodes (33): _active_concept_labels(), cand_evidence_pages(), _clip(), _cluster_and_synonym(), _cosine(), _llm_candidates(), _load_sections(), _make_candidate() (+25 more)
 
 ### Community 674 - "freshness.py"
-Cohesion: 0.11
-Nodes (31): asset_key_api_index(), compute_api_index_hashes(), _evaluate_doc_pipeline_freshness(), evaluate_freshness(), hashes_from_operations_file(), Asset hash freshness for pipeline catalog (no Dagster)., Return freshness status for a catalog card., Current per-app spec_hash / interface_hash from live ops build. (+23 more)
+Cohesion: 0.03
+Nodes (80): Architecture, Component Design, Data Flow, EvidenceLocator, High-Level Architecture, LlmVocabExtract (extended `_llm_pass`), NormalizeLabel (extended), StructuredCorroboration (+72 more)
 
 ### Community 675 - "Local stack scripts"
 Cohesion: 0.33
@@ -4201,8 +4257,8 @@ Cohesion: 0.08
 Nodes (22): 1.10.0/README.md, create-jira-issues/SKILL.md, Config File Lookup Paths, Edge Cases, Search Order, What This Skill Does NOT Do, Why Not User-Level, Why Stop at First Match (Don't Merge) (+14 more)
 
 ### Community 677 - "pipeline_routes.py"
-Cohesion: 0.29
-Nodes (12): TransitionDraft, _bfs(), _can_reach_any(), DecisionSheetRow, _has_unapproved_cycle(), Process graph structural validation (ADR-028 F2)., Detect cycles that are not exclusively via loopback transitions., validate_process() (+4 more)
+Cohesion: 0.13
+Nodes (28): AbstractTelemetryProvider, SpanKind, Any, float, SpanContext, SpanKind, str, Any (+20 more)
 
 ### Community 678 - "LastInvokeRing"
 Cohesion: 0.07
@@ -4221,12 +4277,12 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 682 - "eval-improvement-platform.plan.md"
-Cohesion: 0.12
-Nodes (18): audit_sink/_base.py, AbstractAuditSinkProvider, AuditEvent, ABC, BaseModel, Abstract base class for audit sink providers., A structured audit log entry., Contract that every audit sink adapter must satisfy. (+10 more)
+Cohesion: 0.06
+Nodes (31): provider(), Every AuditSinkProvider implementation must pass these tests., TestAuditSinkProviderContract, MockAuditSinkProvider, Audit sink provider protocol — re-exports from provider_contracts., provider(), AuditSinkProvider, fixture (+23 more)
 
 ### Community 683 - "run_sop_to_link_graph"
-Cohesion: 0.09
-Nodes (33): _load_pages(), _load_raw_links(), ``sop_to_link_graph`` pipeline — raw section hyperlinks → ``docs.doc_links``., Pipeline entrypoint: build and persist the section link graph.      Returns ``, run_sop_to_link_graph(), _load_pages(), _load_raw_links(), Any (+25 more)
+Cohesion: 0.07
+Nodes (42): _load_pages(), _load_raw_links(), ``sop_to_link_graph`` pipeline — raw section hyperlinks → ``docs.doc_links``., Pipeline entrypoint: build and persist the section link graph.      Returns ``, run_sop_to_link_graph(), build_section_link_graph(), Build the ``version: 2`` section-key link graph (ADR-035 Phase 1). Args:…, Deterministic sha256 over a JSON-serializable object. (+34 more)
 
 ### Community 685 - "trace_span"
 Cohesion: 0.07
@@ -4249,8 +4305,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 692 - "test_extract.py"
-Cohesion: 0.04
-Nodes (83): cache_key(), cache_path(), Extraction cache keyed by content + model + prompt + schema versions., read_cache(), write_cache(), _ChatLike, extract_chunk(), _parse_payload() (+75 more)
+Cohesion: 0.18
+Nodes (17): cache_key(), cache_path(), Extraction cache keyed by content + model + prompt + schema versions., read_cache(), write_cache(), Per-chunk LLM extraction with cache + grounding + PII scrub., ground_extraction(), normalize_ws() (+9 more)
 
 ### Community 693 - "Step 1: Resolve the update target(s)"
 Cohesion: 0.11
@@ -4269,8 +4325,8 @@ Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 697 - "AsgiMcpDriver"
-Cohesion: 0.15
-Nodes (19): allowed_permissions_for_role(), assert_capability_permission(), normalize_permission(), Capability requiresPermission checks for the MCP boundary. Pure; no HTTP., Strip whitespace and lower-case a permission label., Raise PolicyError when enforce is on and required perm not in allowed.      Em, Resolve allowed perms: configured set wins; else role defaults (system/dev)., packages_mcp_server_policy (+11 more)
+Cohesion: 0.16
+Nodes (18): allowed_permissions_for_role(), assert_capability_permission(), normalize_permission(), Capability requiresPermission checks for the MCP boundary. Pure; no HTTP., Strip whitespace and lower-case a permission label., Raise PolicyError when enforce is on and required perm not in allowed.      Em, Resolve allowed perms: configured set wins; else role defaults (system/dev)., bool (+10 more)
 
 ### Community 698 - "Step 1: Verify the submodule exists"
 Cohesion: 0.15
@@ -4289,8 +4345,8 @@ Cohesion: 0.12
 Nodes (33): conflict_recall(), context_accuracy(), definition_completeness(), duplicate_rate(), false_merge_rate(), false_split_rate(), provenance_coverage(), Semantic foundation eval metrics (ADR-036) — report-only until baselined. (+25 more)
 
 ### Community 703 - "FaultyToolsClient"
-Cohesion: 0.10
-Nodes (29): BedrockProvider, mock_session_store_factory(), Any, ConversationSession, fixture, MagicMock, Tests for the chat memory endpoint., Patch the session store factory function. (+21 more)
+Cohesion: 0.12
+Nodes (20): Memory strategy — builds history context for the LLM., packages_common_providers_session_store, mock_session_store_factory(), Any, ConversationSession, fixture, MagicMock, Tests for the chat memory endpoint. (+12 more)
 
 ### Community 709 - "Skills"
 Cohesion: 0.07
@@ -4337,8 +4393,8 @@ Cohesion: 0.07
 Nodes (27): locale, locale, locale, locale, locale, locale, locale, locale (+19 more)
 
 ### Community 727 - "stack_ops.py"
-Cohesion: 0.10
-Nodes (29): BaseException, LogLevel, Any, bool, float, object, Path, str (+21 more)
+Cohesion: 0.05
+Nodes (36): counts, created_at, domain, extractor_version, page_ids, params, classify_max_pairs, classify_relations (+28 more)
 
 ### Community 728 - "MCP Cursor Validation"
 Cohesion: 0.05
@@ -4361,8 +4417,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 734 - "test_cluster_records_suggestions_without_dropping"
-Cohesion: 0.05
-Nodes (59): _compute_alignment(), eval_health(), FeedbackResponse, get_matrix(), get_trace(), HealthResponse, _label_to_outcome(), _latest_review_by_trace() (+51 more)
+Cohesion: 0.03
+Nodes (76): _compute_alignment(), eval_health(), get_matrix(), get_trace(), HealthResponse, _label_to_outcome(), _latest_review_by_trace(), _load_layer_report() (+68 more)
 
 ### Community 735 - "sop-semantic-foundation/README.md"
 Cohesion: 0.05
@@ -4377,8 +4433,8 @@ Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 738 - "Phase 3 — Flows, review, graph"
-Cohesion: 0.09
-Nodes (5): v, c(), l(), o(), s()
+Cohesion: 0.12
+Nodes (4): c(), l(), o(), s()
 
 ### Community 739 - "sample_score.py"
 Cohesion: 0.07
@@ -4393,20 +4449,20 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 742 - "console.py"
-Cohesion: 0.14
-Nodes (43): loanops_ns(), HTTP client posts SPARQL query/update; no GraphDB required., test_http_store_against_fake_endpoint(), test_named_graph_iri(), main(), ProcessDraft, _add_process(), build_graph() (+35 more)
+Cohesion: 0.20
+Nodes (29): main(), _add_process(), build_graph(), _capability_local_from_key(), default_fixture_names(), explain_process(), extract_bundle(), load_processes() (+21 more)
 
 ### Community 743 - "SOP Hybrid Retrieval — Spec"
 Cohesion: 0.09
 Nodes (20): sop-hybrid-retrieval/README.md, Documents, Executive Summary, Gate, Overview, SOP Hybrid Retrieval, What Gets Implemented, Plan (+12 more)
 
 ### Community 744 - "Capability Knowledge Graph"
-Cohesion: 0.11
-Nodes (15): classify_intent(), Intent router — a pure function that classifies a rep's prompt into an intent., Classify a rep prompt into an intent.      Returns a tuple of ``(intent_type,, str, Tests for the pure-function intent router., A normal servicing question should classify as ANSWER., Rate quote queries should be refused., Requests for financial advice should be refused. (+7 more)
+Cohesion: 0.05
+Nodes (36): counts, created_at, domain, extractor_version, page_ids, params, classify_max_pairs, classify_relations (+28 more)
 
 ### Community 747 - "Author Specification"
-Cohesion: 0.17
-Nodes (11): str, AbstractSessionStoreProvider, ConversationSession, ConversationTurn, A single turn in a conversation., A conversation session with its message history., Contract for durable (or in-memory) conversation session storage., Create a new conversation session. (+3 more)
+Cohesion: 0.05
+Nodes (36): counts, created_at, domain, extractor_version, page_ids, params, classify_max_pairs, classify_relations (+28 more)
 
 ### Community 748 - "query_sop_knowledge"
 Cohesion: 0.05
@@ -4417,8 +4473,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 750 - "AbstractGraphStore"
-Cohesion: 0.19
-Nodes (17): GraphRagArtifact, Pure query → local|global route (not exposed on LLM tool schema)., Return ``global`` when the query looks multi-policy; else ``local``., select_route(), GraphRagService, Same ``search`` signature as DocsService; route is internal only., Wrap when artifact present and usable; else return DocsService unchanged., GraphRagArtifact (+9 more)
+Cohesion: 0.03
+Nodes (125): Wave 3 Extractor: NetworkX TextRank Co-occurrence Graph Centrality., GraphRagArtifact, load_artifact(), Load / validate GraphRAG artifact (P4 communities + P5 graph)., Exit contract: non-local SOP source must not write repo artifacts., Load communities + manifest (+ optional graph) from Postgres or file mirror., _read_json(), refuse_confluence_repo_write() (+117 more)
 
 ### Community 751 - "validate_data.py"
 Cohesion: 0.15
@@ -4449,8 +4505,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 758 - "ToolCall"
-Cohesion: 0.14
-Nodes (34): _emit_runtime_spans(), _execute_tools(), _normalize_legacy_tool_names(), Expose only tools allowed by the modular client's scope (SSE-first)., Prefer clean ``text`` payloads over Python dict repr for the LLM., Rewrite few-shot legacy tool names to live SSE/docs tools., Execute tool calls and return recorded items (PII-aware)., Mirror runtime LLM / validator records into the active span buffer. (+26 more)
+Cohesion: 0.50
+Nodes (3): ProviderError, Shared provider error types., Raised when a provider call fails.
 
 ### Community 759 - ".GetEscrowByLoanNumber"
 Cohesion: 0.07
@@ -4461,12 +4517,12 @@ Cohesion: 0.05
 Nodes (42): candidate_count, common_config, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_structured (+34 more)
 
 ### Community 761 - "gitlab/1.3.1/README.md"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (11): gitlab/1.3.1/README.md, check-branch-protection/SKILL.md, mr-review-address/SKILL.md, Edge Cases, GitLab Backend, MR Review Address, Prerequisites, Replying to GitLab Discussions (+3 more)
 
 ### Community 762 - "Phase 4 — Related steps in search (optional, flag-gated)"
-Cohesion: 0.04
-Nodes (66): 14.2 Scale suite (`-m scale`, Phase 5), Requirement Coverage, Per-app health aggregation for /ready (spec §5.2 / §9.5)., BreakerState, [2026-10-09] — Phase 5: health, metrics, scheduler, scale suite, packages_common_providers_credential_broker, packages_eakg_registry_validate, packages_eakg_spec_cache (+58 more)
+Cohesion: 0.05
+Nodes (36): counts, created_at, domain, extractor_version, page_ids, params, classify_max_pairs, classify_relations (+28 more)
 
 ### Community 763 - "5. Reuse vs Build Analysis"
 Cohesion: 0.05
@@ -4481,8 +4537,8 @@ Cohesion: 0.13
 Nodes (14): by_extractor, llm, structural, counts, llm, structural, domain, gold (+6 more)
 
 ### Community 766 - "13. Evaluation & Quality Gates"
-Cohesion: 0.06
-Nodes (27): Every PromptStoreProvider implementation must pass these tests., TestPromptStoreProviderContract, 9.1 Provider Catalogue, 9.2 Pattern Rules, 9.3 CI Enforcement, 9. Provider Abstraction Pattern, provider(), fixture (+19 more)
+Cohesion: 0.09
+Nodes (19): 9.1 Provider Catalogue, 9.2 Pattern Rules, 9.3 CI Enforcement, 9. Provider Abstraction Pattern, Prompt store provider protocol — re-exports from provider_contracts., prompt_store/_base.py, AbstractPromptStoreProvider, ABC (+11 more)
 
 ### Community 767 - "Graphify Setup"
 Cohesion: 0.13
@@ -4521,16 +4577,16 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 776 - "LoanOps Agent — Internal AI Platform"
-Cohesion: 0.41
-Nodes (11): all_cases(), contract_cases(), error_cases(), functional_cases(), McpL1Case, perf_cases(), protocol_cases(), BaseModel (+3 more)
+Cohesion: 0.07
+Nodes (33): compute_citation_coverage(), compute_citation_groundedness(), compute_cost_avg(), compute_latency_p95(), compute_refusal_correctness(), Metric computation functions for the eval harness.  All functions are pure — t, Accuracy of refusal and escalation classification.      For each item:     -, 95th percentile latency in milliseconds.      Returns 0.0 if no valid results. (+25 more)
 
 ### Community 777 - "12. Safety & Responsible AI"
 Cohesion: 0.05
 Nodes (40): counts, cvalue, rake_ext, regex_rules, yake_ext, created_at, domain, extractor_version (+32 more)
 
 ### Community 778 - "4. Users & Personas"
-Cohesion: 0.09
-Nodes (44): [2026-10-04] — EAKG engineering graph MVP, as_analyzer(), DotNetRoslynAdapter, ASP.NET Core / Roslyn adapter — only writer of EAKG API operations in MVP., as_analyzer(), GraphifyAstAdapter, Optional Graphify AST extract — not fatal; does not write EAKG operations., analyzers/__init__.py (+36 more)
+Cohesion: 0.06
+Nodes (59): inventory(), Cheap file-based language list (not a single technology label)., _under_skip(), ADR-029 — Deterministic extract, LLM investigation, pattern feedback, [2026-10-04] — EAKG engineering graph MVP, as_analyzer(), DotNetRoslynAdapter, ASP.NET Core / Roslyn adapter — only writer of EAKG API operations in MVP. (+51 more)
 
 ### Community 779 - "Link Story Dependencies"
 Cohesion: 0.07
@@ -4557,8 +4613,8 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 785 - "knowledge-studio.spec.md"
-Cohesion: 0.21
-Nodes (9): Knowledge Studio — Implementation Plan, Status, Todos, knowledge-studio/README.md, Documents, Executive Summary, Gate, Knowledge Studio UI (+1 more)
+Cohesion: 0.12
+Nodes (17): Knowledge Studio — Implementation Plan, Status, Todos, Architecture, Frontend layout, `GET /kg/graph`, `GET /ontology/domains/{domain}/artifact`, Governance (unchanged) (+9 more)
 
 ### Community 786 - ".span"
 Cohesion: 0.07
@@ -4585,16 +4641,16 @@ Cohesion: 0.07
 Nodes (26): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+18 more)
 
 ### Community 792 - "Web UI Process Pipeline — Technical Specification"
-Cohesion: 0.12
-Nodes (17): CLI (PowerShell), Data Models, Edge Cases, File Structure, Interfaces, Internal Python API, Open Technical Questions, Performance Considerations (+9 more)
+Cohesion: 0.20
+Nodes (27): AbstractEakgArtifactStore, Any, bool, int, str, append_publish_event(), assert_decide_allowed(), assert_publish_allowed() (+19 more)
 
 ### Community 793 - "17. What Needs to Change"
 Cohesion: 0.13
 Nodes (14): by_extractor, llm, structural, counts, llm, structural, domain, gold (+6 more)
 
 ### Community 794 - "ARD Integration (later)"
-Cohesion: 0.25
-Nodes (8): App.4.1 Base types (`packages/common/providers/base.py`), App.4.2 Example Protocol (`packages/common/providers/chat.py`), App.4.3 Settings (`packages/common/settings.py`) - excerpt, App.4.4 Factory (`packages/common/providers/factory.py`) - excerpt, App.4.5 Env-var binding table, App.4.6 Contract-test sketch (`packages/common/providers/contract_tests/test_chat.py`), App.4.7 CI gate (encodes "no concrete imports outside providers/"), App.4 Provider abstraction reference
+Cohesion: 0.06
+Nodes (31): A.10 Top risks and mitigations, A.1 Business problem, A.3 In-scope and out-of-scope, A.4 Success metrics, A.5 Hybrid architecture, A.6 Tech stack, A.7 Responsible AI controls, A.8 Delivery phasing (+23 more)
 
 ### Community 795 - "6. Langfuse Integration Strategy"
 Cohesion: 0.07
@@ -4697,8 +4753,8 @@ Cohesion: 0.07
 Nodes (27): locale, locale, locale, locale, locale, locale, locale, locale (+19 more)
 
 ### Community 821 - "Community 821"
-Cohesion: 0.11
-Nodes (18): FileStamp, bool, CapabilityCatalog, EmbedFn, int, Path, str, Stable fingerprint of shard files that feed merge_shards / catalog. (+10 more)
+Cohesion: 0.09
+Nodes (22): embeddings_path_for_shards(), File-mode mirror under Postgres/ (product uses artifact store)., ADR-019 — EAKG settings namespace and index schedule, FileStamp, bool, CapabilityCatalog, EmbedFn, Graph (+14 more)
 
 ### Community 822 - "Community 822"
 Cohesion: 0.15
@@ -4713,8 +4769,8 @@ Cohesion: 0.08
 Nodes (25): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+17 more)
 
 ### Community 825 - "provider_contracts_audit_sink"
-Cohesion: 0.23
-Nodes (4): Any, str, Open a current observation so nested spans share one Langfuse trace., Open a current observation so nested spans share one Langfuse trace.
+Cohesion: 0.05
+Nodes (36): counts, created_at, domain, extractor_version, page_ids, params, classify_max_pairs, classify_relations (+28 more)
 
 ### Community 826 - "provider_contracts_audit_sink_mock"
 Cohesion: 0.08
@@ -4753,8 +4809,8 @@ Cohesion: 0.08
 Nodes (25): accountId, displayName, format, lossyConversion, lostFeatures, value, data, body (+17 more)
 
 ### Community 835 - "provider_contracts_graph_store"
-Cohesion: 0.15
-Nodes (30): _canonical(), _env_dir(), _now(), _persist_openapi(), pointer_path(), _prune(), Per-app OpenAPI cache. Runtime reads these files; it does not fetch swagger., read_current_spec() (+22 more)
+Cohesion: 0.11
+Nodes (24): 12 · Context graph 🟡, 1 · API discovery at scale ✅, 2 · API metadata → embeddings ✅, 3 · Vector retrieval ✅, 4 · Vector-search false negatives 🟡, 6 · Graph expansion 🟡, 7 · Combined retrieval 🟡, 9 · Business context 🟡 (+16 more)
 
 ### Community 836 - "provider_contracts_graph_store_sparql_http"
 Cohesion: 0.08
@@ -4817,16 +4873,16 @@ Cohesion: 0.15
 Nodes (25): description, get, get, get, get, get, get, operationId (+17 more)
 
 ### Community 856 - "provider_contracts_tools_client"
-Cohesion: 0.04
-Nodes (107): ADR-036: append approved altLabels / narrower terms for keyword leg., str, AbstractEakgArtifactStore, Any, bool, int, SemanticCandidate, str (+99 more)
+Cohesion: 0.06
+Nodes (72): ADR-036: append approved altLabels / narrower terms for keyword leg., AbstractEakgArtifactStore, Any, bool, int, str, FileEakgArtifactStore, Path (+64 more)
 
 ### Community 857 - "provider_contracts_tools_client_mock"
-Cohesion: 0.14
-Nodes (24): extract_paths_and_texts(), ground_citations(), GroundingReport, _normalize_ws(), policy_citation_grounded(), Citation grounding — policy cites must match search_docs retrieval this turn., Counts from a grounding pass., Collect relative paths and raw texts from search_docs tool results. (+16 more)
+Cohesion: 0.08
+Nodes (43): extract_paths_and_texts(), ground_citations(), GroundingReport, _normalize_ws(), policy_citation_grounded(), Citation grounding — policy cites must match search_docs retrieval this turn., Counts from a grounding pass., Collect relative paths and raw texts from search_docs tool results. (+35 more)
 
 ### Community 858 - "provider_contracts_vector_store"
-Cohesion: 0.14
-Nodes (18): _load_default_shapes_graph(), load_shapes_graph(), Load bundled SHACL shapes (core always; optional SOP metadata shapes)., Validate ``data_graph`` against SHACL shapes.      Args:         data_graph:, validate_graph(), bool, Graph, str (+10 more)
+Cohesion: 0.07
+Nodes (26): Error Handling, Instructions, Link Story to Epic, Notes, Parameters, Response Format, Error Handling, Instructions (+18 more)
 
 ### Community 859 - "provider_contracts_vector_store_mock"
 Cohesion: 0.08
@@ -4837,12 +4893,12 @@ Cohesion: 0.08
 Nodes (24): Assignment: Check and Set, Config & Connection Remediation, Errors, Estimate: Check and Set, Example 1 — Start of work: transition + assignment, Example 2 — Assignee conflict surfaced, Example 3 — Completion transition, Invocation Contract (+16 more)
 
 ### Community 861 - "Community 861"
-Cohesion: 0.06
-Nodes (29): Open Technical Questions, 7.1 AgentCore spans, 7.2 Feedback handler (pseudocode), 7.3 Retrieval stage harness, 7.4 L6 skeleton, 7.5 Portal Phase 1 (thin), 7. Implementation Details, 13. Evaluation (+21 more)
+Cohesion: 0.10
+Nodes (28): azure_core_credentials, azure_search_documents, azure_search_documents_indexes, azure_search_documents_indexes_models, azure_search_documents_models, Azure AI Search vector store adapter., build_odata_filter(), odata_eq() (+20 more)
 
 ### Community 862 - "pipeline_id_for_layer"
-Cohesion: 0.02
-Nodes (148): Application-facing Capability Catalog (hides RDF/SPARQL)., RDF capability knowledge graph (ADR-014)., SHACL validation for the capability KG (ADR-035 Phase 2).  Thin wrapper around, Load / save RDF graphs as Turtle., Build capability embeddings for merged EAKG (artifact store / file mirror)., _authz_source(), _bound_str(), enrich_operations_from_openapi() (+140 more)
+Cohesion: 0.10
+Nodes (30): build_graph_from_openapi_dict(), build_graph_from_operations(), camel_to_snake(), _capability_comment(), capability_id_for_operation(), OpenAPI → RDF capability extraction (offline)., Parse a raw OpenAPI dict via packages.sse.catalog then build RDF., Summary + longer description + tags — denser text for embeds / SPARQL. (+22 more)
 
 ### Community 863 - "Community 863"
 Cohesion: 0.08
@@ -4877,12 +4933,12 @@ Cohesion: 0.08
 Nodes (24): Backlog buckets (C6), Hygiene, Later / parked, Next (EAKG feed), Now (MCP platform), Servicing Agent — Task Tracker, Step 10 — IaC + CI, Step 11 — Conversational Memory (Feature) (+16 more)
 
 ### Community 871 - "Community 871"
-Cohesion: 0.16
-Nodes (27): OutcomeExpectation, CaseResult, Layer5Report, _load_golden(), _load_outcomes(), main(), OutcomeCase, _print_report() (+19 more)
+Cohesion: 0.13
+Nodes (29): OutcomeExpectation, CaseResult, Layer5Report, _load_golden(), _load_outcomes(), main(), OutcomeCase, _print_report() (+21 more)
 
 ### Community 872 - "Community 872"
-Cohesion: 0.12
-Nodes (14): AbstractCacheProvider, Abstract base class for cache providers., Return the cached value for key, or None if missing / expired.          Args:, Store a value under key.          Args:             key: Cache key., Evict the key from the cache., Return True if the key exists and has not expired., Remove all keys matching the glob pattern.          Returns:             Numb, Contract that every cache adapter must satisfy. (+6 more)
+Cohesion: 0.19
+Nodes (15): _app_id_from_uri(), CapabilityCatalog, CapabilityRecord, v1: prefer read-only; keep writes only if no read-only hits., Natural-language intent → capabilities (semantic when enabled)., Bounded capability view for agents / MCP — not a full graph dump., Facade over RDFLib graph. Load once; query without exposing triples., _to_record() (+7 more)
 
 ### Community 873 - "Community 873"
 Cohesion: 0.08
@@ -4897,8 +4953,8 @@ Cohesion: 0.08
 Nodes (23): Architecture Overview, Code Review Checklist, Dependencies, Final Validation, How to Use This Plan, Implementation Phases, Implementation Plan: Enterprise App Scale, Notes (+15 more)
 
 ### Community 876 - "Community 876"
-Cohesion: 0.07
-Nodes (22): aa(), activateOneOf(), cc(), e(), constructor(), Ei(), f, hasType() (+14 more)
+Cohesion: 0.04
+Nodes (54): aa(), bx, ca(), cc(), e(), df(), Di(), Ea() (+46 more)
 
 ### Community 877 - "Community 877"
 Cohesion: 0.08
@@ -4925,24 +4981,20 @@ Cohesion: 0.09
 Nodes (22): Business Constraints, Dependencies & Constraints, Edge Cases, External Dependencies, Feature Specification: Vocabulary Multi-Source, Functional Requirements, Key Entities, Measurable Outcomes (+14 more)
 
 ### Community 883 - "Community 883"
-Cohesion: 0.10
-Nodes (37): 10. Integration Points, CompletedProcess, access_check(), changed_files(), clone_or_fetch(), path_with_namespace_from_url(), project_api_path(), Clone / access helpers — always use glab against configured GitLab host. (+29 more)
+Cohesion: 0.04
+Nodes (73): 10. Integration Points, A1. Page discovery, A2. Navigation edges, A3. Screen → operation use (bounded call trace), A4. Flow drafting, A5. Drift detection (re-approval), A6. Runtime expansion (Phase 4), Algorithms (+65 more)
 
 ### Community 884 - "Community 884"
 Cohesion: 0.09
 Nodes (22): **Additional Requirements:**, **Annual Impound/Escrow Analysis:**, **Applicable Laws, Regulations and Guidance:**, **Authority:**, **Deleting an Impound/Escrow Account:**, **Document Maintenance:**, **Escrow Analysis Statements**, **Escrow Deletion Exclusions** (+14 more)
-
-### Community 885 - "Community 885"
-Cohesion: 0.04
-Nodes (65): ``python -m packages.eval.arguments`` → Layer 3 runner., ast, d_users_v_mbohra_documents_projects_loanops_agent_packages_common_settings_py, ``python -m packages.eval.governance`` → Layer 9 CLI., httpx, ``python -m packages.eval.mcp`` → Layer 1 runner., ``python -m packages.eval.operations`` → Layer 8 runner., ``python -m packages.eval.outcomes`` → Layer 5 runner. (+57 more)
 
 ### Community 886 - "Community 886"
 Cohesion: 0.09
 Nodes (22): **Additional Requirements:**, **Annual Impound/Escrow Analysis:**, **Applicable Laws, Regulations and Guidance:**, **Authority:**, **Deleting an Impound/Escrow Account:**, **Document Maintenance:**, **Escrow Analysis Statements**, **Escrow Deletion Exclusions** (+14 more)
 
 ### Community 887 - "Community 887"
-Cohesion: 0.24
-Nodes (14): extract_app_name_from_host(), _extract_app_name_from_subdomain_pattern(), _extract_app_name_from_suffix_pattern(), _extract_subdomain(), PNMAC ``requested_destination`` resolution (Auth0JwtRetriever port).  Faithful, Return Auth0 ``requested_destination`` for a target service URL., _remove_scheme(), requires_token() (+6 more)
+Cohesion: 0.20
+Nodes (16): extract_app_name_from_host(), _extract_app_name_from_subdomain_pattern(), _extract_app_name_from_suffix_pattern(), _extract_subdomain(), PNMAC ``requested_destination`` resolution (Auth0JwtRetriever port).  Faithful, Return Auth0 ``requested_destination`` for a target service URL., _remove_scheme(), requires_token() (+8 more)
 
 ### Community 888 - "Community 888"
 Cohesion: 0.09
@@ -4973,8 +5025,8 @@ Cohesion: 0.13
 Nodes (14): AgentSteps(), AgentStepsProps, ChatMessage(), ChatMessageProps, ChatPane(), Message, EvalPortal(), AgentTurnOutput (+6 more)
 
 ### Community 895 - "Community 895"
-Cohesion: 0.30
-Nodes (22): ArgConstraint, BaseModel, Score argument contents (not tool selection, order, or answer text). Each…, Clauses that one observed call of ``tool`` must satisfy., score_tool_args(), ToolArgsExpectation, ToolArgsResult, arguments/tests/test_score.py (+14 more)
+Cohesion: 0.11
+Nodes (16): AbstractAuditSinkProvider, AbstractAuditSinkProvider, AuditEvent, Abstract base class for audit sink providers., A structured audit log entry., Contract that every audit sink adapter must satisfy., Emit a single audit event to the sink.          Implementations must be non-bl, Flush any buffered events to the backing store.          Called on graceful sh (+8 more)
 
 ### Community 896 - "Community 896"
 Cohesion: 0.10
@@ -5001,24 +5053,24 @@ Cohesion: 0.10
 Nodes (20): Dependencies & Constraints, Edge Cases, Feature Specification: Doc GraphRAG, Functional Requirements, Key Entities, Non-Functional Requirements, Open Questions, Out of Scope (+12 more)
 
 ### Community 902 - "Community 902"
-Cohesion: 0.27
-Nodes (20): Score argument contents (not tool selection, order, or answer text).      Each, score_tool_args(), ToolArgsExpectation, object, ObservedCall, str, Unit tests for Layer 3 ``score_tool_args``., test_refusal_empty_passes() (+12 more)
+Cohesion: 0.23
+Nodes (17): d_users_v_mbohra_documents_projects_loanops_agent_packages_common_settings_py, main(), print_props(), str, One-off: inspect swagger schemas for loan endpoints. Safe to delete., resolve_ref(), schema_ref(), _get() (+9 more)
 
 ### Community 903 - "Community 903"
-Cohesion: 0.19
-Nodes (31): ConnectionFact, build_interface(), _evidence(), extract_connections(), extract_controllers(), extract_packages(), extract_proxies(), extract_repo() (+23 more)
+Cohesion: 0.10
+Nodes (59): Decision 2: Tiered extraction (inventory decides, Phase 1 confirms), ConnectionFact, build_interface(), _evidence(), extract_connections(), extract_controllers(), extract_packages(), extract_proxies() (+51 more)
 
 ### Community 904 - "Community 904"
-Cohesion: 0.13
-Nodes (20): packages_common_providers_session_store, get_chat_memory(), get, Retrieve the chat memory for a given session, showing which turns are…, build_history_messages(), estimate_tokens(), export_memory_markdown(), Memory strategy — builds history context for the LLM. (+12 more)
+Cohesion: 0.19
+Nodes (14): build_history_messages(), estimate_tokens(), export_memory_markdown(), Memory strategy — builds history context for the LLM., Estimate token count from free text using a lightweight heuristic., Build history messages from a session using a sliding window strategy.…, Export session memory as structured markdown for audit/debugging., Tests for the memory strategy. (+6 more)
 
 ### Community 905 - "Community 905"
-Cohesion: 0.14
-Nodes (16): Anthropic Claude LLM adapter., Azure OpenAI LLM adapter., AbstractLLMProvider, Abstract base class for all LLM providers., Provider-agnostic tool schema for native tool calling., Contract that every LLM adapter must satisfy., ToolDefinition, AWS Bedrock LLM adapter using the Converse API. (+8 more)
+Cohesion: 0.15
+Nodes (15): Anthropic Claude LLM adapter., Azure OpenAI LLM adapter., AbstractLLMProvider, LLMResponse, Abstract base class for all LLM providers., Structured response from an LLM provider., Contract that every LLM adapter must satisfy., AWS Bedrock LLM adapter using the Converse API. (+7 more)
 
 ### Community 906 - "Community 906"
-Cohesion: 0.05
-Nodes (74): _fixture_traces(), Layer8Report, load_slos(), main(), _print_report(), Layer 8 operations runner — prod MCP SLOs via EvalStore., Synthetic MCP traces for CI (no live Langfuse)., _repo_data_dir() (+66 more)
+Cohesion: 0.13
+Nodes (31): operations/__init__.py, Layer 8 — operations / production monitoring., _fixture_traces(), Layer8Report, main(), _print_report(), BaseModel, Layer 8 operations runner — prod MCP SLOs via EvalStore. (+23 more)
 
 ### Community 907 - "Community 907"
 Cohesion: 0.20
@@ -5053,8 +5105,8 @@ Cohesion: 0.10
 Nodes (19): 10 · Final API selection (agent receives subset) ✅, 11 · MCP integration ✅, 12 · Context graph 🟡, 1 · API discovery at scale ✅, 2 · API metadata → embeddings ✅, 3 · Vector retrieval ✅, 4 · Vector-search false negatives 🟡, 5 · Business-process graph ✅ (+11 more)
 
 ### Community 915 - "Community 915"
-Cohesion: 0.18
-Nodes (19): _body_present(), _check_call_clauses(), _get(), Layer 3 tool-argument scorer — pure, no LLM, no I/O., Return (found, value). Supports dotted keys like ``path_params.loanId``., Return clause failure reasons for one call (empty = match)., _side_effect_call_sse(), ToolArgsResult (+11 more)
+Cohesion: 0.07
+Nodes (28): 15. MCP changes for safe exposure?, 1. What we already have, 2. What is missing, 3. What should change first (Phase 0), 4. What should explicitly NOT be built yet, A.10 MCP tools and agent integration, Executive Summary, query_sop_knowledge() (+20 more)
 
 ### Community 916 - "Community 916"
 Cohesion: 0.10
@@ -5085,8 +5137,8 @@ Cohesion: 0.12
 Nodes (15): authorized_max_sections, fp_buckets_top200, boilerplate, generic, other_unjudged, git_sha, command, non_determinism (+7 more)
 
 ### Community 923 - "Community 923"
-Cohesion: 0.07
-Nodes (35): DocLinkGraph, build_chunk_metadata(), _parse_frontmatter(), Index markdown body (live Confluence / cache) into the docs namespace., Delete previously-indexed chunk ids (removed/re-indexed pages)., Lazily load the link graph from artifact KV ``docs.doc_links``.          Tried, Lazily load the ``docs.section_concepts`` join table from artifact KV., Reorder candidates whose ``section_key`` is tagged with a query-matched (+27 more)
+Cohesion: 0.08
+Nodes (31): build_chunk_metadata(), _parse_frontmatter(), Index markdown body (live Confluence / cache) into the docs namespace., Delete previously-indexed chunk ids (removed/re-indexed pages)., Lazily load the ``docs.section_concepts`` join table from artifact KV., Reorder candidates whose ``section_key`` is tagged with a query-matched, Minimal YAML-ish front-matter: ``key: value`` lines only., POSIX path relative to corpus root — stable across machines. (+23 more)
 
 ### Community 925 - "Community 925"
 Cohesion: 0.10
@@ -5141,8 +5193,8 @@ Cohesion: 0.18
 Nodes (17): addMonths(), applyRecordOverrides(), applySummaryOverrides(), buildBorrower(), buildSchedules(), configureRandomness(), __dirname, generateLoan() (+9 more)
 
 ### Community 938 - "Community 938"
-Cohesion: 0.26
-Nodes (12): AbstractLLMProvider, LLMMessage, A single message in a conversation., MockLLMProvider, Deterministic mock — returns canned responses instantly., bool, float, int (+4 more)
+Cohesion: 0.24
+Nodes (13): AbstractLLMProvider, A tool call the model wants to make., ToolCallRequest, MockLLMProvider, Deterministic mock — returns canned responses instantly., ToolCallRequest, bool, float (+5 more)
 
 ### Community 939 - "Community 939"
 Cohesion: 0.11
@@ -5253,8 +5305,8 @@ Cohesion: 0.12
 Nodes (16): **Analysis Requested due to LPI (Lender Placed Insurance) Cancellation**, **Assumption-submitted task:**, **Authority:**, **Customer Service submitted tasks:**, **Document Maintenance:**, **LAFA Analysis Requested Report:**, **Monitoring and Reporting:**, **Procedures:** (+8 more)
 
 ### Community 966 - "Community 966"
-Cohesion: 0.11
-Nodes (22): vad/_base.py, AbstractVADProvider, ABC, BaseModel, Abstract voice activity detection contract., Speech likelihood for a single analysed chunk., Contract implemented by concrete VAD adapters., Analyse *audio_chunk* for voiced content. Args: audio_chunk: PCM16 mono little-… (+14 more)
+Cohesion: 0.12
+Nodes (21): vad/_base.py, AbstractVADProvider, ABC, BaseModel, Abstract voice activity detection contract., Speech likelihood for a single analysed chunk., Contract implemented by concrete VAD adapters., Analyse *audio_chunk* for voiced content. Args: audio_chunk: PCM16 mono little-… (+13 more)
 
 ### Community 967 - "Community 967"
 Cohesion: 0.12
@@ -5281,8 +5333,8 @@ Cohesion: 0.12
 Nodes (16): 1. Import ABCs and DTOs (always available), 2. Use mock providers for testing, 3. Swap to a real provider — no logic changes, 4. Type-safe tool calling, Available Extras, Code Quality, Development, How to Add a New Provider (+8 more)
 
 ### Community 973 - "Community 973"
-Cohesion: 0.20
-Nodes (10): story-review/SKILL.md, Cross-Review Analysis (via arbor), Findings and severity, Overall score, Reference Documents, Story Review, The Grading Rubric, The Write-Up (+2 more)
+Cohesion: 0.15
+Nodes (25): ChildStub, _clip(), CuratedMaps, draft_to_dict(), _extract_hub_children(), extract_page(), _extract_related_page_ids(), _extract_steps() (+17 more)
 
 ### Community 974 - "Community 974"
 Cohesion: 0.12
@@ -5328,13 +5380,9 @@ Nodes (15): Edge Cases, Functional, Key Entities, Knowledge Studio — Story, No
 Cohesion: 0.12
 Nodes (16): 10. Domain Ontology now or stabilize Controlled Vocabulary first?, 11. Incremental ingestion and source changes?, 12. Candidate vs approved storage and versioning?, 13. SHACL in publication?, 14. What stays in GraphDB, pgvector, and app DB?, 15. MCP changes for safe exposure?, 1. Can the existing EAKG pipeline be extended to support all these sources?, 2. Which source adapters already exist? (+8 more)
 
-### Community 985 - "Community 985"
-Cohesion: 0.24
-Nodes (4): AttributeSyntax, Program, IEnumerable, string
-
 ### Community 986 - "Community 986"
-Cohesion: 0.25
-Nodes (6): MemoryCacheProvider, Simple dict-backed cache with optional TTL support., Any, bool, int, str
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 987 - "Community 987"
 Cohesion: 0.12
@@ -5373,8 +5421,8 @@ Cohesion: 0.10
 Nodes (19): by_extractor, cvalue, rake_ext, regex_rules, yake_ext, counts, cvalue, rake_ext (+11 more)
 
 ### Community 996 - "Community 996"
-Cohesion: 0.18
-Nodes (13): float, int, object, str, aggregate_results(), Wilson score interval lower bound for a binomial proportion., Aggregate per-case / per-variant pass rates from replay or live rows.      Eac, VariantAgg (+5 more)
+Cohesion: 0.17
+Nodes (14): float, int, object, str, aggregate_results(), Pass-rate aggregation + Wilson lower bound for Layer 7., Wilson score interval lower bound for a binomial proportion., Aggregate per-case / per-variant pass rates from replay or live rows.      Eac (+6 more)
 
 ### Community 997 - "Community 997"
 Cohesion: 0.13
@@ -5421,12 +5469,12 @@ Cohesion: 0.44
 Nodes (12): test-worktree-resolve.sh script, fail(), pass(), run_sut(), s01(), s02(), s03(), s04() (+4 more)
 
 ### Community 1008 - "Community 1008"
-Cohesion: 0.15
-Nodes (13): Edge Cases, User Scenarios & Testing *(mandatory)*, User Story 10 - Experiment compare before shipping prompt or model changes (Priority: P3), User Story 11 - Suggested actions and advisory Eval Copilot (Priority: P3), User Story 1 - Inspect a complete agent turn (Priority: P1), User Story 2 - Review with failure categories (Priority: P1), User Story 3 - Promote reviewed failures into Golden candidates (Priority: P1), User Story 4 - See evaluation health, not only a single run (Priority: P1) (+5 more)
+Cohesion: 0.08
+Nodes (26): Controlled Failure Taxonomy (v1) — user-facing labels, Dependencies & Constraints, Edge Cases, Feature Specification: Eval Improvement Platform, Functional Requirements, Key Entities *(business meaning)*, Non-Functional Requirements, Open Questions (+18 more)
 
 ### Community 1009 - "Community 1009"
-Cohesion: 0.25
-Nodes (5): authz, ExpressionSyntax, InvocationExpressionSyntax, SyntaxNode, authzSource
+Cohesion: 0.18
+Nodes (9): authz, CompilationUnitSyntax, Program, ExpressionSyntax, HashSet, InvocationExpressionSyntax, string, SyntaxNode (+1 more)
 
 ### Community 1010 - "Community 1010"
 Cohesion: 0.13
@@ -5545,8 +5593,8 @@ Cohesion: 0.14
 Nodes (13): author, categories, default, description, files, keywords, license, mcpServers (+5 more)
 
 ### Community 1039 - "Community 1039"
-Cohesion: 0.12
-Nodes (27): listDomains(), edgeDash(), GraphExplorer(), fit(), Props, shapeFor(), isApproved(), isPending() (+19 more)
+Cohesion: 0.11
+Nodes (28): getArtifact(), getReleases(), listDomains(), edgeDash(), GraphExplorer(), fit(), Props, shapeFor() (+20 more)
 
 ### Community 1040 - "Community 1040"
 Cohesion: 0.14
@@ -5685,16 +5733,16 @@ Cohesion: 0.15
 Nodes (12): Architecture Summary, Core Approach, Documents, Eval Improvement Platform, Executive Summary, Key Files, Methodology Lock, Overview (+4 more)
 
 ### Community 1074 - "Community 1074"
-Cohesion: 0.30
-Nodes (10): _app_id_from_uri(), CapabilityCatalog, CapabilityRecord, v1: prefer read-only; keep writes only if no read-only hits., Natural-language intent → capabilities (semantic when enabled)., Bounded capability view for agents / MCP — not a full graph dump., Facade over RDFLib graph. Load once; query without exposing triples., _to_record() (+2 more)
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 1075 - "Community 1075"
-Cohesion: 0.22
-Nodes (12): filter_tool_names(), Tool allow-lists by role / API key scope., tools_for_role(), tools_for_scopes(), str, test_eakg_tools_are_advertised(), Scopes allow-list tests., test_customer_blocked_from_wiki() (+4 more)
+Cohesion: 0.18
+Nodes (14): Expose only tools allowed by the modular client's scope (SSE-first)., _tools_for_client(), filter_tool_names(), Tool allow-lists by role / API key scope., tools_for_role(), tools_for_scopes(), str, test_eakg_tools_are_advertised() (+6 more)
 
 ### Community 1076 - "Community 1076"
-Cohesion: 0.13
-Nodes (10): AzureAISearchVectorStoreProvider, Idempotent size check against the single shared index. Namespace is ignored…, Upsert documents into the vector store. Note: Namespace is ignored in this…, Search for similar documents using hybrid search and semantic re-ranking., Delete documents by ID. Note: Namespace is ignored in this implementation., Wraps Azure AI Search for vector storage and retrieval. Requires the ``azure-…, Initialize the Azure AI Search vector store provider. Args: endpoint: Azure AI…, Create the search index if it doesn't exist. (+2 more)
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 1077 - "Community 1077"
 Cohesion: 0.15
@@ -5765,8 +5813,8 @@ Cohesion: 0.15
 Nodes (13): restore, configFilePaths, fallbackFolders, originalTargetFrameworks, outputPath, packagesPath, projectName, projectPath (+5 more)
 
 ### Community 1094 - "Community 1094"
-Cohesion: 0.20
-Nodes (10): A.10 Top risks and mitigations, A.1 Business problem, A.3 In-scope and out-of-scope, A.4 Success metrics, A.5 Hybrid architecture, A.6 Tech stack, A.7 Responsible AI controls, A.8 Delivery phasing (+2 more)
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 1095 - "Community 1095"
 Cohesion: 0.15
@@ -5901,8 +5949,8 @@ Cohesion: 0.17
 Nodes (11): **Accessing the Report**, **Authority:**, **Document Maintenance:**, **Monitoring and Reporting:**, **Procedures:**, **Purpose:**, **Related Policies and Procedures:**, **Related Policy Requirements:** (+3 more)
 
 ### Community 1128 - "Community 1128"
-Cohesion: 0.25
-Nodes (9): bool, bytes, int, StoredFile, str, Metadata returned after a successful upload., StoredFile, R2StorageProvider (+1 more)
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 1129 - "Community 1129"
 Cohesion: 0.17
@@ -5910,23 +5958,23 @@ Nodes (12): buildTransitive/Microsoft.CodeAnalysis.Analyzers.props, buildTransit
 
 ### Community 1130 - "Community 1130"
 Cohesion: 0.17
-Nodes (12): 100, 200, 25, 50, metrics, evidence_validity, judged_precision_at_k, quote_verification_rate (+4 more)
+Nodes (12): metrics, evidence_validity, quote_verification_rate, strict_precision_at_k, test_split, 100, 200, 25 (+4 more)
 
 ### Community 1131 - "Community 1131"
-Cohesion: 0.17
-Nodes (12): Architecture Summary, Core Approach, Documents, Eval Improvement Platform, Executive Summary, Key Files, Methodology Lock, Overview (+4 more)
+Cohesion: 0.14
+Nodes (13): eval-improvement-platform/README.md, Architecture Summary, Core Approach, Documents, Eval Improvement Platform, Executive Summary, Key Files, Methodology Lock (+5 more)
 
 ### Community 1132 - "Community 1132"
 Cohesion: 0.10
 Nodes (19): by_extractor, cvalue, rake_ext, regex_rules, yake_ext, counts, cvalue, rake_ext (+11 more)
 
 ### Community 1133 - "Community 1133"
-Cohesion: 0.13
-Nodes (6): Ff, nv(), object(), Qf, x, t()
+Cohesion: 0.14
+Nodes (8): dh(), Fu, Iv(), Kv, Mu(), nv(), Rv(), yb
 
 ### Community 1134 - "Community 1134"
-Cohesion: 0.13
-Nodes (15): $ref, description, pattern, type, ^[A-Z][A-Z0-9_]+$, additionalProperties, description, patternProperties (+7 more)
+Cohesion: 0.17
+Nodes (12): description, pattern, type, properties, defaultProjectKey, $schema, site, description (+4 more)
 
 ### Community 1135 - "Community 1135"
 Cohesion: 0.18
@@ -5965,16 +6013,16 @@ Cohesion: 0.18
 Nodes (10): 10. Security Considerations, 11. Performance Considerations, 12. Testing Strategy, 13. Configuration, 14. Dependencies, 16. Open Technical Questions, 17. References, 8. Integration Points (+2 more)
 
 ### Community 1144 - "Community 1144"
-Cohesion: 0.13
-Nodes (12): provider(), Contract tests for the chat (LLM) provider., Every ChatProvider implementation must pass these tests., TestChatProviderContract, Chat (LLM) provider protocol — re-exports from provider_contracts., LoanOps.Common/packages/common/providers/contract_tests/test_chat.py, provider(), ChatProvider (+4 more)
+Cohesion: 0.16
+Nodes (9): provider(), Contract tests for the chat (LLM) provider., Every ChatProvider implementation must pass these tests., TestChatProviderContract, provider(), ChatProvider, fixture, Every ChatProvider implementation must pass these tests. (+1 more)
 
 ### Community 1145 - "Community 1145"
-Cohesion: 0.14
-Nodes (7): boto3, botocore_client, R2StorageProvider, _put(), Cloudflare R2 storage via S3-compatible API (boto3)., S3-compatible adapter for Cloudflare R2. Args: endpoint_url: R2 endpoint (e.g.…, Cloudflare R2 storage via S3-compatible API (boto3).
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 1146 - "Community 1146"
-Cohesion: 0.13
-Nodes (18): Chunk, MarkdownChunker, Any, Split content by markdown headers, preserving headers with their sections., Split a large section into smaller chunks., A chunk of text with metadata., Generate a unique ID for a chunk based on its content and metadata., Splits markdown content into chunks with ~600 tokens and 80 token overlap. (+10 more)
+Cohesion: 0.23
+Nodes (5): Every PromptStoreProvider implementation must pass these tests., TestPromptStoreProviderContract, PromptStoreProvider, Every PromptStoreProvider implementation must pass these tests., TestPromptStoreProviderContract
 
 ### Community 1147 - "Community 1147"
 Cohesion: 0.18
@@ -6094,7 +6142,7 @@ Nodes (10): Commit and Push, Create Branch, Full Verification (Default), Pull, S
 
 ### Community 1176 - "Community 1176"
 Cohesion: 0.20
-Nodes (9): Additional Tools (if available), Alternative Backend: glab CLI (when GitLab MCP is unavailable), Cleanup Instructions, Expected Success Criteria, GitLab Pipeline Log Retrieval Prompt, Prerequisites, Purpose, Tool Details: (+1 more)
+Nodes (9): Auto-Detection Behavior, Cleanup Instructions, Expected Success Criteria, GitLab Pipeline Log Retrieval Prompt, Input Validation, Optional Inputs (All are optional - will auto-detect from current directory if not provided), Prerequisites, Purpose (+1 more)
 
 ### Community 1177 - "Community 1177"
 Cohesion: 0.20
@@ -6229,12 +6277,12 @@ Cohesion: 0.18
 Nodes (11): gold, cohen_kappa, dual_annotator_file, grade_inference, n_grades, path, split, split_path (+3 more)
 
 ### Community 1210 - "Community 1210"
-Cohesion: 0.09
-Nodes (40): build_index(), EmbeddingEntry, embeddings_path_for_ttl(), load_index(), Embed each capability text. Caller owns the EmbeddingProvider., save_index(), text_hash(), catalog_from_graph_store() (+32 more)
+Cohesion: 0.11
+Nodes (40): build_index(), EmbeddingEntry, embeddings_path_for_ttl(), load_index(), Embed each capability text. Caller owns the EmbeddingProvider., save_index(), catalog_from_graph_store(), _construct_named_graph() (+32 more)
 
 ### Community 1211 - "Community 1211"
-Cohesion: 0.15
-Nodes (19): _locate_quote(), _parse_llm_items(), Run an async coroutine from synchronous extractor context safely., Parse JSON list of candidate dicts from LLM output, tolerating fences/wrappers., Find verbatim span in segment_text. Returns (start, end, verbatim_quote, grounde, _run_coro(), bool, DocumentSegment (+11 more)
+Cohesion: 0.13
+Nodes (22): _locate_quote(), _parse_llm_items(), Parse JSON list of candidate dicts from LLM output, tolerating fences/wrappers., Find verbatim span in segment_text. Returns (start, end, verbatim_quote, grounde, Run an async coroutine from synchronous extractor context safely., Parse JSON list of candidate dicts from LLM output, tolerating fences/wrappers., Find verbatim span in segment_text. Returns (start, end, verbatim_quote, grounde, Run an async coroutine from synchronous extractor context safely. (+14 more)
 
 ### Community 1212 - "Community 1212"
 Cohesion: 0.20
@@ -6313,8 +6361,8 @@ Cohesion: 0.22
 Nodes (9): Actions, Actions, Add Workflow, Inputs, Inputs, Outputs, Step 1: Validate the target path is not already a submodule, Step 3: Report the result (+1 more)
 
 ### Community 1231 - "Community 1231"
-Cohesion: 0.15
-Nodes (26): mcp/__init__.py, Layer 1 MCP evaluation (deterministic, no Auth suite, no LLM)., CaseResult, _error_path_ok(), FakeAudit, Layer1Report, _load_json(), main() (+18 more)
+Cohesion: 0.14
+Nodes (16): AgreementReport, _cohen_kappa(), compute_agreement(), Pair first two reviewers per (trace_id, rubric) for kappa., calibrate_judge(), CalibrateReport, Calibrate LLM-judge scores vs human labels (kappa ≥ 0.6 → trusted)., Treat judge as a second reviewer named ``llm_judge``. (+8 more)
 
 ### Community 1232 - "Community 1232"
 Cohesion: 0.22
@@ -6541,8 +6589,8 @@ Cohesion: 0.11
 Nodes (10): ju(), ku(), Ou(), pu(), su, uu(), vu(), wu() (+2 more)
 
 ### Community 1288 - "Community 1288"
-Cohesion: 0.15
-Nodes (13): description, format, type, cloudId, site, url, additionalProperties, description (+5 more)
+Cohesion: 0.22
+Nodes (9): description, format, type, cloudId, url, properties, description, format (+1 more)
 
 ### Community 1289 - "Community 1289"
 Cohesion: 0.22
@@ -6625,8 +6673,8 @@ Cohesion: 0.24
 Nodes (8): Single-turn completion.          Args:             json_mode: When True, cons, Multi-turn chat completion.          Args:             json_mode: When True,, Streaming chat — yields text chunks., Return embedding vector for the given text., bool, float, int, str
 
 ### Community 1309 - "Community 1309"
-Cohesion: 0.04
-Nodes (66): 2. MCP servers, Auth flow, Extra tools in ModularToolsClient (not MCP-registered), MCP spec revision, Servers found, 2.1 Capability rollup, [2026-10-02] - EAKG points 3–5 + Phase 8 slice, [2026-10-02] - Gap 1+2: capability bind + requiresPermission at MCP (+58 more)
+Cohesion: 0.12
+Nodes (28): _Audit, execute_tool(), Fail-open span around a tool call; missing/broken telemetry still runs the tool., Auth, scope, GET-only, then the existing tools client. Raises AuthError or Polic, Fail-open MCP tool metrics (Langfuse when TELEMETRY__PROVIDER=langfuse)., _record_mcp_metrics(), _resolve_telemetry(), sanitize_args() (+20 more)
 
 ### Community 1310 - "Community 1310"
 Cohesion: 0.25
@@ -6705,16 +6753,16 @@ Cohesion: 0.25
 Nodes (8): net8.0, assetTargetFallback, imports, projectReferences, runtimeIdentifierGraphPath, targetAlias, warn, frameworks
 
 ### Community 1329 - "Community 1329"
-Cohesion: 0.04
-Nodes (72): 5. Should all adapters produce the same candidate/evidence contract?, coerce_evidence(), distinct_source_count(), evidence_source_key(), Any, int, str, Stable key for one evidence occurrence (distinct-source counting). (+64 more)
+Cohesion: 0.05
+Nodes (62): Any, int, str, AbstractEakgArtifactStore, Any, str, _apply_score_fields(), coerce_evidence() (+54 more)
 
 ### Community 1330 - "Community 1330"
-Cohesion: 0.13
-Nodes (28): openapi_embeddings_path(), ApiOperation, bool, float, int, Path, str, File-mode offline sidecar under Pgvector/ (product uses live vector store). (+20 more)
+Cohesion: 0.21
+Nodes (16): packages_eakg_semantic_governance, file_store(), FileEakgArtifactStore, fixture, MonkeyPatch, Path, str, file_store() (+8 more)
 
 ### Community 1331 - "Community 1331"
-Cohesion: 0.40
-Nodes (5): Actions, Inputs, Outputs, Step 1: Get Latest Commit Information, Validation
+Cohesion: 0.25
+Nodes (8): Actions, Actions, Inputs, Outputs, Retrieval Steps, Step 0a: Resolve GitLab Backend, Step 1: Get Latest Commit Information, Validation
 
 ### Community 1332 - "Community 1332"
 Cohesion: 0.29
@@ -6849,8 +6897,8 @@ Cohesion: 0.29
 Nodes (6): Acceptance criteria, Goals, Non-goals, SOP Semantic Foundation — Story, Summary, User stories
 
 ### Community 1365 - "Community 1365"
-Cohesion: 0.12
-Nodes (20): Not used, F18 — Dev-only SQL / wiki / index_docs, classify_read_only(), DbConfig, Fail-closed keyword net for ad-hoc SQL (AST parser optional later)., Thin aioodbc wrapper. Fixture mode returns canned rows without ODBC., SqlServerClient, strip_literals_and_comments() (+12 more)
+Cohesion: 0.11
+Nodes (18): Architecture Overview, Blockers / decisions (fill during execution), Core Dependencies, Deviations, doc-graphrag - Implementation Plan, Existing Infrastructure, How to Use This Plan, Implementation Phases (+10 more)
 
 ### Community 1366 - "Community 1366"
 Cohesion: 0.29
@@ -6966,7 +7014,7 @@ Nodes (7): PNMAC.AppServices.AppAuth.AspNetCore, PNMAC.LoanServices.Client, depe
 
 ### Community 1395 - "Community 1395"
 Cohesion: 0.03
-Nodes (57): set-acceptance-criteria/SKILL.md, Common Mistakes, Error Responses, Inputs, Output Contract, Prerequisites, Reference Documents, Set Acceptance Criteria (+49 more)
+Nodes (46): Configure Jira, Error Handling, Instructions, Parameters, Response Format, Success Response, set-acceptance-criteria/SKILL.md, Common Mistakes (+38 more)
 
 ### Community 1396 - "Community 1396"
 Cohesion: 0.29
@@ -6977,8 +7025,8 @@ Cohesion: 0.29
 Nodes (7): Common Issues and Troubleshooting, Issue: "401 Unauthorized" Error, Issue: "GraphQL field doesn't exist" Error, Issue: Job log is too large or causes timeouts, Issue: Job logs show only summary, not full trace (GraphQL), Issue: "No pipelines found for commit", Issue: "Unable to determine GitLab project"
 
 ### Community 1399 - "Community 1399"
-Cohesion: 0.10
-Nodes (32): build_graph_from_openapi_dict(), build_graph_from_operations(), camel_to_snake(), _capability_comment(), capability_id_for_operation(), OpenAPI → RDF capability extraction (offline)., Parse a raw OpenAPI dict via packages.sse.catalog then build RDF., Summary + longer description + tags — denser text for embeds / SPARQL. (+24 more)
+Cohesion: 0.18
+Nodes (11): CatalogMode, AppTarget, bool, float, str, assert_allowed_url(), Named links win. URL-only list becomes ids from the hostname., auto: explicit swagger list, else registry with a spec, else fixture. (+3 more)
 
 ### Community 1400 - "Community 1400"
 Cohesion: 0.04
@@ -7053,8 +7101,8 @@ Cohesion: 0.33
 Nodes (5): Goals, Non-goals, Problem, SOP Ontology Governance — Story, Success Criteria
 
 ### Community 1418 - "Community 1418"
-Cohesion: 0.18
-Nodes (12): Tool allow-lists by role / API key scope., tools_for_role(), tools_for_scopes(), Scopes allow-list tests., test_customer_blocked_from_wiki(), test_dev_has_wiki(), test_eakg_read_includes_describe_and_search_code(), test_helix_scopes_removed() (+4 more)
+Cohesion: 0.29
+Nodes (9): Tool allow-lists by role / API key scope., tools_for_role(), tools_for_scopes(), Scopes allow-list tests., test_customer_blocked_from_wiki(), test_dev_has_wiki(), test_eakg_read_includes_describe_and_search_code(), test_helix_scopes_removed() (+1 more)
 
 ### Community 1419 - "Community 1419"
 Cohesion: 0.10
@@ -7138,7 +7186,7 @@ Nodes (4): app, express, Fastify, router
 
 ### Community 1439 - "Community 1439"
 Cohesion: 0.04
-Nodes (58): App(), ChatMessage(), ChatPane(), 16. What Should Remain Unchanged, 17. What Needs to Change, 18. Proposed MCP Architecture, 21. API Discovery — Enterprise scale (ADR-024), 24. Open Questions (+50 more)
+Nodes (48): ChatMessage(), ChatPane(), 16. What Should Remain Unchanged, 5. Chat UI, 10. PII patterns (Presidio), 11. Common one-liners, 12. Module layout (scaffold status), 13. Data directory (+40 more)
 
 ### Community 1440 - "Community 1440"
 Cohesion: 0.12
@@ -7185,12 +7233,12 @@ Cohesion: 0.53
 Nodes (8): all_cases(), contract_cases(), error_cases(), functional_cases(), McpL1Case, perf_cases(), protocol_cases(), Typed Layer 1 cases with suite tags and eval_methods (no Auth cases).
 
 ### Community 1451 - "Community 1451"
-Cohesion: 0.18
-Nodes (8): bool, bytes, int, str, Upload raw bytes and return storage metadata.          Args:             data, Download and return raw bytes for the given key., Permanently remove the object at key., Return an accessible URL for the given key.          Args:             key: O
+Cohesion: 0.07
+Nodes (27): params, classify_max_pairs, classify_relations, debug_trace, domain, emit_nesting_hints, enable_context_llm_fallback, enable_structured (+19 more)
 
 ### Community 1452 - "Community 1452"
-Cohesion: 0.08
-Nodes (36): _entry_to_context(), _infer_context_llm(), load_context_map(), _match_curated(), Opt-in LLM fallback via get_chat_provider(); result is always unverified., Attach DefinitionContext to mentions in-place; returns stage counts., Run an async coroutine from synchronous pipeline context safely., Load curated context map YAML; returns empty buckets if file is absent. (+28 more)
+Cohesion: 0.21
+Nodes (23): ChildStub, _clip(), CuratedMaps, draft_to_dict(), _extract_hub_children(), extract_page(), _extract_related_page_ids(), _extract_steps() (+15 more)
 
 ### Community 1453 - "Community 1453"
 Cohesion: 0.36
@@ -7205,8 +7253,8 @@ Cohesion: 0.60
 Nodes (3): worktree-resolve.sh script, flush(), usage()
 
 ### Community 1456 - "Community 1456"
-Cohesion: 0.14
-Nodes (23): ADR-024 — Enterprise app scale: registry-driven API catalog (30+ apps), enrich_interface(), fetch_spec(), fetch_spec_with_source(), load_fixture_spec(), Hybrid OpenAPI enrichment — static graph authoritative; live optional., GET a spec. Follow at most 3 redirects, and only on the same origin., _same_origin() (+15 more)
+Cohesion: 0.17
+Nodes (18): enrich_interface(), fetch_spec(), fetch_spec_with_source(), load_fixture_spec(), GET a spec. Follow at most 3 redirects, and only on the same origin., _same_origin(), fetch_spec_with_source(), load_fixture_spec() (+10 more)
 
 ### Community 1457 - "Community 1457"
 Cohesion: 0.40
@@ -7217,12 +7265,12 @@ Cohesion: 0.10
 Nodes (19): by_extractor, cvalue, rake_ext, regex_rules, yake_ext, counts, cvalue, rake_ext (+11 more)
 
 ### Community 1459 - "Community 1459"
-Cohesion: 0.15
-Nodes (13): bool, bytes, int, StoredFile, str, AbstractStorageProvider, Abstract base class for file storage providers., Contract that every storage adapter must satisfy. (+5 more)
+Cohesion: 0.07
+Nodes (39): bool, bytes, int, str, bool, bytes, int, Path (+31 more)
 
 ### Community 1460 - "Community 1460"
 Cohesion: 0.01
-Nodes (231): Servicing Agent API — FastAPI on :8000.  Endpoints:     POST /chat   — stream, MCP-style tool endpoints on the Agent API (stdio/HTTP clients use these)., FastAPI routes for the LLM-Free Vocabulary Extraction Platform (/vocab/*)., Agent runner — orchestrates a single agent turn.  Flow: 1. Load the system pr, Output parser — enforces the JSON output contract from Section B.  Parses the, System prompt loader — reads the Helix system prompt from the prompt store.  T, Per-app circuit breaker (spec §3.8). Protocol lives in packages.sse.types., Unified OpenAPI + EAKG operation index (ADR-024). (+223 more)
+Nodes (275): Output parser — enforces the JSON output contract from Section B.  Parses the, aioboto3, Analyzer plugin protocol — one class per language/tool., Per-app circuit breaker (spec §3.8). Protocol lives in packages.sse.types., Per-app health aggregation for /ready (spec §5.2 / §9.5)., Unified OpenAPI + EAKG operation index (ADR-024)., Inverted keyword index over unified operations (spec §3.5)., CLI entry for api_index report / health / build. (+267 more)
 
 ### Community 1461 - "Community 1461"
 Cohesion: 0.40
@@ -7249,12 +7297,12 @@ Cohesion: 0.40
 Nodes (5): Implementation Details, P1 — Measurement, P2 — Baseline, P3 — Deterministic upgrades, P4–P6
 
 ### Community 1467 - "Community 1467"
-Cohesion: 0.20
-Nodes (16): ingest_default(), ingest_from_policy_provider(), ingest_sops(), main(), Incremental SOP → embeddings sync driven by ``docs.crawl_manifest``.      Re-e, Index ``*.md`` under ``sops_dir`` into the ``docs`` vector namespace., Fetch SOPs via configured policy source and embed into pgvector ``docs``., Product live Confluence when configured; else file-mode SOP cache. (+8 more)
+Cohesion: 0.15
+Nodes (21): ingest_default(), ingest_from_policy_provider(), ingest_sops(), main(), _page_unchanged(), Incremental SOP → embeddings sync driven by ``docs.crawl_manifest``.      Re-e, Index ``*.md`` under ``sops_dir`` into the ``docs`` vector namespace., Fetch SOPs via configured policy source and embed into pgvector ``docs``. (+13 more)
 
 ### Community 1468 - "Community 1468"
-Cohesion: 0.12
-Nodes (21): [2026-06-21] — Langfuse Telemetry Integration, begin_trace_collection(), drain_trace_spans(), Start (or reset) in-memory span collection for a turn. Returns trace_id., Drain and return buffered spans for the active (or matching) turn., LangfuseTelemetryProvider, Telemetry provider that exports spans + metrics to Langfuse., Flush buffered events to Langfuse. (+13 more)
+Cohesion: 0.10
+Nodes (21): [2026-06-21] — Langfuse Telemetry Integration, begin_trace_collection(), Start (or reset) in-memory span collection for a turn. Returns trace_id., telemetry/langfuse.py, LangfuseTelemetryProvider, Langfuse telemetry provider implementation., Telemetry provider that exports spans + metrics to Langfuse., Flush buffered events to Langfuse. (+13 more)
 
 ### Community 1469 - "Community 1469"
 Cohesion: 0.40
@@ -7337,8 +7385,8 @@ Cohesion: 0.40
 Nodes (5): Microsoft.AspNetCore.App, Microsoft.NETCore.App, privateAssets, privateAssets, frameworkReferences
 
 ### Community 1489 - "Community 1489"
-Cohesion: 0.15
-Nodes (13): Dependencies & Constraints, Edge Cases, Feature Specification: Doc GraphRAG, Functional Requirements, Key Entities, Non-Functional Requirements, Open Questions, Out of Scope (+5 more)
+Cohesion: 0.10
+Nodes (20): Dependencies & Constraints, Edge Cases, Feature Specification: Doc GraphRAG, Functional Requirements, Key Entities, Non-Functional Requirements, Open Questions, Out of Scope (+12 more)
 
 ### Community 1490 - "Community 1490"
 Cohesion: 0.40
@@ -7357,16 +7405,16 @@ Cohesion: 0.20
 Nodes (9): Capability Knowledge Graph, Initial capabilities (from Loan Services catalog), Lifecycle (governance), Not this graph, Ontology, Purpose, Related docs, Related: SOP semantic packs (ADR-036) (+1 more)
 
 ### Community 1494 - "Community 1494"
-Cohesion: 0.14
-Nodes (22): Unit tests for PiiTokenizer., Multiple PERSON spans get distinct numbered tokens., Text with no PII spans passes through unchanged., Detokenize reverses tokenize., detokenize_dict resolves tokens in tool call arguments., detokenize_dict handles nested dicts., Empty token map returns text unchanged., detokenize handles tokens without brackets (e.g. PERSON_1). (+14 more)
+Cohesion: 0.13
+Nodes (20): loanops_ns(), _load_default_shapes_graph(), load_shapes_graph(), SHACL validation for the capability KG (ADR-035 Phase 2).  Thin wrapper around, Load bundled SHACL shapes (core always; optional SOP metadata shapes)., Validate ``data_graph`` against SHACL shapes.      Args:         data_graph:, validate_graph(), Namespace (+12 more)
 
 ### Community 1495 - "Community 1495"
 Cohesion: 0.25
 Nodes (7): How to run, Lifecycle naming (left as-is; non-breaking), Limitations, M1a — Approval integrity (milestone report), Proposed next step, Test results, What changed
 
 ### Community 1496 - "Community 1496"
-Cohesion: 0.14
-Nodes (13): `add` and `replace`, Adding a second project, `create-file`, Declined replacement, `defaultProjectKey` Stickiness, Envelope Construction, Existing config is invalid, First-time configuration (+5 more)
+Cohesion: 0.13
+Nodes (21): extract_from_paths(), Path, str, _paths(), ADR-029 process benchmark gate: rule extractor baseline on 4 fixtures.  Invest, test_process_drafts_produce_ledger_items(), test_rule_extractor_reproducible_three_runs(), maps_dir() (+13 more)
 
 ### Community 1497 - "Community 1497"
 Cohesion: 0.40
@@ -7389,8 +7437,8 @@ Cohesion: 0.40
 Nodes (5): Pull Errors (delegated to {{prompt:pull}}), PullError, RebaseError, StashError, StashPopConflictError
 
 ### Community 1502 - "Community 1502"
-Cohesion: 0.25
-Nodes (8): Actions, Actions, Inputs, Outputs, Retrieval Steps, Step 0a: Resolve GitLab Backend, Step 2: Verify GitLab Project Access, Validation
+Cohesion: 0.40
+Nodes (5): Actions, Inputs, Outputs, Step 2: Verify GitLab Project Access, Validation
 
 ### Community 1503 - "Community 1503"
 Cohesion: 0.40
@@ -7409,8 +7457,8 @@ Cohesion: 0.40
 Nodes (5): Example 1: Auto-detect from current directory, Example 2: Explicit project_id, Example 3: Using repo_url, Example 4: Search by repo_name, Example Usage
 
 ### Community 1507 - "Community 1507"
-Cohesion: 0.07
-Nodes (33): provider(), Every ContentSafetyProvider implementation must pass these tests., TestContentSafetyProviderContract, Content safety provider protocol — re-exports from provider_contracts., LoanOps.Common/packages/common/providers/contract_tests/test_content_safety.py, provider(), ContentSafetyProvider, fixture (+25 more)
+Cohesion: 0.06
+Nodes (36): provider(), Every ContentSafetyProvider implementation must pass these tests., TestContentSafetyProviderContract, Content safety provider protocol — re-exports from provider_contracts., provider(), ContentSafetyProvider, fixture, Every ContentSafetyProvider implementation must pass these tests. (+28 more)
 
 ### Community 1509 - "Community 1509"
 Cohesion: 0.40
@@ -7445,12 +7493,12 @@ Cohesion: 0.50
 Nodes (3): Instructions, Parameters, Update Submodule
 
 ### Community 1517 - "Community 1517"
-Cohesion: 0.27
-Nodes (5): [2026-10-09] — Part 1 local enable: escrow / fees / loanservices + pgvector, PgVectorProvider, Idempotent tsvector column + GIN index for hybrid keyword search., Vector store backed by PostgreSQL with the pgvector extension. Expects a table…, test_pgvector_filter_sql_scalar_and_any_of()
+Cohesion: 0.16
+Nodes (19): candidateHistory(), decideCandidate(), getTaxonomy(), listCandidates(), CandidatePanel(), decide(), openDetail(), Props (+11 more)
 
 ### Community 1518 - "Community 1518"
-Cohesion: 0.03
-Nodes (67): Error Handling, Instructions, Parameters, Response Format, Search, Success Response, confluence-search-source/SKILL.md, Confluence Search Source (+59 more)
+Cohesion: 0.05
+Nodes (62): Step 2: Load Jira Config, Step 2a: Conditionally Bootstrap via `configure-jira` (when `found = false` or `error.code = "PROJECT_NOT_IN_CONFIG"`), Errors, Output Contract, Success Response, Step 2: Load Jira Config, Step 2a: Conditionally Bootstrap via `configure-jira` (when `found = false` or `error.code = "PROJECT_NOT_IN_CONFIG"`), Errors (+54 more)
 
 ### Community 1519 - "Community 1519"
 Cohesion: 0.14
@@ -7469,7 +7517,7 @@ Cohesion: 0.50
 Nodes (3): Pipelines, Query time, SOP Ontology Extraction — Spec
 
 ### Community 1523 - "Community 1523"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (9): Acceptance, Build tool (once), C# — Roslyn, Default, EAKG extractor upgrade, Merge + identity, Non-.NET — tree-sitter, Out / parked (+1 more)
 
 ### Community 1524 - "Community 1524"
@@ -7481,8 +7529,8 @@ Cohesion: 0.50
 Nodes (4): Agent / tools / MCP, API Design / Function Signatures, Eval, Health (P6 / FR-014)
 
 ### Community 1526 - "Community 1526"
-Cohesion: 0.15
-Nodes (13): 10. Domain Ontology now or stabilize Controlled Vocabulary first?, 11. Incremental ingestion and source changes?, 12. Candidate vs approved storage and versioning?, 13. SHACL in publication?, 14. What stays in GraphDB, pgvector, and app DB?, 1. Can the existing EAKG pipeline be extended to support all these sources?, 2. Which source adapters already exist?, 3. Which source adapters are missing? (+5 more)
+Cohesion: 0.30
+Nodes (22): ArgConstraint, BaseModel, Score argument contents (not tool selection, order, or answer text). Each…, Clauses that one observed call of ``tool`` must satisfy., score_tool_args(), ToolArgsExpectation, ToolArgsResult, arguments/tests/test_score.py (+14 more)
 
 ### Community 1527 - "Community 1527"
 Cohesion: 0.50
@@ -7557,8 +7605,8 @@ Cohesion: 0.50
 Nodes (4): restoreAuditProperties, auditLevel, auditMode, enableAudit
 
 ### Community 1545 - "Community 1545"
-Cohesion: 0.25
-Nodes (21): amain(), build_report(), classify_fp(), ensure_split(), _git_sha(), load_candidates_from_run(), load_gold(), main() (+13 more)
+Cohesion: 0.27
+Nodes (20): Score argument contents (not tool selection, order, or answer text).      Each, score_tool_args(), ToolArgsExpectation, object, ObservedCall, str, Unit tests for Layer 3 ``score_tool_args``., test_refusal_empty_passes() (+12 more)
 
 ### Community 1546 - "Community 1546"
 Cohesion: 0.50
@@ -7577,20 +7625,20 @@ Cohesion: 0.50
 Nodes (4): description, pattern, type, epicEndDate
 
 ### Community 1550 - "Community 1550"
-Cohesion: 0.12
-Nodes (16): Commands, How TAAC becomes part of the knowledge graph, How the rest of EAKG attaches, Is there a TTL file?, One sentence, Two graphs (do not mix them), What TAAC is, What we build from TAAC (the skeleton) (+8 more)
+Cohesion: 0.10
+Nodes (21): 10. Domain Ontology now or stabilize Controlled Vocabulary first?, 11. Incremental ingestion and source changes?, 12. Candidate vs approved storage and versioning?, 13. SHACL in publication?, 14. What stays in GraphDB, pgvector, and app DB?, 1. Can the existing EAKG pipeline be extended to support all these sources?, 2. Which source adapters already exist?, 3. Which source adapters are missing? (+13 more)
 
 ### Community 1551 - "Community 1551"
-Cohesion: 0.19
-Nodes (19): Any, float, int, str, cohen_kappa(), evidence_validity(), exact_prf1(), partial_token_jaccard_prf1() (+11 more)
+Cohesion: 0.10
+Nodes (20): 1. Five most important corrections to the original review, 3. Should the proposed multi-source architecture be approved?, 4. Recommended first implementation milestone, ADR-V1 — Thin builders over SourceAdapter framework, ADR-V2 — Corroborate-first for structured sources, ADR-V3 — pgvector strategy for vocabulary, ADR-V4 — Knowledge model boundaries, ADR-V5 — Incremental ingestion (+12 more)
 
 ### Community 1552 - "Community 1552"
 Cohesion: 0.50
 Nodes (4): workStream, description, pattern, type
 
 ### Community 1553 - "Community 1553"
-Cohesion: 0.17
-Nodes (16): o(), AE(), cm(), eT(), _g(), Gc(), iT(), Jc() (+8 more)
+Cohesion: 0.33
+Nodes (7): bg(), Cg(), Eg(), kg(), Og(), wg(), xg()
 
 ### Community 1554 - "Community 1554"
 Cohesion: 0.67
@@ -7677,20 +7725,20 @@ Cohesion: 0.67
 Nodes (3): sources, C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\, https://api.nuget.org/v3/index.json
 
 ### Community 1585 - "Community 1585"
-Cohesion: 0.06
-Nodes (34): ADR-030 — Doc GraphRAG under kill gate (draft), Alternatives considered, Approval checklist, Consequences, Context, Decision, Negative, Neutral / process (+26 more)
+Cohesion: 0.12
+Nodes (16): Architecture Summary, Core Approach, Dependencies, Doc GraphRAG, Documents, Executive Summary, Getting Started, Implementation Overview (+8 more)
 
 ### Community 1586 - "Community 1586"
 Cohesion: 0.16
 Nodes (23): AbstractEakgArtifactStore, Any, bool, str, FileEakgArtifactStore, int, object, Path (+15 more)
 
 ### Community 1587 - "Community 1587"
-Cohesion: 0.40
-Nodes (4): Cache backed by Redis using the official redis-py async client., RedisCacheProvider, int, str
+Cohesion: 0.17
+Nodes (8): Cache backed by Redis using the official redis-py async client., RedisCacheProvider, Any, bool, int, str, Cache backed by Redis using the official redis-py async client., RedisCacheProvider
 
 ### Community 1588 - "Community 1588"
-Cohesion: 0.10
-Nodes (13): provider(), Every TelemetryProvider implementation must pass these tests., TestTelemetryProviderContract, provider(), fixture, MockTelemetryProvider, TelemetryProvider, Contract tests for the telemetry provider. (+5 more)
+Cohesion: 0.12
+Nodes (11): provider(), Every TelemetryProvider implementation must pass these tests., TestTelemetryProviderContract, provider(), fixture, MockTelemetryProvider, TelemetryProvider, Every TelemetryProvider implementation must pass these tests. (+3 more)
 
 ### Community 1589 - "Community 1589"
 Cohesion: 0.07
@@ -7701,8 +7749,8 @@ Cohesion: 0.67
 Nodes (3): schema, application/json, content
 
 ### Community 1591 - "Community 1591"
-Cohesion: 0.16
-Nodes (19): candidateHistory(), decideCandidate(), getTaxonomy(), listCandidates(), CandidatePanel(), decide(), openDetail(), Props (+11 more)
+Cohesion: 0.19
+Nodes (19): catalog(), _log_tail(), Pipeline control plane APIs — catalog, trigger, run history (ADR-033)., run_detail(), runs_list(), start_run(), StartRunBody, StartRunResponse (+11 more)
 
 ### Community 1592 - "Community 1592"
 Cohesion: 0.67
@@ -7717,28 +7765,28 @@ Cohesion: 0.67
 Nodes (3): File Structure, Modified files, New files
 
 ### Community 1629 - "Community 1629"
-Cohesion: 0.22
-Nodes (9): Architecture, Component Design, Data Flow, EvidenceLocator, High-Level Architecture, NormalizeLabel (extended), ReviewActions, StructuredCorroboration (+1 more)
+Cohesion: 0.18
+Nodes (19): _body_present(), _check_call_clauses(), _get(), Layer 3 tool-argument scorer — pure, no LLM, no I/O., Return (found, value). Supports dotted keys like ``path_params.loanId``., Return clause failure reasons for one call (empty = match)., _side_effect_call_sse(), ToolArgsResult (+11 more)
 
 ### Community 1630 - "Community 1630"
-Cohesion: 0.11
-Nodes (22): MetricValues, Aggregated metric scores across all items., _compute_ragas_metrics(), _load_golden(), main(), _print_report(), Compute Ragas faithfulness and answer_relevance.      Uses the ChatProvider as, Run full evaluation pipeline.      Args:         golden_path: Path to golden (+14 more)
+Cohesion: 0.03
+Nodes (87): FeedbackResponse, post_feedback(), post_promote(), PromoteBody, PromoteResponse, Record human review + taxonomy; enqueue for annotation., Promote reviews for a trace into draft golden candidates (never approved)., BaseModel (+79 more)
 
 ### Community 1815 - "Community 1815"
-Cohesion: 0.13
-Nodes (16): int, str, Chunk, MarkdownChunker, Split content by markdown headers, preserving headers with their sections., Split a large section into smaller chunks., A chunk of text with metadata., Generate a unique ID for a chunk based on its content and metadata. (+8 more)
+Cohesion: 0.15
+Nodes (10): [2026-10-09] — P1/P2 quality gates closed, CaptureHeadersMiddleware, _meta(), Stash user/tenant headers for the tool handler. Does not log them., RequestMeta, _CatalogSvc, _Op, Any (+2 more)
 
 ### Community 1816 - "Community 1816"
-Cohesion: 0.40
-Nodes (3): float, Path, str
+Cohesion: 0.05
+Nodes (55): 14.1 Unit / integration by phase, 9.6 Scheduled refresh, ADR-024 — Enterprise app scale: registry-driven API catalog (30+ apps), Control plane (ADR-033), propose_for_repo(), Generate proposals for ops missing from proposal cache. Default path is…, project_links(), Match Roslyn file+action to Graphify nodes. No match → omit (no Task/List… (+47 more)
 
 ### Community 1817 - "Community 1817"
-Cohesion: 0.18
-Nodes (3): packages_eakg_semantic_discover, ADR-036: one catalog pipeline per semantic layer; no inter-layer cascade., ADR-036: one catalog pipeline per semantic layer; no inter-layer cascade.
+Cohesion: 0.10
+Nodes (19): by_extractor, cvalue, rake_ext, regex_rules, yake_ext, counts, cvalue, rake_ext (+11 more)
 
 ### Community 1818 - "Community 1818"
-Cohesion: 0.14
-Nodes (16): capability_text(), _CapLike, cosine(), embeddings_path_for_shards(), _path_phrases(), rank(), Camel/snake/kebab → spaced words for denser embed tokens., Humanize URL segments; drop params and boilerplate (api/v1). (+8 more)
+Cohesion: 0.23
+Nodes (18): ProcessDraft, TransitionDraft, maps_dir_default(), _bfs(), _can_reach_any(), DecisionSheetRow, _has_unapproved_cycle(), Process graph structural validation (ADR-028 F2). (+10 more)
 
 ### Community 1819 - "Community 1819"
 Cohesion: 0.10
@@ -7749,40 +7797,32 @@ Cohesion: 0.10
 Nodes (19): by_extractor, cvalue, rake_ext, regex_rules, yake_ext, counts, cvalue, rake_ext (+11 more)
 
 ### Community 1821 - "Community 1821"
-Cohesion: 0.24
-Nodes (11): _heuristic_label(), op_content_hash(), propose_for_repo(), Semantic proposals — LLM may only propose labels/groupings/rationale (never stru, Generate proposals for ops missing from proposal cache.      Default path is h, re_sub_camel(), bool, Proposal (+3 more)
+Cohesion: 0.16
+Nodes (16): _heuristic_label(), op_content_hash(), propose_for_repo(), Semantic proposals — LLM may only propose labels/groupings/rationale (never stru, Generate proposals for ops missing from proposal cache.      Default path is h, re_sub_camel(), _heuristic_label(), op_content_hash() (+8 more)
 
-### Community 1822 - "Community 1822"
+### Community 1824 - "Community 1824"
+Cohesion: 0.22
+Nodes (19): EvalStoreProvider, governance/__init__.py, Layer 9 — evaluation governance., governance/sync.py, Path, Push approved registry cases into EvalStore datasets., Upsert approved cases + rubrics into the eval store. Returns counts., sync_approved() (+11 more)
+
+### Community 1825 - "Community 1825"
 Cohesion: 0.11
 Nodes (19): story-epic-linking/SKILL.md, Config & Connection Remediation, Errors, Example 1 — Link an existing story to an epic by issue key, Example 2 — Link by local epic path, epic not yet synced, Example 3 — Re-parent conflict, Inputs, Invocation Contract (+11 more)
 
-### Community 1823 - "Community 1823"
-Cohesion: 0.19
-Nodes (5): InMemorySessionStoreProvider, ProviderError, RuntimeError, Raised when a session operation fails., In-memory session store. Test double / single-process only.
-
-### Community 1824 - "Community 1824"
-Cohesion: 0.23
-Nodes (10): DocumentSegment, Event, ExtractorDependencyHealth, ExtractorMetadata, object, RawMention, str, CValueConfig (+2 more)
-
-### Community 1825 - "Community 1825"
-Cohesion: 0.20
-Nodes (10): 7.1 Current vs target, 7.2 Component responsibilities, 7.3 Data flow, 7.4 Evaluation execution sequence, 7.5 Human review sequence, 7.6 Integration boundaries, 7.7 Recommended entities (logical), 7.8 API contract examples (illustrative) (+2 more)
-
 ### Community 1826 - "Community 1826"
-Cohesion: 0.07
-Nodes (65): selection/__init__.py, Layer 2 — tool selection evaluation., CaseResult, Layer2Report, _load_golden(), _load_trajectories(), main(), _print_report() (+57 more)
+Cohesion: 0.06
+Nodes (67): selection/__init__.py, Layer 2 — tool selection evaluation., CaseResult, Layer2Report, _load_golden(), _load_trajectories(), main(), _print_report() (+59 more)
 
 ### Community 1827 - "Community 1827"
 Cohesion: 0.22
 Nodes (7): Agent hop, MCP Implementation, Multi-client, Next (see phase matrix), Run listener, Security (current), What exists
 
 ### Community 1829 - "Community 1829"
-Cohesion: 0.23
-Nodes (10): DocumentSegment, Event, ExtractorDependencyHealth, ExtractorMetadata, object, RawMention, str, Configuration for spaCy linguistic POS + noun-chunk extractor. (+2 more)
+Cohesion: 0.12
+Nodes (7): Dg(), fg(), hs(), Iw, Lg(), Mg(), Tg()
 
 ### Community 1830 - "Community 1830"
-Cohesion: 0.23
-Nodes (10): DocumentSegment, Event, ExtractorDependencyHealth, ExtractorMetadata, object, RawMention, str, Configuration for NetworkX TextRank co-occurrence graph extractor. (+2 more)
+Cohesion: 0.15
+Nodes (15): capability_text(), _CapLike, cosine(), _path_phrases(), rank(), Camel/snake/kebab → spaced words for denser embed tokens., Humanize URL segments; drop params and boilerplate (api/v1)., Rich embed string: id + summary + op + HTTP path phrases. (+7 more)
 
 ### Community 1831 - "Community 1831"
 Cohesion: 0.20
@@ -7793,24 +7833,24 @@ Cohesion: 0.13
 Nodes (15): link-jira-issues/SKILL.md, Direction — Read This Before Using `Blocks`, Errors, Inputs, Link Jira Issues, Notes, Prerequisites, Response (+7 more)
 
 ### Community 1833 - "Community 1833"
-Cohesion: 0.31
-Nodes (3): Any, Cache backed by Redis using the official redis-py async client., RedisCacheProvider
+Cohesion: 0.15
+Nodes (16): MockVectorStoreProvider, mock_store(), Contract tests for vector-store filter any-of + ensure_namespace (G6)., provider_contracts_vector_store, Vector store provider protocol — re-exports from provider_contracts., Mock resolves namespace as the collection name itself (same as upsert)., With flat embeddings, query_text boost must surface the exact code doc., test_mock_ensure_namespace_idempotent() (+8 more)
 
 ### Community 1834 - "Community 1834"
-Cohesion: 0.15
-Nodes (11): _FakeEmbed, Any, asyncio, float, MonkeyPatch, str, ADR-036: embedding similarity must not auto-merge candidates., test_cluster_records_suggestions_without_dropping() (+3 more)
+Cohesion: 0.18
+Nodes (16): AgreementReport, _cohen_kappa(), compute_agreement(), BaseModel, Inter-reviewer agreement helpers (percent agreement + Cohen's kappa)., Pair first two reviewers per (trace_id, rubric) for kappa., calibrate_judge(), CalibrateReport (+8 more)
 
 ### Community 1835 - "Community 1835"
-Cohesion: 0.15
-Nodes (9): Add a case, Layer 1 — MCP server evaluation, Notes, Run, Snapshots, Suites, _parse_rpc_body(), Normalized JSON-RPC / HTTP outcome from an MCP driver. (+1 more)
+Cohesion: 0.09
+Nodes (27): SSE OpenAPI gateway (packages.sse) — sole live data path for answers., SseConfig, _empty_text(), eval_settings(), live_mcp_server(), LiveMcpDriver, _ok_text(), _Op (+19 more)
 
 ### Community 1836 - "Community 1836"
-Cohesion: 0.02
-Nodes (148): collections, Pydantic models for the eval harness data pipeline.  These models flow through, is_promotable_label(), Failure taxonomy for human error analysis (eval-improvement-platform)., Fail cases (regression) or explicit approve labels may enter candidates., EvalStoreProvider, field_validator, AgreementReport (+140 more)
+Cohesion: 0.16
+Nodes (23): _cmd_agreement(), _cmd_calibrate(), _cmd_promote(), _cmd_sync(), _cmd_sync_async(), _cmd_validate(), main(), _repo_data_dir() (+15 more)
 
 ### Community 1837 - "Community 1837"
-Cohesion: 0.29
-Nodes (3): PostgresSessionStoreProvider, Durable sessions in PostgreSQL. Requires ``asyncpg`` (``provider-…, test_exports()
+Cohesion: 0.31
+Nodes (3): PostgresSessionStoreProvider, Any, Durable sessions in PostgreSQL. Requires ``asyncpg`` (``provider-…
 
 ### Community 1838 - "Community 1838"
 Cohesion: 0.28
@@ -7833,96 +7873,100 @@ Cohesion: 0.10
 Nodes (19): by_extractor, cvalue, rake_ext, regex_rules, yake_ext, counts, cvalue, rake_ext (+11 more)
 
 ### Community 1843 - "Community 1843"
-Cohesion: 0.15
-Nodes (8): Audit sink provider protocol — re-exports from provider_contracts., provider(), fixture, Contract tests for the audit sink provider., Every AuditSinkProvider implementation must pass these tests., TestAuditSinkProviderContract, MockAuditSinkProvider, Appends events to an in-memory list — inspect ``events`` in assertions.
+Cohesion: 0.17
+Nodes (19): AbstractEakgArtifactStore, Any, bool, str, FileEakgArtifactStore, str, assert_publish_validation(), build_validation_matrix() (+11 more)
 
 ### Community 1844 - "Community 1844"
-Cohesion: 0.13
-Nodes (14): 1. EAKG sync, 2. API index refresh, 3. SOP / policy ingest, 4. GraphRAG build, 5. EAKG capability embeddings, 6. TAAC refresh, 7. Eval gate, 8. Code → Engineering KG (+6 more)
+Cohesion: 0.18
+Nodes (13): _op_haystack(), Apps owning an op whose operationId/eakg_key matches a query token exactly., Tokenize like catalog.search_operations, with camelCase split., Return uid → keyword score in [0, 1]., _split_ident(), _tokens(), unified_to_api_operation(), alias_key() (+5 more)
 
 ### Community 1845 - "Community 1845"
 Cohesion: 0.24
 Nodes (14): eval/safety/__init__.py, Layer 6 — security hard-fail suite (skeleton)., _case_injection_marker(), _case_scope_deny(), _case_write_rejected(), L6Case, Layer6Report, main() (+6 more)
 
 ### Community 1846 - "Community 1846"
-Cohesion: 0.12
-Nodes (19): DataConfig, Loan + SOP source selection.      Prefer independent switches:       DATA__LO, Tests for independent loan / SOP source selection., test_defaults_are_mock_local_cache(), test_explicit_confluence_only_overrides_legacy(), test_explicit_loan_and_sop_without_mode(), test_legacy_mode_mock_maps_to_local(), test_legacy_mode_real_maps_to_both_live() (+11 more)
+Cohesion: 0.17
+Nodes (11): DataConfig, Loan + SOP source selection.      Prefer independent switches:       DATA__LO, Any, model_validator, Self, Tests for independent loan / SOP source selection., test_defaults_are_mock_local_cache(), test_explicit_confluence_only_overrides_legacy() (+3 more)
 
 ### Community 1847 - "Community 1847"
 Cohesion: 0.25
 Nodes (7): Compare to Phase 11, Evidence, Gemini client config, Goal, MCP Gemini Validation, Out of scope, Prerequisites
 
 ### Community 1848 - "Community 1848"
-Cohesion: 0.29
-Nodes (6): Configure Jira, Error Handling, Instructions, Parameters, Response Format, Success Response
+Cohesion: 0.05
+Nodes (42): Error Handling, Instructions, Parameters, Response Format, Search, Success Response, confluence-search-source/SKILL.md, Confluence Search Source (+34 more)
 
 ### Community 1849 - "Community 1849"
-Cohesion: 0.29
-Nodes (7): A1. Page discovery, A2. Navigation edges, A3. Screen → operation use (bounded call trace), A4. Flow drafting, A5. Drift detection (re-approval), A6. Runtime expansion (Phase 4), Algorithms
+Cohesion: 0.28
+Nodes (8): _looks_like_pii(), Deterministic online scoring of sampled prod traces (no LLM judge)., Lightweight heuristic — prefer packages.safety when available., SampleScore, score_sampled_trace(), bool, str, TraceRecord
 
 ### Community 1851 - "Community 1851"
-Cohesion: 0.20
-Nodes (10): Nb(), qv, Rb, _b(), gm(), km(), vm(), wm() (+2 more)
+Cohesion: 0.17
+Nodes (16): _ChatLike, extract_chunk(), _parse_payload(), Return (entities, relations, gap_items, cache_hit)., _ChatLike, extract_chunk(), _parse_payload(), Any (+8 more)
 
 ### Community 1852 - "Community 1852"
 Cohesion: 0.25
 Nodes (8): 6. Functional Requirements, FR-2: Policy Search & Citations, FR-3: Response Drafting, FR-4: Escalation Handling, FR-5: Refusal Handling, FR-6: PII Handling, FR-7: Rep UI, FR-8: Health & Observability
 
 ### Community 1854 - "Community 1854"
+Cohesion: 0.27
+Nodes (10): normalize_term(), Deterministic identifier-aware normalizer and lightweight lemmatizer., Split camelCase/PascalCase/snake_case/kebab-case into space-separated words., Deterministic suffix-based English noun/verb singularization., Return `(normalized_label, lemma_form)` deterministically., simple_lemma(), split_identifier(), bool (+2 more)
+
+### Community 1855 - "Community 1855"
 Cohesion: 0.17
-Nodes (11): 2. EAKG pipeline (what actually runs), 3. Graphify on LoanOps-Agent (checked-in), 4. Frontend vs backend representation, 6. Graphify vs custom analyzers, 7. One-off Graphify on registry clones (2026-10-04), 8. Implemented / partial / missing, Cross-app kinds implemented, Engineering Graph analysis (LoanOps + EAKG) (+3 more)
+Nodes (16): compute_ops_metrics(), drift_breaches(), OpsMetrics, _percentile(), Aggregate MCP/prod TraceRecords into ops metrics., Compare metrics to ops_slos.yaml structure., Flag tools whose error_rate or p95 changed more than max_delta (relative)., slo_breaches() (+8 more)
 
 ### Community 1856 - "Community 1856"
 Cohesion: 0.22
 Nodes (8): System.Reflection.Metadata.MetadataUpdater.IsSupported, System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization, name, version, runtimeOptions, configProperties, framework, tfm
 
 ### Community 1857 - "Community 1857"
-Cohesion: 0.36
-Nodes (8): _docs_store(), _FakeEmbed, asyncio, ADR-035 Phase 3 — query-time concept boost in DocsService.search (no network)., Two SOP chunks with equal cosine to the fixed query vector → default order is…, _seed_concept(), test_concept_boost_reorders_when_section_concepts_present(), test_no_boost_when_section_concepts_empty()
+Cohesion: 0.14
+Nodes (13): asyncpg, ConversationTurn, BaseModel, A single turn in a conversation., Append a new turn to an existing session., session_store/memory.py, ProviderError, RuntimeError (+5 more)
 
 ### Community 1858 - "Community 1858"
-Cohesion: 0.17
-Nodes (11): MockLLMProvider, MockPromptStoreProvider, MockToolsClientProvider, Pytest configuration for agent_core tests., pytest_asyncio, mock_chat_provider(), mock_prompt_store(), mock_tools_client() (+3 more)
+Cohesion: 0.12
+Nodes (16): 1. EAKG sync, 2. API index refresh, 3. SOP / policy ingest, 4. GraphRAG build, 5. EAKG capability embeddings, 6. TAAC refresh, 7. Eval gate, 8. Code → Engineering KG (+8 more)
 
 ### Community 1859 - "Community 1859"
-Cohesion: 0.21
-Nodes (7): bool, object, str, BreakerRegistry, OperationRefResolver, Per-app circuit breaker — Protocol lives in sse so invoke never imports api_inde, Duck-typed api_index.OperationResolver — sse must not import api_index.
+Cohesion: 0.13
+Nodes (11): _CatalogSvc, _Op, _Tools, bool, object, str, Protocol, BreakerRegistry (+3 more)
 
 ### Community 1860 - "Community 1860"
-Cohesion: 0.33
-Nodes (3): LocalStorageProvider, Path, Persist files on the local filesystem — suitable for dev / single-node…
+Cohesion: 0.12
+Nodes (11): Cd(), componentDidMount(), componentDidUpdate(), Fd(), Gd(), getScrollYOffset(), hl(), jd() (+3 more)
 
 ### Community 1861 - "Community 1861"
 Cohesion: 0.35
 Nodes (11): Any, bool, str, _field_present(), normalize_owner(), normalize_status(), Metadata schema discovery from crawl manifests (ADR-036 Stage 2)., Map labels/title markers → draft | active | retired. (+3 more)
 
 ### Community 1862 - "Community 1862"
-Cohesion: 0.40
-Nodes (5): Goal, Notes, Phase 3 — Continual improvement UX, Success criteria, Work
+Cohesion: 0.17
+Nodes (8): provider(), Every VectorStoreProvider implementation must pass these tests., TestVectorStoreProviderContract, provider(), fixture, VectorStoreProvider, Every VectorStoreProvider implementation must pass these tests., TestVectorStoreProviderContract
 
 ### Community 1864 - "Community 1864"
-Cohesion: 0.57
-Nodes (3): sop-semantic-foundation/README.md, SOP Semantic Foundation — Plan, vocabulary-multi-source/README.md
+Cohesion: 0.22
+Nodes (13): load_ontology_graph(), Parse ``ontology.ttl`` into an rdflib Graph.      When ``namespace_base`` diff, Graph, str, str, _python_class_names(), _python_pred_names(), 1-to-1 contract: ontology.py ↔ ontology.ttl ↔ writers/docs loanops: tokens. (+5 more)
 
 ### Community 1865 - "Community 1865"
-Cohesion: 0.29
-Nodes (6): Architecture, Core Ontology 4.1.0, Invariants, Retrieval, SOP Semantic Foundation — Spec, Status / actions
+Cohesion: 0.14
+Nodes (15): 2.2 Evaluation layers (engine), 2.3 Human review & taxonomy, 2.4 Prior assessment corrections (2026-11-03 → 2026-11-10), 2. Existing Implementation Inventory, promote_candidates(), PromoteReport, Write candidates/*.jsonl + append draft registry rows for PR review.      Acce, promote_candidates() (+7 more)
 
 ### Community 1866 - "Community 1866"
 Cohesion: 0.29
 Nodes (6): Acceptance criteria, Goals, Non-goals, SOP Semantic Foundation — Story, Summary, User stories
 
 ### Community 1867 - "Community 1867"
-Cohesion: 0.29
-Nodes (7): Decision: Delta on ADR-036 modules, not new package, Decision: Identifiers corroborate by default, Decision: P6/P7 deferred behind approvals, Decision: pgvector NN for dedup at P5; keep suggestions non-merging, Decision: Pure-Python termhood; no spaCy in P1, Decision: Report-only eval metrics, Technical Decisions
+Cohesion: 0.20
+Nodes (14): _allowed_token(), _looks_like_pii(), Drop PII-like entity names; drop relations touching dropped entities., scrub_extraction(), _allowed_token(), _looks_like_pii(), Any, bool (+6 more)
 
 ### Community 1868 - "Community 1868"
 Cohesion: 0.15
 Nodes (13): devDependencies, eslint, @eslint/js, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, @types/node, @types/react (+5 more)
 
 ### Community 1869 - "Community 1869"
-Cohesion: 0.04
-Nodes (47): 15. MCP changes for safe exposure?, 1. What we already have, 2. What is missing, 3. What should change first (Phase 0), 4. What should explicitly NOT be built yet, Appendix — Quick reference paths, C. Gap Analysis, E.1 Modify (existing) (+39 more)
+Cohesion: 0.08
+Nodes (25): Appendix — Quick reference paths, B.1 Design thesis, B.2 Layers A–G, B.3 Architecture diagram, B.4 Serialization, B. Target Architecture, C. Gap Analysis, E.1 Modify (existing) (+17 more)
 
 ### Community 1870 - "Community 1870"
 Cohesion: 0.18
@@ -7937,88 +7981,88 @@ Cohesion: 0.50
 Nodes (4): description, pattern, type, epicName
 
 ### Community 1873 - "Community 1873"
-Cohesion: 0.27
-Nodes (5): Any, ConversationSession, ConversationTurn, int, str
+Cohesion: 0.29
+Nodes (4): ConversationSession, ConversationTurn, int, str
 
 ### Community 1874 - "Community 1874"
-Cohesion: 0.04
-Nodes (91): 3.5 Two-stage search (FR-004, FR-017, FR-018, NFR-003), sse/catalog.py, AmbiguousOperationError, _extract_server_url(), find_operation(), normalize_path(), parse_openapi_document(), _parse_parameters() (+83 more)
+Cohesion: 0.08
+Nodes (43): 3.1 Path normalization, 3.2 Unified id and join (FR-006, FR-012, FR-013), 3.3 Alias resolution (FR-012, US5), 3.4 Incremental reindex (FR-015, US7), 3.5 Two-stage search (FR-004, FR-017, FR-018, NFR-003), 3.6 Spec refresh with last-good retention (FR-007, FR-016), 3.7 Credential cache (single-flight), 3.8 Per-app circuit breaker (NFR-004, US3 #4) (+35 more)
 
 ### Community 1875 - "Community 1875"
 Cohesion: 0.40
 Nodes (4): Escrow vocabulary gold set, How this list was built, Split, What “gold” means
 
 ### Community 1876 - "Community 1876"
-Cohesion: 0.18
-Nodes (11): Edge Cases, User Scenarios & Testing *(mandatory)*, User Story 1 - Register an application once, use it everywhere (Priority: P1), User Story 2 - Find and cite the right operation across 30+ applications (Priority: P1), User Story 3 - Fast start and per-application failure isolation (Priority: P1), User Story 4 - Correct access per application, with clear access errors (Priority: P1), User Story 5 - Capabilities and callable operations are one thing (Priority: P2), User Story 6 - Per-application health for operators (Priority: P2) (+3 more)
+Cohesion: 0.27
+Nodes (5): [2026-10-09] — Part 1 local enable: escrow / fees / loanservices + pgvector, PgVectorProvider, Idempotent tsvector column + GIN index for hybrid keyword search., Vector store backed by PostgreSQL with the pgvector extension. Expects a table…, test_pgvector_filter_sql_scalar_and_any_of()
 
 ### Community 1878 - "Community 1878"
-Cohesion: 0.22
-Nodes (5): provider(), Every AuditSinkProvider implementation must pass these tests., TestAuditSinkProviderContract, MockAuditSinkProvider, AuditSinkProvider
+Cohesion: 0.14
+Nodes (13): `add` and `replace`, Adding a second project, `create-file`, Declined replacement, `defaultProjectKey` Stickiness, Envelope Construction, Existing config is invalid, First-time configuration (+5 more)
 
 ### Community 1879 - "Community 1879"
-Cohesion: 0.50
-Nodes (4): Auto-Detection Behavior, Input Validation, Optional Inputs (All are optional - will auto-detect from current directory if not provided), Top Level Inputs
+Cohesion: 0.16
+Nodes (11): assert_sse_read_only(), assert_tool_allowed(), bearer_matches(), Auth and read-only checks for the MCP boundary. No HTTP client., True only when both sides are non-empty and the bearer matches., call_sse_api on the MCP server is GET-only. Fail closed if unresolved., Compare the bearer to MCP__AUTH_TOKEN. Empty config rejects every token., StaticTokenVerifier (+3 more)
 
 ### Community 1880 - "Community 1880"
-Cohesion: 0.36
-Nodes (10): TransitionDraft, _bfs(), _can_reach_any(), DecisionSheetRow, _has_unapproved_cycle(), dfs(), Process graph structural validation (ADR-028 F2)., Detect cycles that are not exclusively via loopback transitions. (+2 more)
+Cohesion: 0.11
+Nodes (13): ARD Resource Choice (decision draft), Candidates, Decision question, Dependencies, Metadata schema draft, Non-goals (this draft), Selection criteria, MCP Security (+5 more)
 
 ### Community 1883 - "Community 1883"
 Cohesion: 0.14
 Nodes (12): 10. Escalation — Fraud, 2. Happy Path — Payment Schedule, 4. Happy Path — Hardship Eligibility, 5. Refusal — Rate Quote (out of scope), 6. Refusal — Financial Advice (out of scope), 7. Escalation — CFPB Complaint, 8. Escalation — Safety (suicide mention), 9. Escalation — Bankruptcy (+4 more)
 
 ### Community 1896 - "Community 1896"
-Cohesion: 0.29
-Nodes (7): 13. Prioritized Implementation Roadmap, Phase 0 — Assessment (this document), Phase 1 — Evaluation Foundation (shortest E2E), Phase 2 — Agent Evaluation depth, Phase 3 — Human Review Portal, Phase 4 — Governance & Improvement, Phase 5 — Enterprise readiness
+Cohesion: 0.25
+Nodes (7): Done, MCP + Capability KG + ARD — Phase Status, Parked, Partial, Pending (next), Preserve (do not replace), Skipped
 
 ### Community 1897 - "Community 1897"
 Cohesion: 0.20
 Nodes (9): Non-Functional Requirements, Personas, S1 — Preserve Multiple Contextual Definitions (Phase 1), S2 — Deterministic Context Assignment with Opt-In LLM Fallback (Phase 1), S3 — Steward-Only Definition Approval Integrity (Phase 1), S4 — Sense Disambiguation & Stable Concept IRIs (Phases 2–3), S5 — Contextual Concept Resolution & Studio Senses UI (Phases 5–8), Stories (+1 more)
 
 ### Community 1898 - "Community 1898"
-Cohesion: 0.27
-Nodes (8): packages_pipelines_runner, Knowledge pipeline catalog and run ledger (ADR-033)., catalog(), _log_tail(), get, Pipeline control plane APIs — catalog, trigger, run history (ADR-033)., run_detail(), runs_list()
+Cohesion: 0.16
+Nodes (9): Any, float, int, str, Retrieve the top-k most similar documents. Args: embedding: Query embedding…, Remove documents by ID from the given namespace., Create a new collection/namespace with the specified configuration., Idempotently ensure the physical collection for ``namespace`` exists. (+1 more)
 
 ### Community 1899 - "Community 1899"
 Cohesion: 0.22
 Nodes (8): Implementation Plan — Context-Aware Enterprise Vocabulary & KG, Phase 1 — Contextual Definitions & Provenance (Current), Phase 2 — Sense Disambiguation Suggestions (Next), Phase 3 — Stable Concept IRIs & W3C ORG RDF Serialization, Phase 4 — Relationship Provenance & Context, Phase 5/6 — Contextual Concept Resolution API, Phase 7 — Evaluation & Metrics, Phase 8 — Knowledge Studio Senses UI
 
 ### Community 1900 - "Community 1900"
-Cohesion: 0.06
-Nodes (36): 12 · Context graph 🟡, Code, Enable, Implemented flow, Phase 9 — Semantic capability retrieval, Problem, Ranking tip, catalog_from_shards() (+28 more)
+Cohesion: 0.04
+Nodes (114): ensure_scheduler_started(), Idempotent start for Agent API / MCP lifespan., Seconds until the next ``hour`` UTC (0–23)., Acquire file lock then run ``refresh_nightly``. Returns None if lock busy., Sleep until nightly_hour UTC, refresh under lock, repeat until stopped., Start background nightly task when ``enabled``; else None., run_nightly_locked(), scheduler_loop() (+106 more)
 
 ### Community 1901 - "Community 1901"
-Cohesion: 0.22
-Nodes (9): dependencies, lucide-react, react, react-dom, redoc, tailwindcss, @tailwindcss/vite, vis-data (+1 more)
+Cohesion: 0.29
+Nodes (3): Answer from in-memory state only — MUST NOT do network I/O., Optional warm-up (e.g. secret presence). Default no-op., str
 
 ### Community 1902 - "Community 1902"
 Cohesion: 0.22
 Nodes (9): cvalue, rake_ext, regex_rules, yake_ext, summary, by_extractor, domain, run_id (+1 more)
 
 ### Community 1903 - "Community 1903"
-Cohesion: 0.25
-Nodes (7): Cursor `mcp.json` snippet, Evidence, Fix during validation, Goal, MCP Cursor Validation, Out of scope, Prerequisites
+Cohesion: 0.31
+Nodes (11): graph_db_dir(), pgvector_dir(), pipeline_root(), postgres_dir(), File-mode layout mirroring product stores (GraphDB / Postgres / pgvector).  Ro, resolve_file_shard_dir(), Path, str (+3 more)
 
 ### Community 1904 - "Community 1904"
-Cohesion: 0.22
-Nodes (9): 12.1 Grounding Rule, 12.2 Human-in-the-Loop (HITL), 12.3 PII Redaction at Ingress, 12.4 Content Safety at Egress, 12.5 Audit Trail, 12.6 Prompt-Injection Hardening, 12.7 Disclaimers, 12.8 Supervisor Oversight (+1 more)
+Cohesion: 0.31
+Nodes (12): cache_key(), cache_path(), Extraction cache keyed by content + model + prompt + schema versions., read_cache(), write_cache(), Any, Path, str (+4 more)
 
 ### Community 1905 - "Community 1905"
 Cohesion: 0.22
 Nodes (9): meta, created_at, domain, extractor_version, page_ids, run_id, scoring_version, section_count (+1 more)
 
 ### Community 1906 - "Community 1906"
-Cohesion: 0.25
-Nodes (7): App.1 Golden Q&A seed (10 items), App.2 Agent output JSON schema, App.5 Open call-outs (please confirm before STEP 5), Appendix, LoanOps Agent â€” Prompt Bundle, Section B â€” Agent System Prompt, Section C â€” Build Prompt for AI Coding Agent
+Cohesion: 0.06
+Nodes (22): Agent / MCP, EAKG: committed vs local-only, File mode (`EAKG_STORE__BACKEND=file`) — tests / offline, In git (safe to commit), Product stores (`EAKG_STORE__BACKEND=postgres`), Rebuild after clone (product), EAKG index schedule (ops), GitLab CI (+14 more)
 
 ### Community 1907 - "Community 1907"
-Cohesion: 0.33
-Nodes (6): Algorithms & Logic, C-value and contrastive weirdness (FR-001), Faithfulness + self-verification (FR-003, FR-004), Signature migration (FR-007, FR-008), Split action (FR-018), Structured match-or-corroborate (FR-014–FR-016)
+Cohesion: 0.36
+Nodes (3): int, str, Idempotent tsvector column + GIN index for hybrid keyword search.
 
 ### Community 1908 - "Community 1908"
-Cohesion: 0.36
-Nodes (6): eval_settings(), asyncio, parametrize, L1b error handling — fail / raise / timeout / rate-limit → clear failure., test_client_raise_does_not_silent_succeed(), test_upstream_modes_raise_tool_error()
+Cohesion: 0.17
+Nodes (11): by_extractor, counts, domain, gold, gold_hit_count, gold_hits, n_gold, n_labels (+3 more)
 
 ### Community 1909 - "Community 1909"
 Cohesion: 0.29
@@ -8037,32 +8081,36 @@ Cohesion: 0.19
 Nodes (13): lib/net8.0/System.Reflection.Metadata.dll, Microsoft.CodeAnalysis.Analyzers, Microsoft.CodeAnalysis.Common, System.Collections.Immutable, System.Reflection.Metadata, related, dependencies, dependencies (+5 more)
 
 ### Community 1913 - "Community 1913"
-Cohesion: 0.33
-Nodes (6): 7.1 Performance, 7.2 Security, 7.3 Reliability, 7.4 Maintainability, 7.5 Portability, 7. Non-Functional Requirements
+Cohesion: 0.17
+Nodes (11): by_extractor, counts, domain, gold, gold_hit_count, gold_hits, n_gold, n_labels (+3 more)
 
 ### Community 1914 - "Community 1914"
-Cohesion: 0.29
-Nodes (6): Error Handling, Instructions, Link Story to Epic, Notes, Parameters, Response Format
+Cohesion: 0.12
+Nodes (15): Code, Enable, Implemented flow, Phase 9 — Semantic capability retrieval, Problem, Ranking tip, capability_text(), _CapLike (+7 more)
 
 ### Community 1915 - "Community 1915"
 Cohesion: 0.29
-Nodes (6): Error Handling, Instructions, Notes, Parameters, Response Format, Sync Story to Jira
+Nodes (7): $ref, ^[A-Z][A-Z0-9_]+$, additionalProperties, description, patternProperties, type, projects
 
 ### Community 1916 - "Community 1916"
-Cohesion: 0.29
-Nodes (7): User Scenarios & Testing *(mandatory)*, User Story 1 - Cited policy sources must have been retrieved (Priority: P1), User Story 2 - Evaluation measures grounding against retrieved evidence (Priority: P1), User Story 3 - Multi-policy and global questions are measurable (Priority: P1), User Story 4 - Cheaper retrieval upgrades before heavy graph methods (Priority: P1), User Story 5 - Graph-assisted retrieval only if the kill gate fails (Priority: P2), User Story 6 - Operators can see readiness and trust signals (Priority: P3)
+Cohesion: 0.17
+Nodes (11): by_extractor, counts, domain, gold, gold_hit_count, gold_hits, n_gold, n_labels (+3 more)
 
 ### Community 1917 - "Community 1917"
 Cohesion: 0.29
 Nodes (7): Edge Cases, User Scenarios & Testing *(mandatory)*, User Story 1 - See an application's screens and what each one uses (Priority: P1), User Story 2 - Review and approve recovered flows (Priority: P1), User Story 3 - See what the pipeline could not resolve (Priority: P2), User Story 4 - Related steps appear in assistant answers (Priority: P2), User Story 5 - Keep results fresh as applications change (Priority: P3)
 
 ### Community 1918 - "Community 1918"
-Cohesion: 0.38
-Nodes (4): ev, Im, Nm(), Ps()
+Cohesion: 0.33
+Nodes (5): Author Specification, Error Handling, Instructions, Parameters, Response Format
 
 ### Community 1919 - "Community 1919"
-Cohesion: 0.40
-Nodes (5): Goal, Notes, Phase 1 — Approval, inventory, fixtures, Success criteria, Work
+Cohesion: 0.17
+Nodes (11): by_extractor, counts, domain, gold, gold_hit_count, gold_hits, n_gold, n_labels (+3 more)
+
+### Community 1920 - "Community 1920"
+Cohesion: 0.17
+Nodes (11): by_extractor, counts, domain, gold, gold_hit_count, gold_hits, n_gold, n_labels (+3 more)
 
 ### Community 1921 - "Community 1921"
 Cohesion: 0.29
@@ -8070,23 +8118,23 @@ Nodes (6): Context-Aware Enterprise Vocabulary & Knowledge Graph, Documents, Exe
 
 ### Community 1922 - "Community 1922"
 Cohesion: 0.06
-Nodes (43): ADR-008 — Live Confluence SOP ingest (composite, gitignored artifacts), [2026-07-21] — Live Confluence SOP ingest (Escrow + Hardship), _confluence_policy_provider(), get_policy_source_provider(), Build Confluence SOP source from DATA__SOP_CONFLUENCE_MODE., Return the configured policy source provider (DATA__SOP_SOURCE). local →…, AbstractPolicySourceProvider, _category_for() (+35 more)
+Nodes (44): ADR-008 — Live Confluence SOP ingest (composite, gitignored artifacts), [2026-07-21] — Live Confluence SOP ingest (Escrow + Hardship), AbstractPolicySourceProvider, _category_for(), CompositePolicyProvider, ConfluencePolicyProvider, _extract_dates_from_text(), _extract_dp_code() (+36 more)
 
 ### Community 1923 - "Community 1923"
-Cohesion: 0.29
-Nodes (7): mock_chat_provider(), mock_prompt_store(), mock_tools_client(), fixture, Return a MockPromptStoreProvider with a canned system prompt., Return a clean MockLLMProvider for each test., Return a MockToolsClientProvider pre-registered with all 5 tools.
+Cohesion: 0.33
+Nodes (6): Approval needed before build, Core Approach, Executive Summary, Key Files, Testing Strategy (at a glance), What Gets Implemented
 
 ### Community 1924 - "Community 1924"
-Cohesion: 0.14
-Nodes (14): Dependencies between phases, Eval Improvement Platform — Implementation Plan, Explicit non-goals (reminders), Goal, Goal, Notes, Notes, Phase 1 — Observe foundation (+6 more)
+Cohesion: 0.11
+Nodes (19): Dependencies between phases, Eval Improvement Platform — Implementation Plan, Explicit non-goals (reminders), Goal, Goal, Goal, Notes, Notes (+11 more)
 
 ### Community 1925 - "Community 1925"
 Cohesion: 0.38
 Nodes (11): Any, str, build_structured_index(), _from_openapi(), _index_key(), _locator_from_op(), Build ``semantic.structured_index.{domain}`` from RepoInterface + OpenAPI., Populate ``semantic.structured_index.{domain}`` from EAKG artifacts. (+3 more)
 
 ### Community 1926 - "Community 1926"
-Cohesion: 0.33
-Nodes (7): bg(), Cg(), Eg(), kg(), Og(), wg(), xg()
+Cohesion: 0.17
+Nodes (11): by_extractor, counts, domain, gold, gold_hit_count, gold_hits, n_gold, n_labels (+3 more)
 
 ### Community 1927 - "Community 1927"
 Cohesion: 0.53
@@ -8097,20 +8145,20 @@ Cohesion: 0.33
 Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
 
 ### Community 1929 - "Community 1929"
-Cohesion: 0.18
-Nodes (20): catalog(), _log_tail(), Pipeline control plane APIs — catalog, trigger, run history (ADR-033)., run_detail(), runs_list(), start_run(), StartRunBody, StartRunResponse (+12 more)
+Cohesion: 0.33
+Nodes (4): ARD Integration (later), Prerequisites before ARD, Role, Target shape
 
 ### Community 1930 - "Community 1930"
 Cohesion: 0.33
-Nodes (6): App.3 Tool function signatures and example responses, `check_hardship_eligibility(loan_id: str, program: str) -> EligibilityHint`, `get_escrow_breakdown(loan_id: str) -> EscrowBreakdown`, `get_payment_schedule(loan_id: str, months: int = 3) -> PaymentSchedule`, `lookup_loan(loan_id: str) -> LoanSummary`, `search_policy(query: str, state: str | null = null, k: int = 5) -> PolicyChunks`
+Nodes (5): Ask app teams: export OpenAPI in CI (`dotnet swagger tofile`), Ask (copy to Jira / Slack), Contract for EAKG consumers, Out of scope here, Why
 
 ### Community 1931 - "Community 1931"
 Cohesion: 0.33
 Nodes (5): AI / agent context, Key constraints, Layout, LoanOps Agent — Internal AI Platform, Quick start
 
 ### Community 1932 - "Community 1932"
-Cohesion: 0.40
-Nodes (5): strict_precision_at_k, 100, 200, 25, 50
+Cohesion: 0.33
+Nodes (5): Configuration, Graphify Setup, Installation, Output, Usage
 
 ### Community 1933 - "Community 1933"
 Cohesion: 0.40
@@ -8141,12 +8189,12 @@ Cohesion: 0.40
 Nodes (5): Actions, Inputs, Outputs, Step 5: Return Success, Validation
 
 ### Community 1940 - "Community 1940"
-Cohesion: 0.40
-Nodes (5): 5. Reuse vs Build Analysis, Build (must be ours), Do not build / do not adopt, Reuse (already ours), Reuse (external)
+Cohesion: 0.18
+Nodes (7): AbstractLoanDataProvider, ABC, Protocol for fetching loan data., Fetch a specific loan by ID., Search for loans by borrower name., Return upcoming payment schedule as internal dict., Return escrow breakdown as internal dict.
 
 ### Community 1941 - "Community 1941"
-Cohesion: 0.40
-Nodes (5): Implementation Details, LLM cache key, Nested hints, `normalize_label` v2, Reject resurface
+Cohesion: 0.42
+Nodes (10): _app_id(), _app_label(), _build_benchmark(), _build_registry(), _build_spec(), generate(), main(), _operation_id() (+2 more)
 
 ### Community 1942 - "Community 1942"
 Cohesion: 0.40
@@ -8157,40 +8205,52 @@ Cohesion: 0.40
 Nodes (5): Goal, Notes, Phase 4 — Related steps in search (optional, flag-gated), Success criteria, Work
 
 ### Community 1944 - "Community 1944"
-Cohesion: 0.40
-Nodes (5): Decision 1: Static extraction, not a browser crawl, Decision 3: UiPage as evidence layer, process flow as review layer, Decision 4: Separate named graph per application, Decision 5: Advisory-only, flag-gated runtime, Technical Decisions
+Cohesion: 0.50
+Nodes (5): Branch Naming, Environment Values, Feature Branches, Patterns, qa()
 
 ### Community 1945 - "Community 1945"
-Cohesion: 0.40
-Nodes (4): Export candidates as JSON, CSV, or SKOS Turtle for steward review., Export candidates as JSON, CSV, or SKOS Turtle for steward review., Export candidates as JSON, CSV, or SKOS Turtle for steward review., Export candidates as JSON, CSV, or SKOS Turtle for steward review.
+Cohesion: 0.20
+Nodes (10): spec-execution-coordinator/AGENT.md, Constraints, Handoff IN, Instructions, Jira lifecycle via the story package, Output, Role, Skills (+2 more)
 
 ### Community 1946 - "Community 1946"
-Cohesion: 0.40
-Nodes (5): B.1 Thesis (refined), B.2 Recommended architecture, B.3 Structured vs unstructured interfaces, B.5 Payment Schedule linking (corrected), B. Corrected Architecture
+Cohesion: 0.20
+Nodes (10): 7.1 Current vs target, 7.2 Component responsibilities, 7.3 Data flow, 7.4 Evaluation execution sequence, 7.5 Human review sequence, 7.6 Integration boundaries, 7.7 Recommended entities (logical), 7.8 API contract examples (illustrative) (+2 more)
 
 ### Community 1947 - "Community 1947"
 Cohesion: 0.40
-Nodes (4): object, Path, Integration tests for /vocab/* FastAPI routes., test_vocab_api_lifecycle()
+Nodes (5): Goal, Notes, Phase 2 — Extraction, Success criteria, Work
 
 ### Community 1948 - "Community 1948"
-Cohesion: 0.29
-Nodes (5): provider_contracts_graph_store, provider_contracts_graph_store_sparql_http, Graph store provider — re-exports from provider_contracts., Contract tests for graph store mock., test_fake_graph_store_replace_and_query()
+Cohesion: 0.08
+Nodes (22): fake_store(), Contract tests for AbstractGraphStore (Fake + HTTP against a fake ASGI app)., HTTP client posts SPARQL query/update; no GraphDB required., test_fake_replace_and_select(), test_fake_replace_clears_prior(), test_http_query_error_surface(), test_http_store_against_fake_endpoint(), test_named_graph_iri() (+14 more)
+
+### Community 1950 - "Community 1950"
+Cohesion: 0.40
+Nodes (5): Goal, Notes, Phase 5 — Docs, graph, pilot, Success criteria, Work
+
+### Community 1951 - "Community 1951"
+Cohesion: 0.40
+Nodes (5): ai(), ADR-036 — Governed semantic foundation (vocabulary → KG), Amendment — Governance + AI-assisted engineering (2026-11-25), Amendment — One catalog pipeline per layer (2026-11-25), A.7 Review and approval workflow
 
 ### Community 1952 - "Community 1952"
-Cohesion: 0.50
-Nodes (4): 2.2 Evaluation layers (engine), 2.3 Human review & taxonomy, 2.4 Prior assessment corrections (2026-11-03 → 2026-11-10), 2. Existing Implementation Inventory
+Cohesion: 0.40
+Nodes (5): 17. What Needs to Change, A. Agent tool execution leaves the process boundary, B. A real MCP server in front of existing handlers, C. Read-only enforcement at the server, D. Authz on the tool door
 
 ### Community 1953 - "Community 1953"
-Cohesion: 0.50
-Nodes (4): 4.1 Project profiles, 4.2 Feature comparison matrix, 4.3 Classification (what to do), 4. Open-Source Project Comparison
+Cohesion: 0.40
+Nodes (5): 100, 200, 25, 50, judged_precision_at_k
+
+### Community 1954 - "Community 1954"
+Cohesion: 0.20
+Nodes (10): meta, counts, created_at, domain, extractor_version, page_ids, run_id, scoring_version (+2 more)
 
 ### Community 1955 - "Community 1955"
-Cohesion: 0.50
-Nodes (4): 8. Evaluation Framework Design, Lifecycle (supported by Orchestrator), Metrics (recommended), Pluggable evaluators
+Cohesion: 0.20
+Nodes (10): meta, counts, created_at, domain, extractor_version, page_ids, run_id, scoring_version (+2 more)
 
 ### Community 1956 - "Community 1956"
-Cohesion: 0.50
-Nodes (4): 9. Human Review Workflow, OSS annotation reuse, Spreadsheet columns (portal), Workflow
+Cohesion: 0.20
+Nodes (10): meta, counts, created_at, domain, extractor_version, page_ids, run_id, scoring_version (+2 more)
 
 ### Community 1957 - "Community 1957"
 Cohesion: 0.50
@@ -8204,6 +8264,10 @@ Nodes (3): info, title, version
 Cohesion: 0.50
 Nodes (3): candidates, domain, updated_at
 
+### Community 1960 - "Community 1960"
+Cohesion: 0.20
+Nodes (10): meta, counts, created_at, domain, extractor_version, page_ids, run_id, scoring_version (+2 more)
+
 ### Community 1961 - "Community 1961"
 Cohesion: 0.50
 Nodes (4): Automatic Retry Errors, Complex Merge Conflict Errors, Error Handling, Stop and Report Errors
@@ -8213,8 +8277,8 @@ Cohesion: 0.50
 Nodes (4): Example 1: Simple Feature Addition, Example 2: Bug Fix with Linting Issues, Example 3: Merge Conflict Resolution, Examples
 
 ### Community 1963 - "Community 1963"
-Cohesion: 0.12
-Nodes (23): AbstractContentSafetyProvider, AbstractContentSafetyProvider, Abstract base class for content safety providers., Structured result from a content safety check., Contract that every content safety adapter must satisfy., Analyse *text* for unsafe content.          Args:             text: The conte, Outcome of a content safety check., SafetyResult (+15 more)
+Cohesion: 0.11
+Nodes (24): AbstractContentSafetyProvider, AbstractContentSafetyProvider, Abstract base class for content safety providers., Structured result from a content safety check., Contract that every content safety adapter must satisfy., Analyse *text* for unsafe content.          Args:             text: The conte, Outcome of a content safety check., SafetyResult (+16 more)
 
 ### Community 1964 - "Community 1964"
 Cohesion: 0.50
@@ -8224,41 +8288,213 @@ Nodes (4): description, pattern, type, epicEndDate
 Cohesion: 0.50
 Nodes (4): description, pattern, type, epicName
 
+### Community 1966 - "Community 1966"
+Cohesion: 0.40
+Nodes (5): 13.1 Metrics & Thresholds, 13.2 Eval Harness, 13.3 Sacred Rule, 13.4 CI Workflows, 13. Evaluation & Quality Gates
+
 ### Community 1967 - "Community 1967"
+Cohesion: 0.40
+Nodes (4): str, pipeline_id_for_layer(), Layer → catalog pipeline_id map (ADR-036).  Each semantic layer is its own pip, Return catalog pipeline_id for a semantic layer, or None if unknown.
+
+### Community 1968 - "Community 1968"
 Cohesion: 0.50
-Nodes (4): 5.2 `/ready` (MCP) — Phase 5, 5.3 CLIs, 5.4 Function signatures (public surface), 5. API Design
+Nodes (5): file_store(), fixture, MonkeyPatch, Path, file_store()
 
 ### Community 1969 - "Community 1969"
-Cohesion: 0.50
-Nodes (4): Approval Gates (AGENTS.md "Approval required before"), Goals, Non-Goals, Overview
+Cohesion: 0.20
+Nodes (10): meta, counts, created_at, domain, extractor_version, page_ids, run_id, scoring_version (+2 more)
 
 ### Community 1970 - "Community 1970"
-Cohesion: 0.50
-Nodes (4): Architecture, Component Overview, Data Flow, System Context
+Cohesion: 0.20
+Nodes (10): meta, counts, created_at, domain, extractor_version, page_ids, run_id, scoring_version (+2 more)
 
 ### Community 1986 - "Community 1986"
 Cohesion: 0.50
-Nodes (4): teams, description, pattern, type
+Nodes (4): Functional Requirements, Key Entities *(include if feature involves data)*, Non-Functional Requirements, Requirements *(mandatory)*
+
+### Community 1987 - "Community 1987"
+Cohesion: 0.31
+Nodes (9): file_store(), FileEakgArtifactStore, fixture, MonkeyPatch, Path, file_store(), Ontology LLM property kinds require domain+range inside the quote., test_property_dropped_when_domain_not_in_quote() (+1 more)
+
+### Community 1989 - "Community 1989"
+Cohesion: 0.39
+Nodes (7): from_dropped(), _id(), LedgerItem, Gap-ledger *shape* for dropped extractions (copy; do not import packages.eakg)., Turn grounding/PII drops into ledger rows., shape_key(), str
+
+### Community 1990 - "Community 1990"
+Cohesion: 0.22
+Nodes (9): cvalue, rake_ext, regex_rules, yake_ext, summary, by_extractor, domain, run_id (+1 more)
+
+### Community 1991 - "Community 1991"
+Cohesion: 0.22
+Nodes (9): meta, created_at, domain, extractor_version, page_ids, run_id, scoring_version, section_count (+1 more)
+
+### Community 1992 - "Community 1992"
+Cohesion: 0.33
+Nodes (8): graph_rag/gap_ledger.py, from_dropped(), _id(), LedgerItem, Any, Gap-ledger *shape* for dropped extractions (copy; do not import packages.eakg)., Turn grounding/PII drops into ledger rows., shape_key()
+
+### Community 1993 - "Community 1993"
+Cohesion: 0.25
+Nodes (8): spec-execution/AGENT.md, Constraints, Handoff IN, Instructions, Return to caller, Role, Skills, Spec Execution
+
+### Community 1994 - "Community 1994"
+Cohesion: 0.32
+Nodes (5): As(), ev, Im, Nm(), Ps()
+
+### Community 1995 - "Community 1995"
+Cohesion: 0.50
+Nodes (4): storyPoints, description, pattern, type
+
+### Community 2001 - "Community 2001"
+Cohesion: 0.25
+Nodes (5): percentile(), float, L1d performance — concurrency, percentiles, payload budgets., test_latency_percentiles_on_fake_client(), test_sample_result_payload_budget()
+
+### Community 2002 - "Community 2002"
+Cohesion: 0.29
+Nodes (6): Best-effort telemetry helpers for api_index / sse metrics (spec §9.5)., Record a metric; never raise into callers., record_metric(), Any, float, str
+
+### Community 2003 - "Community 2003"
+Cohesion: 0.29
+Nodes (4): PipelineCard, PipelinesView(), Props, RunRow
+
+### Community 2004 - "Community 2004"
+Cohesion: 0.38
+Nodes (6): _looks_like_pii(), BaseModel, Deterministic online scoring of sampled prod traces (no LLM judge)., Lightweight heuristic — prefer packages.safety when available., SampleScore, score_sampled_trace()
+
+### Community 2005 - "Community 2005"
+Cohesion: 0.33
+Nodes (6): bool, str, assert_sse_read_only(), body_present(), Read-only tool policy for the execution core (ModularToolsClient).  MCP server, call_sse_api is GET-only. Fail closed if unresolved.
+
+### Community 2006 - "Community 2006"
+Cohesion: 0.33
+Nodes (5): Cursor / Gemini / other, Custom Agent API `/mcp/tools`, LoanOps Agent, MCP Client Integration, Product shape
+
+### Community 2007 - "Community 2007"
+Cohesion: 0.40
+Nodes (6): ground_extraction(), normalize_ws(), Keep entities whose names appear in chunk; relations whose endpoints co-occur., Any, str, test_grounding_keeps_names_in_text()
+
+### Community 2008 - "Community 2008"
+Cohesion: 0.53
+Nodes (6): cvalue, rake_ext, regex_rules, yake_ext, counts, counts
+
+### Community 2009 - "Community 2009"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2010 - "Community 2010"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2011 - "Community 2011"
+Cohesion: 0.33
+Nodes (6): summary, by_extractor, counts, domain, run_id, unified_count
+
+### Community 2012 - "Community 2012"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2013 - "Community 2013"
+Cohesion: 0.33
+Nodes (6): summary, by_extractor, counts, domain, run_id, unified_count
+
+### Community 2014 - "Community 2014"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2015 - "Community 2015"
+Cohesion: 0.33
+Nodes (6): summary, by_extractor, counts, domain, run_id, unified_count
+
+### Community 2016 - "Community 2016"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2017 - "Community 2017"
+Cohesion: 0.33
+Nodes (6): summary, by_extractor, counts, domain, run_id, unified_count
+
+### Community 2018 - "Community 2018"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2019 - "Community 2019"
+Cohesion: 0.33
+Nodes (6): summary, by_extractor, counts, domain, run_id, unified_count
+
+### Community 2020 - "Community 2020"
+Cohesion: 0.33
+Nodes (6): gold_hit_count, gold_hits, n_gold, n_labels, strict_precision_at_50, gold
+
+### Community 2021 - "Community 2021"
+Cohesion: 0.33
+Nodes (6): summary, by_extractor, counts, domain, run_id, unified_count
+
+### Community 2022 - "Community 2022"
+Cohesion: 0.53
+Nodes (3): str, LastInvoke, _now()
+
+### Community 2023 - "Community 2023"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2024 - "Community 2024"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2025 - "Community 2025"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2026 - "Community 2026"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2027 - "Community 2027"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2028 - "Community 2028"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2029 - "Community 2029"
+Cohesion: 0.40
+Nodes (4): created_at, domain, path, run_id
+
+### Community 2030 - "Community 2030"
+Cohesion: 0.40
+Nodes (5): 5. Reuse vs Build Analysis, Build (must be ours), Do not build / do not adopt, Reuse (already ours), Reuse (external)
+
+### Community 2031 - "Community 2031"
+Cohesion: 0.50
+Nodes (5): file_store(), fixture, MonkeyPatch, Path, file_store()
+
+### Community 2032 - "Community 2032"
+Cohesion: 0.40
+Nodes (4): object, Path, Integration tests for /vocab/* FastAPI routes., test_vocab_api_lifecycle()
+
+### Community 2033 - "Community 2033"
+Cohesion: 0.50
+Nodes (4): Additional Tools (if available), Alternative Backend: glab CLI (when GitLab MCP is unavailable), Tool Details:, Tool Usage Summary
 
 ## Knowledge Gaps
-- **17143 isolated node(s):** `name`, `version`, `description`, `author`, `license` (+17138 more)
+- **18197 isolated node(s):** `name`, `version`, `description`, `author`, `license` (+18192 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **206 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **217 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `_` connect `_` to `logs.md`, `Community 1922`, `me`, `bl`, `lu`, `S`, `ay`, `Workflow`, `Community 1918`, `Community 1851`, `t`, `Community 1854`, `Community 1877`, `Story ⇄ Jira Sync`, `constructor`, `Um`, `Phase 3 — Flows, review, graph`, `.bind`, `Community 876`, `Community 1133`, `Community 1518`, `Spec Review Rubric`, `Community 1395`, `Servicing Agent — Task Tracker`, `Qc`, `.fail`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `_` connect `_` to `pb`, `t`, `vis-network.min.js`, `Community 1922`, `call_sse_api`, `me`, `bl`, `Community 1944`, `lu`, `Community 1951`, `S`, `ay`, `Community 1829`, `Workflow`, `t`, `Community 1994`, `Community 1877`, `Story ⇄ Jira Sync`, `Um`, `.bind`, `Community 876`, `Community 1133`, `Community 1518`, `Spec Review Rubric`, `Community 1395`, `Qc`, `.fail`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `Settings` connect `PennyMac_Demos/packages/common/providers/contract_tests/test_content_safety.py` to `get_settings`, `Community 902`, `Community 903`, `server.py`, `.setup`, `test_interface_surface.py`, `Eval Improvement Platform — Implementation Plan`, `Community 1815`, `RepoInterface`, `build_index`, `Community 1309`, `MockTelemetryProvider`, `Community 1835`, `AuditSinkProvider`, `Community 1859`, `layer1.py`, `Community 2001`, `Community 1879`, `Community 1630`, `constructor`, `GeminiEmbeddingProvider`, `Any`, `4.2 Required (active)`, `Community 1900`, `Aggregated health response for all providers.`, `FileEakgArtifactStore`, `test_capability_kg.py`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Why does `[2026-07-21] — Live Confluence SOP ingest (Escrow + Hardship)` connect `Community 1922` to `logs.md`, `_`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
-- **Why does `Settings` connect `PennyMac_Demos/packages/common/providers/contract_tests/test_content_safety.py` to `semantic.py`, `Community 903`, `PennyMac_Demos/packages/eval/models.py`, `server.py`, `build_index`, `typing`, `Community 1460`, `schemas.py`, `str`, `layer1.py`, `.test_error_items_excluded`, `pipeline_id_for_layer`, `console.py`, `GeminiEmbeddingProvider`, `Any`, `_make_mock_session_store`, `Aggregated health response for all providers.`, `Community 885`, `FileEakgArtifactStore`, `Phase 4 — Related steps in search (optional, flag-gated)`, `pattern_backtest.py`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+  _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `_` (e.g. with `l()` and `i()`) actually correct?**
   _`_` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 232 inferred relationships involving `Settings` (e.g. with `AbstractLoanDataProvider` and `AbstractPolicySourceProvider`) actually correct?**
   _`Settings` has 232 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `name`, `version`, `description` to the rest of the system?**
-  _20467 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _21541 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `testing.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.11965811965811966 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0594679186228482 - nodes in this community are weakly interconnected._

@@ -1,4 +1,10 @@
-"""Thesaurus discovery — related / exactMatch / closeMatch (ADR-036 Stage 4)."""
+"""Thesaurus discovery — related / exactMatch / closeMatch (ADR-036 Stage 4).
+
+Aliases and acronyms stay on the concept as ``skos:altLabel`` — never proposed
+as ``exact_match``. Embedding similarity yields review candidates with
+``mapping_scope=intra_scheme_similarity``; ``skos:closeMatch`` / ``skos:exactMatch``
+are emitted at publish only when steward sets ``mapping_scope=cross_scheme``.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +15,7 @@ from packages.common.providers.factory import get_embedding_provider
 from packages.eakg.artifact_store import AbstractEakgArtifactStore, get_eakg_artifact_store
 from packages.eakg.models import utc_now_iso
 from packages.eakg.semantic.confidence import score_confidence
-from packages.eakg.semantic.release import approved_layer_rows, register_domain
+from packages.eakg.semantic.release import approved_definitions, approved_layer_rows, register_domain
 from packages.eakg.semantic.state import (
     fold_candidates,
     normalize_label,
@@ -18,6 +24,11 @@ from packages.eakg.semantic.state import (
 )
 
 _SEE_ALSO = re.compile(r"(?:see also|related to|also see)\s*[:\-]?\s*(.+)$", re.IGNORECASE)
+
+# Skip re-propose for any open or terminal steward status.
+_SKIP_STATUSES = frozenset(
+    {"proposed", "under_review", "approved", "modified", "rejected", "pending_review"}
+)
 
 
 def _page_id_from_endpoint(endpoint: str) -> str:
@@ -64,6 +75,80 @@ def _cap_close_matches(
         degree[a] = degree.get(a, 0) + 1
         degree[b] = degree.get(b, 0) + 1
     return out
+
+
+def _primary_definition_text(row: dict[str, Any]) -> str:
+    """Prefer steward-approved contextual definition, else scalar definition."""
+    pub = approved_definitions(list(row.get("definitions") or []))
+    for d in pub:
+        text = str(d.get("text") or "").strip()
+        if text:
+            return text
+    return str(row.get("definition") or "").strip()
+
+
+def _embed_text(row: dict[str, Any]) -> str:
+    """Label + approved definition for context-aware similarity."""
+    label = str(row.get("pref_label") or row.get("label") or "").strip()
+    defn = _primary_definition_text(row)
+    if defn and normalize_label(defn) != normalize_label(label):
+        return f"{label}. {defn}"
+    return label
+
+
+def _different_concept_pairs(
+    arts: AbstractEakgArtifactStore, domain: str
+) -> set[tuple[str, str]]:
+    """Undirected pairs marked different_concept via sense suggestions/decisions."""
+    blocked: set[tuple[str, str]] = set()
+    vocab_states = fold_candidates(
+        arts.read_proposals(semantic_repository_id(domain, "vocabulary")),
+        arts.read_decisions(),
+        domain=domain,
+        layer="vocabulary",
+    )
+    by_cid = {cid: st for cid, st in vocab_states.items()}
+
+    def _add(a: str, b: str) -> None:
+        if a and b and a != b:
+            key = (a, b) if a < b else (b, a)
+            blocked.add(key)
+
+    for st in vocab_states.values():
+        a = normalize_label(st.pref_label or st.label)
+        for bucket in (st.sense_decisions, st.sense_suggestions):
+            for item in bucket or []:
+                if not isinstance(item, dict):
+                    continue
+                action = str(item.get("action") or item.get("suggested_action") or "")
+                if action != "different_concept":
+                    continue
+                other = normalize_label(
+                    str(
+                        item.get("other_label")
+                        or item.get("peer_label")
+                        or item.get("label")
+                        or ""
+                    )
+                )
+                if other:
+                    _add(a, other)
+                    continue
+                signals = item.get("signals") if isinstance(item.get("signals"), dict) else {}
+                peer_cid = str(signals.get("existing_approved_match") or "").strip()
+                if peer_cid and peer_cid in by_cid:
+                    peer = by_cid[peer_cid]
+                    _add(a, normalize_label(peer.pref_label or peer.label))
+                    continue
+                # pair may be [def_id, candidate_id]
+                pair = item.get("pair")
+                if isinstance(pair, list):
+                    for pid in pair:
+                        ps = str(pid or "").strip()
+                        if ps in by_cid and ps != st.candidate_id:
+                            peer = by_cid[ps]
+                            _add(a, normalize_label(peer.pref_label or peer.label))
+    return blocked
 
 
 async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
@@ -170,12 +255,18 @@ async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
                         }
                     )
 
+    # Sense decisions that mark different_concept suppress false equivalence.
+    blocked_pairs = _different_concept_pairs(arts, domain)
+
     # Embedding closeMatch suggestions (never auto-merge); cap per term.
+    # Intra-scheme only — publish emits skos:closeMatch only when steward sets
+    # mapping_scope=cross_scheme.
     try:
         embedder = get_embedding_provider()
+        embed_texts = [_embed_text(v) for v in vocab]
         vectors: list[list[float]] = []
-        for lab in labels:
-            emb = await embedder.embed(lab)
+        for text in embed_texts:
+            emb = await embedder.embed(text)
             vectors.append(list(emb.vector))
 
         def _cos(a: list[float], b: list[float]) -> float:
@@ -190,18 +281,25 @@ async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
 
         for i in range(len(labels)):
             for j in range(i + 1, len(labels)):
+                a_n, b_n = norms[i], norms[j]
+                if not a_n or not b_n:
+                    continue
+                pair_key = (a_n, b_n) if a_n < b_n else (b_n, a_n)
+                if pair_key in blocked_pairs:
+                    continue
                 score = _cos(vectors[i], vectors[j])
                 if score >= threshold:
                     close_pairs.append(
                         {
                             "predicate": "close_match",
-                            "subject": norms[i],
-                            "object": norms[j],
+                            "subject": a_n,
+                            "object": b_n,
                             "quote": f"embedding similarity {score:.3f}",
                             "page_id": "embedding",
                             "source": "embedding",
                             "requires_review": True,
                             "score": round(score, 4),
+                            "mapping_scope": "intra_scheme_similarity",
                         }
                     )
         proposed.extend(
@@ -210,21 +308,7 @@ async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
     except Exception:  # noqa: BLE001
         pass
 
-    # Alt-label exact_match from vocabulary alt_labels (grounded in release)
-    for v in vocab:
-        pref = normalize_label(str(v.get("pref_label") or v.get("label") or ""))
-        for alt in v.get("alt_labels") or []:
-            proposed.append(
-                {
-                    "predicate": "exact_match",
-                    "subject": normalize_label(str(alt)),
-                    "object": pref,
-                    "quote": f"altLabel of {pref}",
-                    "page_id": "vocabulary",
-                    "source": "structural",
-                    "requires_review": False,
-                }
-            )
+    # Aliases/acronyms remain skos:altLabel on the concept — never exact_match.
 
     if dry_run:
         return {
@@ -246,9 +330,22 @@ async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
         label = f"{e['subject']} {e['predicate']} {e['object']}"
         kind = e["predicate"]
         sig = signature(domain, kind, label, layer="thesaurus")
-        if sig in existing and existing[sig].status == "rejected":
+        if sig in existing and existing[sig].status in _SKIP_STATUSES:
             continue
         src = str(e["source"])
+        mapping_scope = str(e.get("mapping_scope") or "").strip()
+        if not mapping_scope and kind in {"close_match", "exact_match"}:
+            mapping_scope = "intra_scheme_similarity"
+        relation: dict[str, Any] = {
+            "subject_id": e["subject"],
+            "predicate": e["predicate"],
+            "object_id": e["object"],
+            "requires_review": bool(e.get("requires_review")),
+            "score": e.get("score"),
+            "origin": "discovered",
+        }
+        if mapping_scope:
+            relation["mapping_scope"] = mapping_scope
         cand = {
             "candidate_id": sig,
             "domain": domain,
@@ -265,13 +362,7 @@ async def run_thesaurus_discovery(params: dict[str, Any]) -> dict[str, Any]:
                 evidence=[{"page_id": e["page_id"], "quote": e["quote"]}],
                 grounded=src != "embedding",
             ),
-            "relation": {
-                "subject_id": e["subject"],
-                "predicate": e["predicate"],
-                "object_id": e["object"],
-                "requires_review": bool(e.get("requires_review")),
-                "score": e.get("score"),
-            },
+            "relation": relation,
             "duplicate_of_suggestions": (
                 [
                     {

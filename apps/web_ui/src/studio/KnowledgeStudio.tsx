@@ -8,6 +8,7 @@ import { RdfStage } from "./stages/RdfStage";
 import { ReleasesStage } from "./stages/ReleasesStage";
 import { SourcesStage } from "./stages/SourcesStage";
 import { TaxonomyStage } from "./stages/TaxonomyStage";
+import { ThesaurusStage } from "./stages/ThesaurusStage";
 import { ValidationStage } from "./stages/ValidationStage";
 import type { SemanticLayer, StudioStage } from "./types";
 
@@ -220,7 +221,7 @@ export function KnowledgeStudio({ reviewer }: Props) {
       {stage === "vocabulary" && <LayerStage {...ctx} layer="vocabulary" />}
       {stage === "metadata_schema" && <LayerStage {...ctx} layer="metadata_schema" />}
       {stage === "taxonomy" && <TaxonomyStage {...ctx} />}
-      {stage === "thesaurus" && <LayerStage {...ctx} layer="thesaurus" />}
+      {stage === "thesaurus" && <ThesaurusStage {...ctx} />}
       {stage === "ontology" && (
         <OntologyStage {...ctx} onGoValidation={() => setStage("validation")} />
       )}

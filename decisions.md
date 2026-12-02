@@ -1091,6 +1091,31 @@ informational only.
 
 **Status:** Accepted 2026-11-25.
 
+### Amendment — SKOS edge subjects + mapping_scope (2026-12-02)
+
+**Decision:** Correct taxonomy/thesaurus RDF emission and synonym modeling:
+
+1. **Aliases stay `skos:altLabel`.** Thesaurus discovery must not propose
+   `exact_match` from vocabulary `alt_labels`. Synonyms/acronyms remain on the
+   same concept; `skos:exactMatch` / `skos:closeMatch` are cross-scheme only.
+2. **Concept-to-concept edges.** Approved taxonomy/thesaurus rows assert SKOS
+   predicates between resolved vocabulary/ontology `concept_iri` endpoints
+   (`relation.subject_id` / `object_id`), not from the relation-candidate IRI.
+   Provenance is reified as `loanops:ConceptRelationship`. Dangling endpoints
+   are skipped (no silent IRI mint for asserted SKOS triples).
+3. **`mapping_scope`.** Embedding similarity proposes `close_match` with
+   `mapping_scope=intra_scheme_similarity` (review-only). Publish emits
+   `skos:closeMatch` / `skos:exactMatch` only when steward sets
+   `mapping_scope=cross_scheme`; otherwise reify with
+   `hasReviewStatus=intra_scheme_similarity`.
+4. **`skos:related` symmetry.** Serializer asserts both directions between
+   resolved concept IRIs.
+5. **Validation.** Blocking: approved taxonomy cycles, dangling relation
+   targets, altLabel-as-exactMatch hygiene. Warn: intra-scheme mapping rows,
+   proposed-only cycles. Discovery skips re-propose for open/terminal statuses.
+
+**Status:** Accepted 2026-12-02 (implements SKOS Taxonomy & Thesaurus correction).
+
 ---
 
 ## ADR-037 — Advisory layer triage for vocabulary candidates
