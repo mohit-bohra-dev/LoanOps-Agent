@@ -11,6 +11,7 @@ EAKG_TOOL_NAMES = (
     "impact_of_change",
     "describe_application",
     "search_code",
+    "find_similar_issues",
 )
 DB_TOOL_NAMES = ("get_customer_servicing_summary", "run_read_only_sql")
 DOCS_TOOL_NAMES = ("search_docs", "index_docs")

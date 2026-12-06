@@ -27,10 +27,12 @@ from provider_contracts.content_safety import AbstractContentSafetyProvider
 from provider_contracts.credential_broker import AbstractCredentialBroker
 from provider_contracts.embedding import AbstractEmbeddingProvider
 from provider_contracts.graph_store import AbstractGraphStore
+from provider_contracts.issue_tracker import AbstractIssueTrackerProvider
 from provider_contracts.llm import AbstractLLMProvider
 from provider_contracts.pii import AbstractPiiProvider
 from provider_contracts.prompt_store import AbstractPromptStoreProvider
 from provider_contracts.reranker import AbstractRerankerProvider
+from provider_contracts.scm import AbstractScmProvider
 from provider_contracts.secrets import AbstractSecretsProvider
 from provider_contracts.eval_store import AbstractEvalStoreProvider
 from provider_contracts.telemetry import AbstractTelemetryProvider
@@ -532,3 +534,35 @@ def get_agent_runtime_provider() -> AbstractAgentRuntimeProvider:
     raise ProviderConfigError(
         f"Unknown agent runtime provider: {cfg.agent_runtime.provider}"
     )
+
+
+# ── Issue tracker (17th get_*) — ADR-039 ────────────────────────────────────
+@lru_cache(maxsize=1)
+def get_issue_tracker_provider() -> AbstractIssueTrackerProvider:
+    """Return the configured read-only issue tracker provider (ISSUE_TRACKER__*)."""
+    cfg = _get_settings().issue_tracker
+    if cfg.backend == "fixtures":
+        from provider_contracts.issue_tracker.fixture import FixtureIssueTrackerProvider
+
+        return FixtureIssueTrackerProvider(fixtures_dir=cfg.fixtures_dir)
+    if cfg.backend == "mock":
+        from provider_contracts.issue_tracker.mock import MockIssueTrackerProvider
+
+        return MockIssueTrackerProvider()
+    raise ProviderConfigError(f"Unknown issue tracker backend: {cfg.backend}")
+
+
+# ── SCM (18th get_*) — ADR-039 ──────────────────────────────────────────────
+@lru_cache(maxsize=1)
+def get_scm_provider() -> AbstractScmProvider:
+    """Return the configured read-only SCM provider (SCM__*)."""
+    cfg = _get_settings().scm
+    if cfg.backend == "fixtures":
+        from provider_contracts.scm.fixture import FixtureScmProvider
+
+        return FixtureScmProvider(fixtures_dir=cfg.fixtures_dir)
+    if cfg.backend == "mock":
+        from provider_contracts.scm.mock import MockScmProvider
+
+        return MockScmProvider()
+    raise ProviderConfigError(f"Unknown SCM backend: {cfg.backend}")

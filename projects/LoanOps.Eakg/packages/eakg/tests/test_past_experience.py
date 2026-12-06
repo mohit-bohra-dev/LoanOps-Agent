@@ -1,0 +1,148 @@
+"""Tests for past-experience ingestion, quoted-source gate, ranking, and abstention."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from packages.common.providers.chat import LLMResponse
+from packages.common.providers.issue_tracker import FixtureIssueTrackerProvider, IssueComment, IssueRecord
+from packages.common.providers.scm import FixtureScmProvider, MergeRequestRecord
+from packages.common.providers.testing import FakeGraphStore, MockIssueTrackerProvider, MockLLMProvider, MockScmProvider
+from packages.eakg.past_experience import (
+    extract_root_cause_and_learning,
+    find_similar_issues,
+    ingest_past_experience,
+    verify_quoted_span,
+)
+
+
+@pytest.mark.asyncio
+async def test_ingest_and_query_fixtures_end_to_end() -> None:
+    root = Path(__file__).resolve().parents[5]
+    issue_tracker = FixtureIssueTrackerProvider(root / "data/fixtures/jira")
+    scm = FixtureScmProvider(root / "data/fixtures/gitlab")
+    graph_store = FakeGraphStore()
+
+    counts = await ingest_past_experience(issue_tracker, scm, graph_store)
+    assert counts["issues"] == 6  # 6 resolved; ESC-104 is Open
+    assert counts["merge_requests"] == 5  # ESC-103 has no MR
+    assert counts["root_causes"] == 5  # FEE-202 has no root cause
+
+    # 1. Rounding query -> ESC-101 & ESC-102
+    res = await find_similar_issues(
+        "Escrow annual analysis shortage off by 1 cent rounding",
+        graph_store=graph_store,
+    )
+    assert res.abstained is False
+    keys = [m.issue_key for m in res.results]
+    assert "ESC-101" in keys
+    assert "ESC-102" in keys
+    top = res.results[0]
+    assert any(c.startswith("jira:") for c in top.citations)
+    assert any(c.startswith("gitlab:") for c in top.citations)
+    assert any(c.startswith("eakg:") for c in top.citations)
+
+    # Check reviewed vs auto flag
+    esc101 = next(m for m in res.results if m.issue_key == "ESC-101")
+    esc102 = next(m for m in res.results if m.issue_key == "ESC-102")
+    assert esc101.root_cause is not None and esc101.root_cause["review_state"] == "reviewed"
+    assert esc101.root_cause["review_note"] is None
+    assert esc102.root_cause is not None and esc102.root_cause["review_state"] == "auto"
+    assert esc102.root_cause["review_note"] == "not reviewed"
+
+
+@pytest.mark.asyncio
+async def test_no_linked_mr_and_abstain_cases() -> None:
+    root = Path(__file__).resolve().parents[5]
+    issue_tracker = FixtureIssueTrackerProvider(root / "data/fixtures/jira")
+    scm = FixtureScmProvider(root / "data/fixtures/gitlab")
+    graph_store = FakeGraphStore()
+    await ingest_past_experience(issue_tracker, scm, graph_store)
+
+    # Bug with no linked MR (ESC-103) still surfaces with mr_status=no_linked_mr
+    no_mr = await find_similar_issues(
+        "SecretsManager ClearCache returns 500 when cache key absent",
+        graph_store=graph_store,
+    )
+    assert no_mr.abstained is False
+    esc103 = next(m for m in no_mr.results if m.issue_key == "ESC-103")
+    assert esc103.merge_requests == ()
+    assert esc103.mr_status == "no_linked_mr"
+
+    # Abstention case: disaster-relief webhook timeout (matches ESC-104 Open, no resolved precedent)
+    abstain = await find_similar_issues(
+        "disaster-relief escrow deferral webhook timeout on partner gateway",
+        graph_store=graph_store,
+    )
+    assert abstain.abstained is True
+    assert abstain.results == ()
+
+
+@pytest.mark.asyncio
+async def test_quoted_source_gate_rejects_paraphrase() -> None:
+    issue = IssueRecord(
+        key="TEST-1",
+        summary="Test bug",
+        description="Fee calculation failed on null tax.",
+        status="Resolved",
+        comments=(
+            IssueComment(
+                id="comment-1",
+                author_role="eng-1",
+                body="Null tax rate caused ZeroDivisionError in fee calculator.",
+                created_at="2026-10-01T00:00:00Z",
+            ),
+        ),
+    )
+    mrs: list[MergeRequestRecord] = []
+
+    class _StubLLM(MockLLMProvider):
+        def __init__(self, payload: dict[str, object]) -> None:
+            self._payload = payload
+
+        async def complete(  # type: ignore[override]
+            self,
+            prompt: str,
+            **kwargs: object,
+        ) -> LLMResponse:
+            return LLMResponse(content=json.dumps(self._payload), model="mock")
+
+    # Paraphrased span -> must be rejected
+    bad_llm = _StubLLM(
+        {
+            "root_cause": {
+                "summary": "Missing null check",
+                "category": "null-safety",
+                "sourceRef": "jira:TEST-1#comment-1",
+                "sourceSpan": "Paraphrased text not in source",
+            },
+            "learning": {
+                "lesson": "Check for null.",
+                "preventionRule": "Validate tax rate.",
+                "sourceRef": "jira:TEST-1#comment-1",
+                "sourceSpan": "Paraphrased text not in source",
+            },
+        }
+    )
+    rc, learn = await extract_root_cause_and_learning(issue, mrs, chat_provider=bad_llm)
+    assert rc is None
+    assert learn is None
+
+    # Verbatim span -> accepted with reviewState=auto
+    good_llm = _StubLLM(
+        {
+            "root_cause": {
+                "summary": "Null tax rate caused ZeroDivisionError",
+                "category": "null-safety",
+                "sourceRef": "jira:TEST-1#comment-1",
+                "sourceSpan": "Null tax rate caused ZeroDivisionError in fee calculator.",
+            }
+        }
+    )
+    rc2, _ = await extract_root_cause_and_learning(issue, mrs, chat_provider=good_llm)
+    assert rc2 is not None
+    assert rc2.review_state == "auto"
+    assert verify_quoted_span(rc2.source_ref, rc2.source_span, {"jira:TEST-1#comment-1": issue.comments[0].body})

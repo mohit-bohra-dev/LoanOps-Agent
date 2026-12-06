@@ -1215,3 +1215,16 @@ multi-sense SKOS publishing and contextual resolution.
 
 
 
+
+
+## ADR-039 — Past-experience issue analysis (issue-to-capability & quoted-source extraction)
+
+**Status:** Accepted (2026-12-04)  
+**Spec:** `.ai/specs/past-experience-issue-analysis/`
+
+**Decision:** Extend EAKG with read-only past-experience precedent lookup while preserving provider abstraction and zero-hallucination guarantees:
+
+1. **Read-only provider contracts (`issue_tracker`, `scm`):** Add `AbstractIssueTrackerProvider` and `AbstractScmProvider` in `provider_contracts` first (lockstep with `LoanOps.Common` `factory.py` getters `get_issue_tracker_provider()` / `get_scm_provider()` and `testing.py` mocks). Default backend = `fixtures` (`ISSUE_TRACKER__BACKEND`, `SCM__BACKEND`) with zero credentials; live Jira/GitLab adapters drop in later behind the same ABCs.
+2. **Dedicated `past-experience` named graph reusing EAKG IRIs:** Ingest resolved `Issue` and merged `MergeRequest` nodes via deterministic `fixedBy` (issue key in MR title/description) and `affects` (changed files -> EAKG capability IRI) into `named_graph_iri("past-experience")` via `get_graph_store()`, avoiding a second catalog or clobbering core EAKG graphs.
+3. **Quoted-source gate & `reviewState`:** Extract `RootCause` (`causedBy`) and `Learning` (`derivedFrom`, `appliesTo`) via `get_chat_provider()`, requiring `sourceSpan` (>= 8 chars) to appear verbatim in `sources[sourceRef]`. Ungrounded claims are dropped. Nodes carry `reviewState` (`auto` | `reviewed`); `auto` nodes surface with `"not reviewed"`.
+4. **Read-only MCP surface (`find_similar_issues`):** Registered under `eakg.read` (`EAKG_TOOL_NAMES`) and `_READ_ONLY_TOOLS` (alongside fixing `query_sop_knowledge` in `_READ_ONLY_TOOLS`), returning ranked matches with `confidence`, `what_differs`, `jira:`/`gitlab:`/`eakg:` citations, or explicit abstention.

@@ -15,6 +15,7 @@ _READ_ONLY_TOOLS = frozenset(
         "search_sse_apis",
         "list_sse_apis",
         "search_docs",
+        "query_sop_knowledge",
         "call_sse_api",
         "search_capabilities",
         "explain_capability",
@@ -22,6 +23,7 @@ _READ_ONLY_TOOLS = frozenset(
         "impact_of_change",
         "describe_application",
         "search_code",
+        "find_similar_issues",
     }
 )
 

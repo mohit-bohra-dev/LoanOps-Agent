@@ -604,6 +604,26 @@ def create_app(cfg: Settings | None = None) -> Starlette:
             },
         )
 
+    @mcp.tool(
+        name="find_similar_issues",
+        description=(
+            "Find past resolved Jira bugs, fixing GitLab MRs, verified RootCause, "
+            "and Learning precedent for a new issue symptom or capability. "
+            "Returns ranked matches with confidence, what differs, and citations, "
+            "or abstains when no resolved precedent exists."
+        ),
+        annotations=_READ_ONLY,
+    )
+    async def find_similar_issues_tool(
+        query: str,
+        capability_id: str | None = None,
+        top_k: int = 5,
+    ) -> str:
+        args: dict[str, Any] = {"query": query, "top_k": top_k}
+        if capability_id is not None:
+            args["capability_id"] = capability_id
+        return await _run("find_similar_issues", args)
+
     @mcp.custom_route("/health", methods=["GET"])  # type: ignore[untyped-decorator]
     async def health(_request: Request) -> Response:
         """Liveness: process is up (no dependency checks)."""

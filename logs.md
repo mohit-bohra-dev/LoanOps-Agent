@@ -1873,3 +1873,25 @@ Updated ARCHITECTURE, PRD, ANALYSIS, CONTEXT, demo/query docs, and STEP 4 in
 - `uv run python -m mypy --strict` on `triage.py`, `models.py`, `bridge.py`, `orchestrator.py` — 0 issues
 - `npm.cmd --prefix apps/web_ui run build` (`tsc -b && vite build`) — succeeded
 
+
+
+---
+
+## 2026-12-04 — Past-Experience Issue Analysis (ADR-039, Fixtures Build)
+
+**Completed:**
+- Authored spec artifacts under `.ai/specs/past-experience-issue-analysis/` (`story.md`, `README.md`, `spec.md`, `plan.md`) and design review `.ai/working/spec-design-reviews/past-experience-issue-analysis-1.md` (4.8/5.0, pass).
+- Recorded **ADR-039** in `decisions.md`.
+- Added read-only `issue_tracker` and `scm` provider contracts (`_base.py`, `fixture.py`, `mock.py`, contract tests) in `provider_contracts/`.
+- Re-exported in `projects/LoanOps.Common/packages/common/providers/{issue_tracker.py,scm.py}`, added `IssueTrackerConfig`/`ScmConfig` in `settings.py`, `get_issue_tracker_provider()`/`get_scm_provider()` in `factory.py`, mocks in `testing.py`, and `find_similar_issues` in `scopes.py` (`EAKG_TOOL_NAMES`).
+- Created synthetic fixtures in `data/fixtures/jira/issues.json` and `data/fixtures/gitlab/merge_requests.json` (7 bugs tied to `escrow` and `fees`, zero PII).
+- Implemented `projects/LoanOps.Eakg/packages/eakg/past_experience.py` (`ingest_past_experience`, `extract_root_cause_and_learning` with `verify_quoted_span` gate and `reviewState`, `find_similar_issues` with ranking and abstention) + unit tests.
+- Registered `find_similar_issues` on `LoanOps.McpServer` (`server.py`, `policy.py`, `eakg_tools.py`), added `query_sop_knowledge` to `_READ_ONLY_TOOLS`, and added policy tests.
+- Added golden cases (`g007`–`g009`) to `data/golden.jsonl` and zero-credential demo `scripts/demo_past_experience.py`.
+
+**Checks:**
+- `provider_contracts` `issue_tracker` + `scm` contract tests: 6 passed
+- `LoanOps.Common` `contract_tests`: 60 passed
+- `test_past_experience.py` + `test_past_experience_policy.py` + `test_provider_boundaries.py`: 12 passed
+- `mypy --strict --explicit-package-bases` on `past_experience.py`, `eakg_tools.py`, `policy.py`, `server.py`: 0 issues
+- `scripts/demo_past_experience.py`: ran end-to-end with zero credentials (`6` issues, `5` MRs, `5` root causes, `4` learnings; abstention verified)

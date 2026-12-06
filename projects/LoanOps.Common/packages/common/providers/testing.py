@@ -18,8 +18,10 @@ from provider_contracts.reranker.mock import MockRerankerProvider
 from provider_contracts.secrets.mock import MockSecretsProvider
 from provider_contracts.session_store.mock import MockSessionStoreProvider
 from provider_contracts.eval_store.mock import MockEvalStoreProvider
+from provider_contracts.issue_tracker.mock import MockIssueTrackerProvider
 from provider_contracts.telemetry.mock import MockTelemetryProvider
 from provider_contracts.tools_client.mock import MockToolsClientProvider
+from provider_contracts.scm.mock import MockScmProvider
 from provider_contracts.vector_store.mock import MockVectorStoreProvider
 
 # Alias matching plan naming (InMemoryEvalStore).
@@ -43,4 +45,6 @@ __all__ = [
     "FakeGraphStore",
     "MockEvalStoreProvider",
     "InMemoryEvalStore",
+    "MockIssueTrackerProvider",
+    "MockScmProvider",
 ]

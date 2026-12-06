@@ -408,6 +408,20 @@ class AgentRuntimeConfig(BaseModel):
     provider: Literal["langgraph", "native", "mock"] = "langgraph"
 
 
+class IssueTrackerConfig(BaseModel):
+    """Read-only issue tracker provider (ADR-039). Selected via ISSUE_TRACKER__BACKEND."""
+
+    backend: Literal["fixtures", "mock"] = "fixtures"
+    fixtures_dir: str = "data/fixtures/jira"
+
+
+class ScmConfig(BaseModel):
+    """Read-only SCM provider (ADR-039). Selected via SCM__BACKEND."""
+
+    backend: Literal["fixtures", "mock"] = "fixtures"
+    fixtures_dir: str = "data/fixtures/gitlab"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -441,6 +455,8 @@ class Settings(BaseSettings):
     eakg_store: EakgStoreConfig = Field(default_factory=EakgStoreConfig)
     graphrag: GraphRagConfig = Field(default_factory=GraphRagConfig)
     agent_runtime: AgentRuntimeConfig = Field(default_factory=AgentRuntimeConfig)
+    issue_tracker: IssueTrackerConfig = Field(default_factory=IssueTrackerConfig)
+    scm: ScmConfig = Field(default_factory=ScmConfig)
     agent_role: str = Field(default="system", validation_alias="AGENT_ROLE")
 
 
