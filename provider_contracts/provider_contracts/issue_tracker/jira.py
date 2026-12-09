@@ -279,9 +279,9 @@ class JiraIssueTrackerProvider(AbstractIssueTrackerProvider):
             "jql": jql,
             "maxResults": min(limit, 100),
             "fields": fields,
-            "expand": "",
         }
-        url = self._api_url("search")
+        # Cloud removed /rest/api/3/search (HTTP 410) — use enhanced search/jql.
+        url = self._api_url("search/jql")
         data = await self._get_json(url, params=params)
         if not isinstance(data, dict):
             return []

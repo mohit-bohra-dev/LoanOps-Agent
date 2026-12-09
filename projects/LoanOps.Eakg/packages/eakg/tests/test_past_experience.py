@@ -82,6 +82,35 @@ async def test_no_linked_mr_and_abstain_cases() -> None:
 
 
 @pytest.mark.asyncio
+async def test_find_similar_without_capability_id_uses_graph_caps() -> None:
+    """Ingested app caps (e.g. SSCSP) match from query text alone — no capability_id."""
+    from packages.common.providers.graph_store import named_graph_iri
+    from packages.eakg.past_experience import EAKG_CAP_NS, PAST_GRAPH_NAME, PAST_NS
+
+    store = FakeGraphStore()
+    cap_iri = f"{EAKG_CAP_NS}sscsp/primary-contact"
+    turtle = f"""
+@prefix past: <{PAST_NS}> .
+<https://loanops.local/ontology/past#issue/sef-999> a past:Issue ;
+  past:issueKey "SEF-999" ;
+  past:summary "SSCSP primary contact owner missing on org" ;
+  past:description "OrganizationContact primary owner blank after client setup" ;
+  past:status "Done" ;
+  past:affects <{cap_iri}> ;
+  past:capabilityLabel "sscsp/primary-contact" .
+"""
+    await store.replace_named_graph(named_graph_iri(PAST_GRAPH_NAME), turtle)
+
+    res = await find_similar_issues(
+        "SSCSP primary contact organization owner missing",
+        graph_store=store,
+    )
+    assert res.abstained is False
+    assert any(m.issue_key == "SEF-999" for m in res.results)
+    assert any("sscsp" in c for c in res.matched_capabilities)
+
+
+@pytest.mark.asyncio
 async def test_quoted_source_gate_rejects_paraphrase() -> None:
     issue = IssueRecord(
         key="TEST-1",

@@ -447,6 +447,27 @@ def _recency_decay(resolved_at: str | None) -> float:
         return 0.1
 
 
+def _cap_ref_from_iri(iri: str, label: str | None = None) -> CapabilityRef:
+    """Build a CapabilityRef from a past:affects IRI (and optional capabilityLabel)."""
+    path = (label or "").strip()
+    if not path:
+        marker = "/capability/"
+        path = iri.split(marker, 1)[-1] if marker in iri else iri.rsplit("/", 1)[-1]
+    app = path.split("/", 1)[0] if path else "unknown"
+    bits = tuple(_TOKEN_RE.findall(path.lower()))
+    return CapabilityRef(iri=iri, label=path, app=app, keywords=bits)
+
+
+def _merge_capabilities(
+    base: tuple[CapabilityRef, ...],
+    extra: tuple[CapabilityRef, ...],
+) -> tuple[CapabilityRef, ...]:
+    by_iri = {c.iri: c for c in base}
+    for cap in extra:
+        by_iri.setdefault(cap.iri, cap)
+    return tuple(by_iri.values())
+
+
 def _match_query_capabilities(
     query: str,
     capability_id: str | None,
@@ -555,15 +576,18 @@ async def find_similar_issues(
                 "resolved_at": _binding_val(row, "resolvedAt"),
                 "caps": set(),
                 "cap_labels": set(),
+                "cap_iri_labels": {},
                 "mrs": {},
                 "root_cause": None,
                 "learning": None,
             },
         )
         cap_iri = _binding_val(row, "cap")
+        cap_label = _binding_val(row, "capLabel")
         if cap_iri:
             entry["caps"].add(cap_iri)
-        cap_label = _binding_val(row, "capLabel")
+            if cap_label:
+                entry["cap_iri_labels"][cap_iri] = cap_label
         if cap_label:
             entry["cap_labels"].add(cap_label)
 
@@ -598,10 +622,19 @@ async def find_similar_issues(
                 "review_note": None if l_review == "reviewed" else "not reviewed",
             }
 
-    matched_caps = _match_query_capabilities(query, capability_id, capabilities)
+    # Caps already stored on past issues (any app) — query match needs no capability_id.
+    graph_caps = tuple(
+        {
+            iri: _cap_ref_from_iri(iri, entry["cap_iri_labels"].get(iri))
+            for entry in grouped.values()
+            for iri in entry["caps"]
+        }.values()
+    )
+    caps_for_match = _merge_capabilities(capabilities, graph_caps)
+    matched_caps = _match_query_capabilities(query, capability_id, caps_for_match)
     matched_cap_iris = {c.iri for c in matched_caps}
-    matched_cap_labels = tuple(f"eakg:{c.label}" for c in matched_caps)
-    app_names = {c.app.lower() for c in capabilities}
+    matched_cap_labels = tuple(dict.fromkeys(f"eakg:{c.label}" for c in matched_caps))
+    app_names = {c.app.lower() for c in caps_for_match}
     q_tokens = _tokenize(query)
     q_symptom_tokens = q_tokens - app_names
 
@@ -610,7 +643,10 @@ async def find_similar_issues(
         cap_hit = bool(entry["caps"] & matched_cap_iris)
         cap_score = 1.0 if cap_hit else 0.0
         rc_text = entry["root_cause"]["summary"] if entry["root_cause"] else ""
-        cand_tokens = _tokenize(f"{entry['summary']} {entry['description']} {rc_text}")
+        label_text = " ".join(sorted(entry["cap_labels"]))
+        cand_tokens = _tokenize(
+            f"{entry['summary']} {entry['description']} {rc_text} {label_text}"
+        )
         overlap = _jaccard(q_tokens, cand_tokens)
         symptom_hits = len(q_symptom_tokens & cand_tokens)
 
