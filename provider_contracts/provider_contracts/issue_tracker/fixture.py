@@ -63,17 +63,17 @@ class FixtureIssueTrackerProvider(AbstractIssueTrackerProvider):
                     records.append(_parse_issue(item))
         return records
 
-    async def search_resolved_issues(
+    async def search_issues(
         self,
         query: str | None = None,
         *,
+        statuses: frozenset[str] | None = None,
         limit: int = 50,
     ) -> list[IssueRecord]:
-        issues = [
-            issue
-            for issue in self._load_all()
-            if issue.status.strip().lower() in RESOLVED_STATUSES
-        ]
+        issues = self._load_all()
+        if statuses is not None:
+            allowed = {s.strip().lower() for s in statuses}
+            issues = [i for i in issues if i.status.strip().lower() in allowed]
         if query:
             needle = query.strip().lower()
             issues = [
@@ -85,6 +85,14 @@ class FixtureIssueTrackerProvider(AbstractIssueTrackerProvider):
                 or (i.app_hint and needle in i.app_hint.lower())
             ]
         return issues[:limit]
+
+    async def search_resolved_issues(
+        self,
+        query: str | None = None,
+        *,
+        limit: int = 50,
+    ) -> list[IssueRecord]:
+        return await self.search_issues(query, statuses=RESOLVED_STATUSES, limit=limit)
 
     async def get_issue(self, key: str) -> IssueRecord | None:
         target = key.strip().upper()

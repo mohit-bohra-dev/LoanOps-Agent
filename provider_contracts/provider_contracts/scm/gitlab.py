@@ -244,6 +244,48 @@ class GitLabScmProvider(AbstractScmProvider):
     # AbstractScmProvider
     # ------------------------------------------------------------------
 
+    async def search_merge_requests(
+        self,
+        query: str | None = None,
+        *,
+        states: frozenset[str] | None = None,
+        limit: int = 50,
+    ) -> list[MergeRequestRecord]:
+        """Search MRs across configured projects (or globally) with optional state filter."""
+        params: dict[str, Any] = {"scope": "all"}
+        if query:
+            params["search"] = query
+            params["in"] = "title,description"
+        allowed = {s.strip().lower() for s in states} if states is not None else None
+        if allowed and len(allowed) == 1:
+            params["state"] = next(iter(allowed))
+
+        raw_mrs: list[dict[str, Any]] = []
+        if self._project_ids:
+            for pid in self._project_ids:
+                url = self._api_url(f"projects/{self._encode_project(pid)}/merge_requests")
+                raw_mrs.extend(await self._get_all_pages(url, params=params))
+        else:
+            raw_mrs = await self._get_all_pages(self._api_url("merge_requests"), params=params)
+
+        records: list[MergeRequestRecord] = []
+        for raw in raw_mrs:
+            state = str(raw.get("state") or "").strip().lower()
+            if allowed is not None and state not in allowed:
+                continue
+            project_id = int(raw.get("project_id") or 0)
+            mr_iid = str(raw.get("iid") or raw.get("id") or "")
+            changed_files: tuple[str, ...] = ()
+            notes: tuple[MergeRequestNote, ...] = ()
+            if project_id and mr_iid:
+                changed_files = tuple(await self._fetch_mr_changes(project_id, mr_iid))
+                raw_notes = await self._fetch_mr_notes(project_id, mr_iid)
+                notes = tuple(_parse_note(n) for n in raw_notes if isinstance(n, dict))
+            records.append(_parse_mr(raw, changed_files=changed_files, notes=notes))
+            if len(records) >= limit:
+                break
+        return records[:limit]
+
     async def find_merge_requests_for_issue(
         self,
         issue_key: str,

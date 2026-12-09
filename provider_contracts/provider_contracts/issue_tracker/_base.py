@@ -48,6 +48,16 @@ class AbstractIssueTrackerProvider(ABC):
     """Strictly read-only issue tracker query surface."""
 
     @abstractmethod
+    async def search_issues(
+        self,
+        query: str | None = None,
+        *,
+        statuses: frozenset[str] | None = None,
+        limit: int = 50,
+    ) -> list[IssueRecord]:
+        """Return issues matching an optional text query and optional status filter."""
+
+    @abstractmethod
     async def search_resolved_issues(
         self,
         query: str | None = None,

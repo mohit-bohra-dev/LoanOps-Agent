@@ -131,6 +131,8 @@ async def dispatch_eakg_tool(
                 graph_store=store,
                 capability_id=str(cap_arg) if cap_arg else None,
                 top_k=int(arguments.get("top_k") or 5),
+                include_open=bool(arguments.get("include_open", False)),
+                include_standalone_mrs=bool(arguments.get("include_standalone_mrs", False)),
             )
             return json.dumps(res.to_dict(), indent=2)
     except GraphStoreError as exc:

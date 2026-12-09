@@ -15,8 +15,10 @@ async def main() -> None:
     scm = get_scm_provider()
     graph_store = FakeGraphStore()
 
-    counts = await ingest_past_experience(issue_tracker, scm, graph_store)
-    print("Ingested:", json.dumps(counts))
+    counts = await ingest_past_experience(
+        issue_tracker, scm, graph_store, include_open=True, include_unlinked_mrs=True
+    )
+    print("Ingested (all tickets & MRs):", json.dumps(counts))
 
     queries = [
         "Escrow annual analysis shortage off by 1 cent rounding",
@@ -24,7 +26,12 @@ async def main() -> None:
         "Disaster-relief escrow deferral webhook timeout on partner gateway",
     ]
     for q in queries:
-        res = await find_similar_issues(q, graph_store=graph_store)
+        res = await find_similar_issues(
+            q,
+            graph_store=graph_store,
+            include_open=True,
+            include_standalone_mrs=True,
+        )
         print(f"\nQuery: {q}")
         print(json.dumps(res.to_dict(), indent=2))
 

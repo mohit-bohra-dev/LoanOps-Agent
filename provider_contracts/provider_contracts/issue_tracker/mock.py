@@ -15,26 +15,36 @@ class MockIssueTrackerProvider(AbstractIssueTrackerProvider):
         """Replace stored issues with a new list."""
         self._issues = list(issues)
 
+    async def search_issues(
+        self,
+        query: str | None = None,
+        *,
+        statuses: frozenset[str] | None = None,
+        limit: int = 50,
+    ) -> list[IssueRecord]:
+        issues = list(self._issues)
+        if statuses is not None:
+            allowed = {s.strip().lower() for s in statuses}
+            issues = [i for i in issues if i.status.strip().lower() in allowed]
+        if query:
+            needle = query.strip().lower()
+            issues = [
+                i
+                for i in issues
+                if needle in i.key.lower()
+                or needle in i.summary.lower()
+                or needle in i.description.lower()
+                or (i.app_hint and needle in i.app_hint.lower())
+            ]
+        return issues[:limit]
+
     async def search_resolved_issues(
         self,
         query: str | None = None,
         *,
         limit: int = 50,
     ) -> list[IssueRecord]:
-        resolved = [
-            i for i in self._issues if i.status.strip().lower() in RESOLVED_STATUSES
-        ]
-        if query:
-            needle = query.strip().lower()
-            resolved = [
-                i
-                for i in resolved
-                if needle in i.key.lower()
-                or needle in i.summary.lower()
-                or needle in i.description.lower()
-                or (i.app_hint and needle in i.app_hint.lower())
-            ]
-        return resolved[:limit]
+        return await self.search_issues(query, statuses=RESOLVED_STATUSES, limit=limit)
 
     async def get_issue(self, key: str) -> IssueRecord | None:
         target = key.strip().upper()

@@ -25,6 +25,29 @@ class MockScmProvider(AbstractScmProvider):
         """Replace stored merge requests with a new list."""
         self._mrs = list(merge_requests)
 
+    async def search_merge_requests(
+        self,
+        query: str | None = None,
+        *,
+        states: frozenset[str] | None = None,
+        limit: int = 50,
+    ) -> list[MergeRequestRecord]:
+        mrs = list(self._mrs)
+        if states is not None:
+            allowed = {s.strip().lower() for s in states}
+            mrs = [mr for mr in mrs if mr.state.strip().lower() in allowed]
+        if query:
+            needle = query.strip().lower()
+            mrs = [
+                mr
+                for mr in mrs
+                if needle in mr.id.lower()
+                or needle in mr.title.lower()
+                or needle in mr.description.lower()
+                or any(needle in f.lower() for f in mr.changed_files)
+            ]
+        return mrs[:limit]
+
     async def find_merge_requests_for_issue(
         self,
         issue_key: str,

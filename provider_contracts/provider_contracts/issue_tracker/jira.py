@@ -259,17 +259,21 @@ class JiraIssueTrackerProvider(AbstractIssueTrackerProvider):
     # AbstractIssueTrackerProvider
     # ------------------------------------------------------------------
 
-    async def search_resolved_issues(
+    async def search_issues(
         self,
         query: str | None = None,
         *,
+        statuses: frozenset[str] | None = None,
         limit: int = 50,
     ) -> list[IssueRecord]:
-        """Search for resolved issues via JQL (read-only GET)."""
+        """Search for issues via JQL (read-only GET) with optional status filter."""
+        resolved_only = statuses is not None and {
+            s.strip().lower() for s in statuses
+        }.issubset(RESOLVED_STATUSES)
         jql = _build_jql(
             project_keys=self._project_keys,
             extra_query=query,
-            resolved=True,
+            resolved=resolved_only,
         )
         fields = (
             "summary,description,status,resolution,resolutiondate,"
@@ -287,12 +291,26 @@ class JiraIssueTrackerProvider(AbstractIssueTrackerProvider):
             return []
         issues_raw: list[dict[str, Any]] = data.get("issues") or []
         records: list[IssueRecord] = []
+        allowed = {s.strip().lower() for s in statuses} if statuses is not None else None
         for raw in issues_raw:
             record = _parse_issue(raw)
-            # Double-check: Jira's statusCategory=Done may include non-resolved statuses.
-            if record.status.lower() in RESOLVED_STATUSES or record.resolution:
-                records.append(record)
+            if allowed is not None:
+                if resolved_only:
+                    if not (record.status.lower() in allowed or record.resolution):
+                        continue
+                elif record.status.lower() not in allowed:
+                    continue
+            records.append(record)
         return records[:limit]
+
+    async def search_resolved_issues(
+        self,
+        query: str | None = None,
+        *,
+        limit: int = 50,
+    ) -> list[IssueRecord]:
+        """Search for resolved issues via JQL (read-only GET)."""
+        return await self.search_issues(query, statuses=RESOLVED_STATUSES, limit=limit)
 
     async def get_issue(self, key: str) -> IssueRecord | None:
         """Fetch a single issue by key (GET /rest/api/{v}/issue/{key})."""

@@ -42,6 +42,16 @@ class AbstractScmProvider(ABC):
     """Strictly read-only SCM query surface."""
 
     @abstractmethod
+    async def search_merge_requests(
+        self,
+        query: str | None = None,
+        *,
+        states: frozenset[str] | None = None,
+        limit: int = 50,
+    ) -> list[MergeRequestRecord]:
+        """Return merge requests matching an optional text query and optional state filter."""
+
+    @abstractmethod
     async def find_merge_requests_for_issue(
         self,
         issue_key: str,

@@ -618,8 +618,15 @@ def create_app(cfg: Settings | None = None) -> Starlette:
         query: str,
         capability_id: str | None = None,
         top_k: int = 5,
+        include_open: bool = False,
+        include_standalone_mrs: bool = False,
     ) -> str:
-        args: dict[str, Any] = {"query": query, "top_k": top_k}
+        args: dict[str, Any] = {
+            "query": query,
+            "top_k": top_k,
+            "include_open": include_open,
+            "include_standalone_mrs": include_standalone_mrs,
+        }
         if capability_id is not None:
             args["capability_id"] = capability_id
         return await _run("find_similar_issues", args)

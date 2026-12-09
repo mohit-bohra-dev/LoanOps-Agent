@@ -114,6 +114,8 @@ class PrecedentMatch:
     root_cause: dict[str, Any] | None
     learning: dict[str, Any] | None
     citations: tuple[str, ...]
+    status: str = "resolved"
+    entry_type: str = "issue"
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,8 @@ class PastExperienceResult:
             "results": [
                 {
                     "issue_key": m.issue_key,
+                    "entry_type": m.entry_type,
+                    "status": m.status,
                     "summary": m.summary,
                     "confidence": round(m.confidence, 3),
                     "what_differs": m.what_differs,
@@ -318,9 +322,15 @@ async def ingest_past_experience(
     *,
     chat_provider: ChatProvider | None = None,
     capabilities: tuple[CapabilityRef, ...] = DEFAULT_EAKG_CAPABILITIES,
+    include_open: bool = False,
+    include_unlinked_mrs: bool = False,
 ) -> dict[str, int]:
-    """Ingest resolved issues, fixing MRs, and verified RootCause/Learning nodes into GraphStore."""
-    resolved_issues = await issue_tracker.search_resolved_issues()
+    """Ingest issues, MRs (linked or standalone), and verified RootCause/Learning nodes."""
+    issues = (
+        await issue_tracker.search_issues()
+        if include_open
+        else await issue_tracker.search_resolved_issues()
+    )
     lines: list[str] = [
         f"@prefix past: <{PAST_NS}> .",
         f"@prefix cap: <{EAKG_CAP_NS}> .",
@@ -331,9 +341,10 @@ async def ingest_past_experience(
     mr_count = 0
     rc_count = 0
     learning_count = 0
+    seen_mr_ids: set[str] = set()
 
-    for issue in resolved_issues:
-        if issue.status.strip().lower() not in RESOLVED_STATUSES:
+    for issue in issues:
+        if not include_open and issue.status.strip().lower() not in RESOLVED_STATUSES:
             continue
         issue_count += 1
         issue_iri = f"<{PAST_NS}issue/{_slug(issue.key)}>"
@@ -348,11 +359,16 @@ async def ingest_past_experience(
             lines.append(f"  past:resolvedAt {_sparql_literal(issue.resolved_at)} ;")
 
         raw_mrs = await scm.find_merge_requests_for_issue(issue.key)
-        merged_mrs = [mr for mr in raw_mrs if mr.state.strip().lower() == "merged"]
+        linked_mrs = (
+            list(raw_mrs)
+            if include_open
+            else [mr for mr in raw_mrs if mr.state.strip().lower() == "merged"]
+        )
 
         cap_iris: dict[str, CapabilityRef] = {}
-        for mr in merged_mrs:
+        for mr in linked_mrs:
             mr_count += 1
+            seen_mr_ids.add(mr.id)
             mr_iri = f"<{PAST_NS}mr/{_slug(mr.id)}>"
             lines.append(f"  past:fixedBy {mr_iri} ;")
             for cap in match_files_to_capabilities(mr.changed_files, issue.app_hint, capabilities):
@@ -369,7 +385,7 @@ async def ingest_past_experience(
             lines.append(f"  past:capabilityLabel {_sparql_literal(cap.label)} ;")
 
         root_cause, learning = await extract_root_cause_and_learning(
-            issue, merged_mrs, chat_provider=chat_provider
+            issue, linked_mrs, chat_provider=chat_provider
         )
         rc_iri = f"<{PAST_NS}rootCause/{_slug(issue.key)}>"
         if root_cause is not None:
@@ -379,7 +395,7 @@ async def ingest_past_experience(
         lines[-1] = lines[-1].rstrip(" ;") + " ."
         lines.append("")
 
-        for mr in merged_mrs:
+        for mr in linked_mrs:
             mr_iri = f"<{PAST_NS}mr/{_slug(mr.id)}>"
             lines.append(f"{mr_iri} a past:MergeRequest ;")
             lines.append(f"  past:mrId {_sparql_literal(mr.id)} ;")
@@ -388,8 +404,9 @@ async def ingest_past_experience(
             lines.append(f"  past:webUrl {_sparql_literal(mr.web_url)} ;")
             for fpath in mr.changed_files:
                 lines.append(f"  past:changedFile {_sparql_literal(fpath)} ;")
-            for cap_iri in cap_iris:
+            for cap_iri, cap in cap_iris.items():
                 lines.append(f"  past:affects <{cap_iri}> ;")
+                lines.append(f"  past:capabilityLabel {_sparql_literal(cap.label)} ;")
             lines[-1] = lines[-1].rstrip(" ;") + " ."
             lines.append("")
 
@@ -414,6 +431,34 @@ async def ingest_past_experience(
             lines.append(f"  past:derivedFrom {rc_iri} ;")
             for cap_iri in cap_iris:
                 lines.append(f"  past:appliesTo <{cap_iri}> ;")
+            lines[-1] = lines[-1].rstrip(" ;") + " ."
+            lines.append("")
+
+    if include_unlinked_mrs:
+        all_mrs = await scm.search_merge_requests()
+        for mr in all_mrs:
+            if mr.id in seen_mr_ids:
+                continue
+            if not include_open and mr.state.strip().lower() != "merged":
+                continue
+            mr_count += 1
+            seen_mr_ids.add(mr.id)
+            mr_caps = match_files_to_capabilities(mr.changed_files, None, capabilities)
+            if not mr_caps:
+                mr_caps = match_files_to_capabilities([mr.title, mr.description], None, capabilities)
+            mr_iri = f"<{PAST_NS}mr/{_slug(mr.id)}>"
+            lines.append(f"{mr_iri} a past:MergeRequest ;")
+            lines.append(f"  past:mrId {_sparql_literal(mr.id)} ;")
+            lines.append(f"  past:title {_sparql_literal(mr.title)} ;")
+            lines.append(f"  past:state {_sparql_literal(mr.state)} ;")
+            lines.append(f"  past:webUrl {_sparql_literal(mr.web_url)} ;")
+            if mr.merged_at:
+                lines.append(f"  past:mergedAt {_sparql_literal(mr.merged_at)} ;")
+            for fpath in mr.changed_files:
+                lines.append(f"  past:changedFile {_sparql_literal(fpath)} ;")
+            for cap in mr_caps:
+                lines.append(f"  past:affects <{cap.iri}> ;")
+                lines.append(f"  past:capabilityLabel {_sparql_literal(cap.label)} ;")
             lines[-1] = lines[-1].rstrip(" ;") + " ."
             lines.append("")
 
@@ -493,8 +538,10 @@ async def find_similar_issues(
     capability_id: str | None = None,
     capabilities: tuple[CapabilityRef, ...] = DEFAULT_EAKG_CAPABILITIES,
     top_k: int = 5,
+    include_open: bool = False,
+    include_standalone_mrs: bool = False,
 ) -> PastExperienceResult:
-    """Query GraphStore for resolved precedent matching a new issue symptom or capability."""
+    """Query GraphStore for issues and/or standalone MRs matching a symptom or capability."""
     graph_iri = named_graph_iri(PAST_GRAPH_NAME)
     sparql = f"""
     PREFIX past: <{PAST_NS}>
@@ -543,12 +590,15 @@ async def find_similar_issues(
     for row in bindings:
         key = _binding_val(row, "issueKey")
         status = _binding_val(row, "status") or ""
-        if not key or status.strip().lower() not in RESOLVED_STATUSES:
+        if not key:
+            continue
+        if not include_open and status.strip().lower() not in RESOLVED_STATUSES:
             continue
         entry = grouped.setdefault(
             key,
             {
                 "issue_key": key,
+                "status": status or "unknown",
                 "summary": _binding_val(row, "summary") or "",
                 "description": _binding_val(row, "description") or "",
                 "environment": _binding_val(row, "env"),
@@ -643,8 +693,104 @@ async def find_similar_issues(
             root_cause=entry["root_cause"],
             learning=entry["learning"],
             citations=tuple(citations),
+            status=entry["status"],
+            entry_type="issue",
         )
         scored.append((total, match))
+
+    if include_standalone_mrs:
+        mr_sparql = f"""
+        PREFIX past: <{PAST_NS}>
+        SELECT ?mrId ?mrTitle ?mrState ?mergedAt ?changedFile ?cap ?capLabel
+        WHERE {{
+          GRAPH <{graph_iri}> {{
+            ?mr a past:MergeRequest ;
+                past:mrId ?mrId ;
+                past:title ?mrTitle ;
+                past:state ?mrState .
+            FILTER NOT EXISTS {{ ?anyIssue past:fixedBy ?mr . }}
+            OPTIONAL {{ ?mr past:mergedAt ?mergedAt . }}
+            OPTIONAL {{ ?mr past:changedFile ?changedFile . }}
+            OPTIONAL {{ ?mr past:affects ?cap . }}
+            OPTIONAL {{ ?mr past:capabilityLabel ?capLabel . }}
+          }}
+        }}
+        """
+        mr_raw = await graph_store.query(mr_sparql)
+        mr_bindings: list[dict[str, Any]] = mr_raw.get("results", {}).get("bindings", [])
+        mr_grouped: dict[str, dict[str, Any]] = {}
+        for row in mr_bindings:
+            mr_id = _binding_val(row, "mrId")
+            mr_state = _binding_val(row, "mrState") or "opened"
+            if not mr_id:
+                continue
+            if not include_open and mr_state.strip().lower() != "merged":
+                continue
+            m_entry = mr_grouped.setdefault(
+                mr_id,
+                {
+                    "id": mr_id,
+                    "title": _binding_val(row, "mrTitle") or "",
+                    "state": mr_state,
+                    "merged_at": _binding_val(row, "mergedAt"),
+                    "changed_files": [],
+                    "caps": set(),
+                    "cap_labels": set(),
+                },
+            )
+            cfile = _binding_val(row, "changedFile")
+            if cfile and cfile not in m_entry["changed_files"]:
+                m_entry["changed_files"].append(cfile)
+            cap_iri = _binding_val(row, "cap")
+            if cap_iri:
+                m_entry["caps"].add(cap_iri)
+            cap_label = _binding_val(row, "capLabel")
+            if cap_label:
+                m_entry["cap_labels"].add(cap_label)
+
+        for m_entry in mr_grouped.values():
+            cap_hit = bool(m_entry["caps"] & matched_cap_iris)
+            cap_score = 1.0 if cap_hit else 0.0
+            files_text = " ".join(m_entry["changed_files"])
+            cand_tokens = _tokenize(f"{m_entry['title']} {files_text}")
+            overlap = _jaccard(q_tokens, cand_tokens)
+            symptom_hits = len(q_symptom_tokens & cand_tokens)
+            if cap_score == 0.0 and overlap < 0.15:
+                continue
+            if cap_score == 1.0 and symptom_hits == 0 and len(q_symptom_tokens) >= 2:
+                continue
+            total = 0.50 * cap_score + 0.35 * overlap + 0.15 * _recency_decay(m_entry["merged_at"])
+            if total < _ABSTAIN_THRESHOLD:
+                continue
+            citations_mr = [f"gitlab:{m_entry['id']}"] + [
+                f"eakg:{lbl}" for lbl in sorted(m_entry["cap_labels"])
+            ]
+            mr_dict = {
+                "id": m_entry["id"],
+                "title": m_entry["title"],
+                "state": m_entry["state"],
+                "changed_files": m_entry["changed_files"],
+            }
+            scored.append(
+                (
+                    total,
+                    PrecedentMatch(
+                        issue_key=m_entry["id"],
+                        summary=m_entry["title"],
+                        confidence=min(0.99, total),
+                        what_differs=_what_differs(q_tokens, cand_tokens, None),
+                        environment=None,
+                        resolved_at=m_entry["merged_at"],
+                        merge_requests=(mr_dict,),
+                        mr_status=m_entry["state"],
+                        root_cause=None,
+                        learning=None,
+                        citations=tuple(citations_mr),
+                        status=m_entry["state"],
+                        entry_type="merge_request",
+                    ),
+                )
+            )
 
     scored.sort(key=lambda x: x[0], reverse=True)
     if not scored:

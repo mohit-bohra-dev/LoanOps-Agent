@@ -146,3 +146,64 @@ async def test_quoted_source_gate_rejects_paraphrase() -> None:
     assert rc2 is not None
     assert rc2.review_state == "auto"
     assert verify_quoted_span(rc2.source_ref, rc2.source_span, {"jira:TEST-1#comment-1": issue.comments[0].body})
+
+
+@pytest.mark.asyncio
+async def test_any_ticket_or_mr_combo_open_and_standalone() -> None:
+    issues = [
+        IssueRecord(
+            key="ESC-509",
+            summary="Escrow shortage notice calculation slow on batch run",
+            description="Batch escrow shortage calculation times out on large portfolios.",
+            status="In Progress",
+            app_hint="escrow",
+        ),
+    ]
+    mrs = [
+        MergeRequestRecord(
+            id="MR-901",
+            title="Optimize escrow annual analysis batch query",
+            description="Standalone performance refactor with no Jira key.",
+            state="opened",
+            web_url="https://gitlab.example/mr/901",
+            changed_files=("src/escrow/Services/AnnualAnalysisCalculator.cs",),
+        ),
+    ]
+    issue_tracker = MockIssueTrackerProvider(issues)
+    scm = MockScmProvider(mrs)
+    graph_store = FakeGraphStore()
+
+    counts = await ingest_past_experience(
+        issue_tracker,
+        scm,
+        graph_store,
+        include_open=True,
+        include_unlinked_mrs=True,
+    )
+    assert counts["issues"] == 1
+    assert counts["merge_requests"] == 1
+
+    # Default (resolved-only) abstains on open ticket + open standalone MR
+    resolved_only = await find_similar_issues(
+        "Escrow annual analysis batch calculation slow",
+        graph_store=graph_store,
+    )
+    assert resolved_only.abstained is True
+
+    # With include_open=True & include_standalone_mrs=True, both the in-progress ticket and standalone MR surface
+    any_combo = await find_similar_issues(
+        "Escrow annual analysis batch calculation slow",
+        graph_store=graph_store,
+        include_open=True,
+        include_standalone_mrs=True,
+    )
+    assert any_combo.abstained is False
+    keys = {m.issue_key: m for m in any_combo.results}
+    assert "ESC-509" in keys
+    assert keys["ESC-509"].status == "In Progress"
+    assert keys["ESC-509"].entry_type == "issue"
+    assert "MR-901" in keys
+    assert keys["MR-901"].status == "opened"
+    assert keys["MR-901"].entry_type == "merge_request"
+    assert "gitlab:MR-901" in keys["MR-901"].citations
+    assert "eakg:escrow/annual-analysis" in keys["MR-901"].citations
