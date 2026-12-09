@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Knowledge Platform — Organisational Vision</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #eff6ff;
+      --teal: #0f766e;
+      --teal-light: #f0fdfa;
+      --amber: #b45309;
+      --amber-light: #fffbeb;
+      --purple: #6d28d9;
+      --purple-light: #f5f3ff;
+      --rose: #be123c;
+      --rose-light: #fff1f2;
+      --green: #15803d;
+      --green-light: #f0fdf4;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 10px 28px rgba(15, 23, 42, 0.09);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --nav-width: 270px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Progress bar */
+    #reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--teal));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--nav-width);
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+      overflow-y: auto;
+      z-index: 900;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary-dark), var(--teal));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .toc-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+      margin: 14px 0 8px 10px;
+    }
+
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc-list a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toc-list a:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .toc-list a.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .toc-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--ink-soft);
+      min-width: 24px;
+      text-align: center;
+    }
+
+    .toc-list a.active .toc-badge {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .toc-sub {
+      list-style: none;
+      padding-left: 26px;
+      margin: 2px 0 6px;
+    }
+
+    .toc-sub a {
+      font-size: 12.5px;
+      padding: 4px 10px;
+      color: var(--ink-soft);
+    }
+
+    /* Mobile header */
+    .mobile-header {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 850;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-btn {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      z-index: 880;
+    }
+
+    /* Main content */
+    .main {
+      margin-left: var(--nav-width);
+      flex: 1;
+      min-width: 0;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 40px 36px 96px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 48px 44px;
+      margin-bottom: 44px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e0f2fe;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-lead {
+      font-size: 18px;
+      line-height: 1.6;
+      color: #e2e8f0;
+      max-width: 720px;
+      margin: 0 0 26px;
+    }
+
+    .central-message {
+      background: rgba(255, 255, 255, 0.11);
+      border-left: 4px solid #38bdf8;
+      padding: 16px 20px;
+      border-radius: 0 10px 10px 0;
+      font-size: 16.5px;
+      font-weight: 500;
+      color: #ffffff;
+      margin-bottom: 24px;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hero-pill {
+      font-size: 13px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Section framing */
+    .stage-section {
+      margin-bottom: 58px;
+      scroll-margin-top: 28px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .stage-tag {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 11px;
+      border-radius: 6px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .stage-tag.teal { background: var(--teal-light); color: var(--teal); }
+    .stage-tag.purple { background: var(--purple-light); color: var(--purple); }
+    .stage-tag.green { background: var(--green-light); color: var(--green); }
+    .stage-tag.amber { background: var(--amber-light); color: var(--amber); }
+
+    h2 {
+      font-size: clamp(24px, 3vw, 30px);
+      line-height: 1.25;
+      margin: 0 0 14px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      font-size: 20px;
+      line-height: 1.35;
+      margin: 30px 0 10px;
+      font-weight: 700;
+      color: var(--ink);
+      scroll-margin-top: 28px;
+    }
+
+    h4 {
+      font-size: 16.5px;
+      margin: 0 0 6px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 15px;
+      color: var(--ink-muted);
+    }
+
+    .lead-p {
+      font-size: 17.5px;
+      color: var(--ink);
+      font-weight: 450;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin: 20px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin: 20px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--primary-light);
+      border-color: #bfdbfe;
+    }
+
+    .callout.teal {
+      background: var(--teal-light);
+      border-color: #99f6e4;
+    }
+
+    .callout.warn {
+      background: var(--amber-light);
+      border-color: #fde68a;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 6px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .callout p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Term spotlight box (plain-English 3-part explanation) */
+    .term-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+      margin: 18px 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .term-box-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .term-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .term-aka {
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .term-row {
+      margin: 6px 0;
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    .term-row strong {
+      color: var(--ink);
+    }
+
+    /* Diagram frames */
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin: 26px 0;
+      box-shadow: var(--shadow-md);
+    }
+
+    .diagram-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .diagram-num {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .diagram-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .diagram-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .diagram-svg-wrap svg {
+      display: block;
+      width: 100%;
+      min-width: 600px;
+      height: auto;
+    }
+
+    .diagram-caption {
+      margin: 12px 0 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+    }
+
+    /* Status badges (Exists / Being Built / Future) */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .status-exists {
+      background: var(--green-light);
+      color: var(--green);
+      border: 1px solid #bbf7d0;
+    }
+
+    .status-building {
+      background: var(--amber-light);
+      color: var(--amber);
+      border: 1px solid #fde68a;
+    }
+
+    .status-future {
+      background: var(--purple-light);
+      color: var(--purple);
+      border: 1px solid #ddd6fe;
+    }
+
+    /* Stepper / 7-stage list */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 22px 0;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .step-item:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Interactive Before/After Switcher */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .compare-box {
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .compare-before {
+      background: #fff7f7;
+      border-color: #fecdd3;
+    }
+
+    .compare-after {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .compare-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .compare-before .compare-label { color: var(--rose); }
+    .compare-after .compare-label { color: var(--green); }
+
+    /* Guard pillars */
+    .guard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 22px 0;
+    }
+
+    .guard-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .guard-card h4 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+    }
+
+    .guard-card p {
+      font-size: 14.5px;
+      margin-bottom: 8px;
+    }
+
+    .guard-example {
+      font-size: 13.5px;
+      background: var(--surface-alt);
+      padding: 9px 12px;
+      border-radius: 7px;
+      color: var(--ink-muted);
+    }
+
+    /* Glossary */
+    .glossary-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 0;
+    }
+
+    .glossary-search {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font-size: 14.5px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .glossary-search:focus {
+      outline: 2px solid var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-alt);
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .glossary-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .glossary-trigger {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 15px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .glossary-trigger:hover {
+      background: #f8fafc;
+    }
+
+    .glossary-term {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .glossary-oneliner {
+      font-size: 14px;
+      color: var(--ink-muted);
+      font-weight: 400;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .glossary-chevron {
+      font-size: 18px;
+      color: var(--ink-soft);
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    .glossary-item.open .glossary-chevron {
+      transform: rotate(180deg);
+    }
+
+    .glossary-panel {
+      display: none;
+      padding: 0 18px 16px;
+      border-top: 1px solid var(--border);
+      background: #fcfdff;
+    }
+
+    .glossary-item.open .glossary-panel {
+      display: block;
+    }
+
+    .glossary-panel p {
+      margin: 10px 0 0;
+      font-size: 14.5px;
+    }
+
+    /* Progressive Disclosure: Technical details */
+    details.tech-details {
+      margin: 14px 0 18px;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #334155;
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    details.tech-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+      background: #f1f5f9;
+      transition: background 0.15s;
+    }
+
+    details.tech-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.tech-details summary:hover {
+      background: #e2e8f0;
+    }
+
+    .tech-summary-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tech-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .tech-chevron {
+      font-size: 14px;
+      color: #475569;
+      transition: transform 0.2s;
+    }
+
+    details.tech-details[open] .tech-chevron {
+      transform: rotate(180deg);
+    }
+
+    .tech-body {
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--ink-muted);
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .tech-body p {
+      font-size: 14px;
+      margin: 0 0 10px;
+    }
+
+    .tech-body p:last-child,
+    .tech-body ul:last-child {
+      margin-bottom: 0;
+    }
+
+    .tech-body ul {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+    }
+
+    .tech-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .sidebar-tech-toggle {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-tech-btn {
+      width: 100%;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s;
+    }
+
+    .sidebar-tech-btn:hover {
+      background: #e2e8f0;
+    }
+
+    /* Footer */
+    .doc-footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-overlay.open {
+        display: block;
+      }
+      .mobile-header {
+        display: flex;
+      }
+      .main {
+        margin-left: 0;
+      }
+      .container {
+        padding: 26px 20px 72px;
+      }
+      .hero {
+        padding: 32px 24px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .grid-2, .grid-3, .compare-grid, .guard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .sidebar, .mobile-header, #reading-progress, .glossary-controls {
+        display: none !important;
+      }
+      .main {
+        margin-left: 0;
+      }
+      .glossary-panel {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-progress" aria-hidden="true"></div>
+
+  <header class="mobile-header">
+    <div style="font-weight:700;font-size:15px;">Enterprise Knowledge Platform</div>
+    <button class="menu-btn" id="menu-toggle" type="button" aria-label="Open navigation">Menu</button>
+  </header>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Table of Contents">
+      <div class="brand">
+        <div class="brand-mark">EK</div>
+        <div class="brand-text">
+          Enterprise Knowledge Platform
+          <span class="brand-sub">Organisational Vision Brief</span>
+        </div>
+      </div>
+
+      <div class="toc-label">Story Stages</div>
+      <ul class="toc-list">
+        <li><a href="#why"><span class="toc-badge">1</span> The Why: The Problem</a></li>
+        <li><a href="#what"><span class="toc-badge">2</span> The What: Our Vision</a></li>
+        <li>
+          <a href="#how"><span class="toc-badge">3</span> The How: Architecture</a>
+          <ul class="toc-sub">
+            <li><a href="#how-steps">7-Step Journey</a></li>
+            <li><a href="#how-pipelines">Specialised Pipelines</a></li>
+            <li><a href="#how-serving">Serving via APIs &amp; MCP</a></li>
+          </ul>
+        </li>
+        <li><a href="#get"><span class="toc-badge">4</span> The Get: Practical Value</a></li>
+        <li><a href="#guard"><span class="toc-badge">5</span> The Guard: Trust &amp; Security</a></li>
+      </ul>
+
+      <div class="toc-label">Reference</div>
+      <ul class="toc-list">
+        <li><a href="#roadmap"><span class="toc-badge">•</span> What Exists vs. Next</a></li>
+        <li><a href="#glossary"><span class="toc-badge">A–Z</span> Plain-English Glossary</a></li>
+      </ul>
+
+      <div class="sidebar-tech-toggle">
+        <button type="button" class="sidebar-tech-btn" id="toggle-all-tech">Show All Technical Details</button>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="container">
+        <!-- HERO -->
+        <section class="hero" id="top">
+          <span class="hero-eyebrow">Organisational Vision Document</span>
+          <h1>Connecting What Our Organisation Knows</h1>
+          <p class="hero-lead">
+            Every day, teams across our organisation solve hard problems, build software, write policies, and answer customer questions. Yet the knowledge behind that work is trapped in separate tools. This document explains—in plain English—why that happens, what we are building to fix it, and how it helps everyone work smarter.
+          </p>
+          <div class="central-message">
+            “We transform distributed organisational data into connected, meaningful, trustworthy and reusable knowledge, enabling people, applications and AI systems to understand how everything in the organisation relates.”
+          </div>
+          <div class="hero-pills">
+            <span class="hero-pill">Plain English for business readers</span>
+            <span class="hero-pill">Expandable “Technical details” for architects &amp; devs</span>
+            <span class="hero-pill">8 visual architecture diagrams</span>
+          </div>
+        </section>
+
+        <!-- STAGE 1: THE WHY -->
+        <section class="stage-section" id="why">
+          <div class="stage-header">
+            <span class="stage-tag">Stage 1 · The Why</span>
+          </div>
+          <h2>Why Do We Need This?</h2>
+          <p class="lead-p">
+            Our organisation already has a huge amount of valuable information. The problem is not a lack of data—the problem is that our data lives in separate islands that cannot talk to each other.
+          </p>
+
+          <p>
+            Think about where a normal day’s work gets recorded:
+          </p>
+
+          <div class="grid-3">
+            <div class="card">
+              <h4>Jira</h4>
+              <p style="margin:0;font-size:14.5px;">Contains bug reports, feature requests, comments, and project history.</p>
+            </div>
+            <div class="card">
+              <h4>GitLab</h4>
+              <p style="margin:0;font-size:14.5px;">Contains source code, code changes, merge requests, and technical fixes.</p>
+            </div>
+            <div class="card">
+              <h4>Databases</h4>
+              <p style="margin:0;font-size:14.5px;">Contain core business records, accounts, transactions, and operational state.</p>
+            </div>
+            <div class="card">
+              <h4>Documents &amp; Wikis</h4>
+              <p style="margin:0;font-size:14.5px;">Contain business policies, standard operating procedures (SOPs), and rules.</p>
+            </div>
+            <div class="card">
+              <h4>Applications &amp; APIs</h4>
+              <p style="margin:0;font-size:14.5px;">Contain the live software services that actually perform business actions.</p>
+            </div>
+            <div class="card" style="background:var(--primary-light);border-color:#bfdbfe;">
+              <h4>The Hidden Reality</h4>
+              <p style="margin:0;font-size:14.5px;">In real life, all five belong to the <strong>same story</strong>—but our tools store them apart.</p>
+            </div>
+          </div>
+
+          <h3>Why searching each system one by one is not enough</h3>
+          <p>
+            Keyword search can find a document that mentions a word, or a ticket with a matching title. But keyword search does not understand <em>connections</em>. It cannot tell you that a policy in a Word document is enforced by a specific software endpoint, which was fixed in a specific GitLab merge request after a Jira bug six months ago.
+          </p>
+          <p>
+            Because those links are invisible, people spend hours asking colleagues in chat, reading old tickets, or re-investigating problems that another team already solved. Even worse, AI tools without these connections either miss the full picture or guess.
+          </p>
+
+          <!-- DIAGRAM 1 -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 1</span>
+              <h4 class="diagram-title">The Organisational Data Fragmentation Problem</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram showing five separate data silos with a person and AI assistant unable to see connections between them">
+                <defs>
+                  <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                  </marker>
+                </defs>
+                <!-- 5 Silos -->
+                <rect x="20" y="24" width="140" height="78" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+                <text x="90" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Jira</text>
+                <text x="90" y="72" text-anchor="middle" font-size="11.5" fill="#475569">Bugs &amp; history</text>
+
+                <rect x="180" y="24" width="140" height="78" rx="10" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
+                <text x="250" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#9a3412">GitLab</text>
+                <text x="250" y="72" text-anchor="middle" font-size="11.5" fill="#475569">Code &amp; fixes</text>
+
+                <rect x="340" y="24" width="140" height="78" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+                <text x="410" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Databases</text>
+                <text x="410" y="72" text-anchor="middle" font-size="11.5" fill="#475569">Business records</text>
+
+                <rect x="500" y="24" width="140" height="78" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+                <text x="570" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#5b21b6">Documents</text>
+                <text x="570" y="72" text-anchor="middle" font-size="11.5" fill="#475569">Policies &amp; SOPs</text>
+
+                <rect x="660" y="24" width="140" height="78" rx="10" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
+                <text x="730" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">Apps &amp; APIs</text>
+                <text x="730" y="72" text-anchor="middle" font-size="11.5" fill="#475569">Live capabilities</text>
+
+                <!-- Broken links -->
+                <text x="170" y="66" text-anchor="middle" font-size="16" font-weight="700" fill="#cbd5e1">≠</text>
+                <text x="330" y="66" text-anchor="middle" font-size="16" font-weight="700" fill="#cbd5e1">≠</text>
+                <text x="490" y="66" text-anchor="middle" font-size="16" font-weight="700" fill="#cbd5e1">≠</text>
+                <text x="650" y="66" text-anchor="middle" font-size="16" font-weight="700" fill="#cbd5e1">≠</text>
+
+                <!-- Dashed manual searches -->
+                <line x1="90" y1="106" x2="360" y2="195" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrow-muted)"/>
+                <line x1="250" y1="106" x2="385" y2="195" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrow-muted)"/>
+                <line x1="410" y1="106" x2="410" y2="195" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrow-muted)"/>
+                <line x1="570" y1="106" x2="435" y2="195" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrow-muted)"/>
+                <line x1="730" y1="106" x2="460" y2="195" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,5" marker-end="url(#arrow-muted)"/>
+
+                <!-- Person / AI box -->
+                <rect x="230" y="200" width="360" height="78" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+                <text x="410" y="228" text-anchor="middle" font-size="14.5" font-weight="700" fill="#9f1239">People &amp; AI Assistants Today</text>
+                <text x="410" y="250" text-anchor="middle" font-size="12" fill="#475569">Must search 5 separate tools and piece the story together by hand.</text>
+                <text x="410" y="267" text-anchor="middle" font-size="11.5" fill="#be123c">Slow investigation · Repeated work · Missing context</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> Our five core systems hold pieces of the same puzzle, but because they are not linked together, both staff and AI tools have to search each silo separately and guess how the pieces fit.
+            </p>
+          </div>
+
+          <h3>A relatable example: The “Escrow Rounding” problem</h3>
+          <p>
+            Imagine an operations analyst notices that an escrow account balance is off by two cents. To understand and fix that single issue, five different systems are actually involved:
+          </p>
+          <div class="card">
+            <ul style="margin:0;padding-left:20px;color:var(--ink-muted);">
+              <li><strong>Business Capability:</strong> It belongs to <em>Escrow Account Management</em>, governed by a written rounding policy in our SOP documents.</li>
+              <li><strong>API:</strong> A live service endpoint (<code>GET /escrow/summary</code>) returns that balance to the screen.</li>
+              <li><strong>Code Component:</strong> A specific calculation method inside the Escrow software service computes the number.</li>
+              <li><strong>GitLab Fix:</strong> Six months ago, a developer submitted a GitLab merge request fixing a similar rounding edge case in that exact method.</li>
+              <li><strong>Jira Issue:</strong> That fix was triggered by a past Jira bug ticket where the team documented the root cause.</li>
+            </ul>
+          </div>
+          <p>
+            Without connected knowledge, the analyst and engineer start from zero. With connected knowledge, they immediately see the chain linking the capability, the policy, the API, the code, the past bug, and its proven fix.
+          </p>
+
+          <!-- DIAGRAM 2 -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 2</span>
+              <h4 class="diagram-title">How Disconnected Information Becomes Connected Knowledge</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Chain connecting a Jira issue to a GitLab fix, a code component, an API, and a business capability">
+                <defs>
+                  <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+                  </marker>
+                </defs>
+                <!-- Node 1 -->
+                <rect x="15" y="48" width="132" height="96" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+                <text x="81" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">JIRA ISSUE</text>
+                <text x="81" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">ESC-412</text>
+                <text x="81" y="114" text-anchor="middle" font-size="11" fill="#475569">2-cent rounding</text>
+                <text x="81" y="128" text-anchor="middle" font-size="11" fill="#475569">discrepancy</text>
+
+                <line x1="147" y1="96" x2="174" y2="96" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+                <text x="160" y="84" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">fixed by</text>
+
+                <!-- Node 2 -->
+                <rect x="178" y="48" width="132" height="96" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="1.5"/>
+                <text x="244" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">GITLAB FIX</text>
+                <text x="244" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">MR !184</text>
+                <text x="244" y="114" text-anchor="middle" font-size="11" fill="#475569">Updated decimal</text>
+                <text x="244" y="128" text-anchor="middle" font-size="11" fill="#475569">rounding rule</text>
+
+                <line x1="310" y1="96" x2="337" y2="96" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+                <text x="323" y="84" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">modifies</text>
+
+                <!-- Node 3 -->
+                <rect x="341" y="48" width="138" height="96" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+                <text x="410" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">CODE COMPONENT</text>
+                <text x="410" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">EscrowCalculator</text>
+                <text x="410" y="114" text-anchor="middle" font-size="11" fill="#475569">Computes monthly</text>
+                <text x="410" y="128" text-anchor="middle" font-size="11" fill="#475569">escrow balance</text>
+
+                <line x1="479" y1="96" x2="506" y2="96" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+                <text x="492" y="84" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">exposes</text>
+
+                <!-- Node 4 -->
+                <rect x="510" y="48" width="132" height="96" rx="10" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+                <text x="576" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">LIVE API</text>
+                <text x="576" y="96" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">GET /escrow/summary</text>
+                <text x="576" y="114" text-anchor="middle" font-size="11" fill="#475569">Used by staff &amp;</text>
+                <text x="576" y="128" text-anchor="middle" font-size="11" fill="#475569">agent tools</text>
+
+                <line x1="642" y1="96" x2="669" y2="96" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+                <text x="655" y="84" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1d4ed8">supports</text>
+
+                <!-- Node 5 -->
+                <rect x="673" y="48" width="132" height="96" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="739" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">CAPABILITY</text>
+                <text x="739" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Escrow Mgmt</text>
+                <text x="739" y="114" text-anchor="middle" font-size="11" fill="#475569">Governed by</text>
+                <text x="739" y="128" text-anchor="middle" font-size="11" fill="#475569">Escrow SOP</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> When we connect the dots, a customer-facing symptom can be traced straight through the API, code, past fix, and original bug—and tied back to the business capability and policy that own it.
+            </p>
+          </div>
+        </section>
+
+        <!-- STAGE 2: THE WHAT -->
+        <section class="stage-section" id="what">
+          <div class="stage-header">
+            <span class="stage-tag teal">Stage 2 · The What</span>
+          </div>
+          <h2>What Are We Building?</h2>
+          <p class="lead-p">
+            We are building an <strong>Enterprise Knowledge Platform</strong>—a shared brain for the organisation that turns scattered records into clear, connected, and verifiable knowledge.
+          </p>
+          <p>
+            Instead of replacing Jira, GitLab, or our document repositories, the platform reads from them, pulls out the important facts, agrees on what words mean, and maps how everything relates. To understand how it works, you only need four simple ideas.
+          </p>
+
+          <!-- 4 Plain-English Term Boxes -->
+          <div class="term-box">
+            <div class="term-box-header">
+              <span class="term-name">1. Entity</span>
+              <span class="term-aka">Think of it as a “noun”</span>
+            </div>
+            <div class="term-row"><strong>In simple words:</strong> A specific, identifiable thing in our organisation—like a person’s role, a software service, a policy document, or a bug ticket.</div>
+            <div class="term-row"><strong>Why it matters:</strong> If we don’t give each thing a clear identity, we can’t attach facts to it or tell two similar-sounding things apart.</div>
+            <div class="term-row"><strong>Example:</strong> The <em>Escrow Service</em> application, <em>Jira Ticket ESC-412</em>, and the <em>Escrow Rounding Policy</em> are each separate entities.</div>
+          </div>
+
+          <div class="term-box" style="border-left-color:var(--teal);">
+            <div class="term-box-header">
+              <span class="term-name">2. Relationship</span>
+              <span class="term-aka">Think of it as a “verb”</span>
+            </div>
+            <div class="term-row"><strong>In simple words:</strong> A meaningful link that explains how two entities connect to each other.</div>
+            <div class="term-row"><strong>Why it matters:</strong> Isolated facts aren’t enough; relationships are what let you trace cause, impact, and ownership across systems.</div>
+            <div class="term-row"><strong>Example:</strong> <em>GitLab MR !184</em> <strong>→ fixed →</strong> <em>Jira Ticket ESC-412</em>, and <em>Escrow Service</em> <strong>→ implements →</strong> <em>Escrow Management</em>.</div>
+          </div>
+
+          <div class="term-box" style="border-left-color:var(--purple);">
+            <div class="term-box-header">
+              <span class="term-name">3. Knowledge Graph</span>
+              <span class="term-aka">A connected map of entities and relationships</span>
+            </div>
+            <div class="term-row"><strong>In simple words:</strong> A network where entities are the dots and relationships are the labelled arrows connecting them.</div>
+            <div class="term-row"><strong>Why it matters:</strong> Unlike a flat spreadsheet or a folder of documents, a Knowledge Graph lets people and AI follow chains of connections in seconds—such as “if I change this API, which business processes are affected?”</div>
+            <div class="term-row"><strong>Example:</strong> Think of a city transit map: stations are entities, train lines are relationships, and the whole map lets you plan any journey.</div>
+          </div>
+
+          <div class="term-box" style="border-left-color:var(--amber);">
+            <div class="term-box-header">
+              <span class="term-name">4. Ontology &amp; Common Business Vocabulary</span>
+              <span class="term-aka">The shared rulebook of meanings</span>
+            </div>
+            <div class="term-row"><strong>In simple words:</strong> A shared dictionary and rulebook that defines what terms mean in our organisation and how different types of things are allowed to connect.</div>
+            <div class="term-row"><strong>Why it matters:</strong> Different teams often use different words for the same thing (or the same word for different things!). Without a shared vocabulary, a Knowledge Graph becomes messy and unreliable.</div>
+            <div class="term-row"><strong>Example:</strong> In Loan Servicing, “Escrow” means funds held for taxes and insurance, whereas in Legal it might mean a contract hold. Our platform records both meanings with their context so nobody confuses them.</div>
+          </div>
+
+          <h3>Raw Data vs. Extracted Knowledge vs. Connected Knowledge</h3>
+          <p>
+            To see the difference our platform makes, compare what happens at three levels of maturity:
+          </p>
+
+          <!-- DIAGRAM 3 -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 3</span>
+              <h4 class="diagram-title">From Raw Data to Connected Knowledge</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 245" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three-stage comparison: Raw Data, Extracted Knowledge, and Connected Knowledge">
+                <defs>
+                  <marker id="arrow-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                  </marker>
+                </defs>
+                <!-- Col 1 -->
+                <rect x="16" y="20" width="236" height="205" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                <rect x="16" y="20" width="236" height="36" rx="12" fill="#e2e8f0"/>
+                <text x="134" y="43" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">1. Raw Data</text>
+                <text x="32" y="80" font-size="12" font-weight="600" fill="#475569">Unstructured text &amp; files:</text>
+                <rect x="30" y="92" width="208" height="114" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="42" y="114" font-size="11.5" fill="#64748b">“Ticket ESC-412: Balance off</text>
+                <text x="42" y="131" font-size="11.5" fill="#64748b">by $0.02 when running monthly</text>
+                <text x="42" y="148" font-size="11.5" fill="#64748b">escrow job. Fixed in MR !184.”</text>
+                <text x="42" y="182" font-size="11" font-weight="600" fill="#be123c">Hard for systems to query</text>
+
+                <line x1="256" y1="122" x2="284" y2="122" stroke="#475569" stroke-width="2" marker-end="url(#arrow-dark)"/>
+
+                <!-- Col 2 -->
+                <rect x="290" y="20" width="236" height="205" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+                <rect x="290" y="20" width="236" height="36" rx="12" fill="#bfdbfe"/>
+                <text x="408" y="43" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">2. Extracted Knowledge</text>
+                <text x="306" y="80" font-size="12" font-weight="600" fill="#1e3a8a">Identified facts &amp; items:</text>
+                <rect x="304" y="92" width="208" height="114" rx="8" fill="#ffffff" stroke="#bfdbfe"/>
+                <text x="316" y="114" font-size="11.5" fill="#0f172a">• Bug: ESC-412 (Resolved)</text>
+                <text x="316" y="134" font-size="11.5" fill="#0f172a">• Fix: MR !184</text>
+                <text x="316" y="154" font-size="11.5" fill="#0f172a">• Symptom: $0.02 rounding</text>
+                <text x="316" y="182" font-size="11" font-weight="600" fill="#1d4ed8">Structured, but still local</text>
+
+                <line x1="530" y1="122" x2="558" y2="122" stroke="#475569" stroke-width="2" marker-end="url(#arrow-dark)"/>
+
+                <!-- Col 3 -->
+                <rect x="564" y="20" width="240" height="205" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+                <rect x="564" y="20" width="240" height="36" rx="12" fill="#bbf7d0"/>
+                <text x="684" y="43" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">3. Connected Knowledge</text>
+                <text x="580" y="80" font-size="12" font-weight="600" fill="#166534">Linked across the enterprise:</text>
+                <rect x="578" y="92" width="212" height="114" rx="8" fill="#ffffff" stroke="#bbf7d0"/>
+                <text x="590" y="114" font-size="11.5" fill="#0f172a">ESC-412 → fixedBy → MR !184</text>
+                <text x="590" y="134" font-size="11.5" fill="#0f172a">MR !184 → touches → EscrowApi</text>
+                <text x="590" y="154" font-size="11.5" fill="#0f172a">EscrowApi → serves → Escrow SOP</text>
+                <text x="590" y="182" font-size="11" font-weight="600" fill="#15803d">Reusable across teams &amp; AI</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> Raw data is just text sitting in a tool. Extracted knowledge pulls out the key facts. Connected knowledge links those facts across systems so anyone can answer “how does this relate to everything else?”
+            </p>
+          </div>
+        </section>
+
+        <!-- STAGE 3: THE HOW -->
+        <section class="stage-section" id="how">
+          <div class="stage-header">
+            <span class="stage-tag purple">Stage 3 · The How</span>
+          </div>
+          <h2>How Does It Work?</h2>
+          <p class="lead-p">
+            Turning scattered files into trustworthy, connected knowledge happens in seven clear steps—from reading the original systems to safely serving answers to people and AI tools.
+          </p>
+
+          <!-- DIAGRAM 5 (End-to-end 7-stage overview) -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 4</span>
+              <h4 class="diagram-title">End-to-End Architecture: From Source Data to Usable Knowledge</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 840 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="7-stage pipeline from Data Sources through Extraction, Semantics, Graph Construction, Evidence and Governance, Storage, to Serving">
+                <defs>
+                  <marker id="arrow-pipe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+                  </marker>
+                </defs>
+                <!-- 7 boxes -->
+                <rect x="10" y="34" width="102" height="92" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="61" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">1. SOURCES</text>
+                <text x="61" y="78" text-anchor="middle" font-size="10.5" fill="#64748b">Code, APIs,</text>
+                <text x="61" y="93" text-anchor="middle" font-size="10.5" fill="#64748b">Docs, Jira,</text>
+                <text x="61" y="108" text-anchor="middle" font-size="10.5" fill="#64748b">GitLab</text>
+
+                <line x1="112" y1="80" x2="127" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-pipe)"/>
+
+                <rect x="130" y="34" width="102" height="92" rx="9" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="181" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">2. EXTRACT</text>
+                <text x="181" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Pull entities</text>
+                <text x="181" y="93" text-anchor="middle" font-size="10.5" fill="#475569">&amp; facts with</text>
+                <text x="181" y="108" text-anchor="middle" font-size="10.5" fill="#475569">pipelines</text>
+
+                <line x1="232" y1="80" x2="247" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-pipe)"/>
+
+                <rect x="250" y="34" width="102" height="92" rx="9" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5"/>
+                <text x="301" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">3. MEANING</text>
+                <text x="301" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Vocabulary,</text>
+                <text x="301" y="93" text-anchor="middle" font-size="10.5" fill="#475569">Taxonomy,</text>
+                <text x="301" y="108" text-anchor="middle" font-size="10.5" fill="#475569">Ontology</text>
+
+                <line x1="352" y1="80" x2="367" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-pipe)"/>
+
+                <rect x="370" y="34" width="102" height="92" rx="9" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.5"/>
+                <text x="421" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">4. CONNECT</text>
+                <text x="421" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Build the</text>
+                <text x="421" y="93" text-anchor="middle" font-size="10.5" fill="#475569">Knowledge</text>
+                <text x="421" y="108" text-anchor="middle" font-size="10.5" fill="#475569">Graph</text>
+
+                <line x1="472" y1="80" x2="487" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-pipe)"/>
+
+                <rect x="490" y="34" width="102" height="92" rx="9" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.5"/>
+                <text x="541" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">5. GOVERN</text>
+                <text x="541" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Evidence,</text>
+                <text x="541" y="93" text-anchor="middle" font-size="10.5" fill="#475569">checks &amp;</text>
+                <text x="541" y="108" text-anchor="middle" font-size="10.5" fill="#475569">human review</text>
+
+                <line x1="592" y1="80" x2="607" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-pipe)"/>
+
+                <rect x="610" y="34" width="102" height="92" rx="9" fill="#f0fdf4" stroke="#4ade80" stroke-width="1.5"/>
+                <text x="661" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">6. STORE</text>
+                <text x="661" y="78" text-anchor="middle" font-size="10.5" fill="#475569">Graph DB &amp;</text>
+                <text x="661" y="93" text-anchor="middle" font-size="10.5" fill="#475569">meaning-based</text>
+                <text x="661" y="108" text-anchor="middle" font-size="10.5" fill="#475569">search</text>
+
+                <line x1="712" y1="80" x2="727" y2="80" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arrow-pipe)"/>
+
+                <rect x="730" y="34" width="100" height="92" rx="9" fill="#1e3a8a" stroke="#1e3a8a" stroke-width="1.5"/>
+                <text x="780" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#93c5fd">7. SERVE</text>
+                <text x="780" y="78" text-anchor="middle" font-size="10.5" fill="#ffffff">APIs, MCP</text>
+                <text x="780" y="93" text-anchor="middle" font-size="10.5" fill="#ffffff">&amp; AI with</text>
+                <text x="780" y="108" text-anchor="middle" font-size="10.5" fill="#ffffff">citations</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> Knowledge moves left to right—starting as raw data in everyday tools, getting cleaned, standardised, verified by humans, stored, and finally served safely to apps and AI assistants.
+            </p>
+            <details class="tech-details">
+              <summary>
+                <span class="tech-summary-left"><span class="tech-badge">Architects &amp; Devs</span> Technical details: Workspace &amp; Provider Architecture</span>
+                <span class="tech-chevron">▾</span>
+              </summary>
+              <div class="tech-body">
+                <p>The platform is structured as a Python 3.11 <code>uv</code> workspace (<code>projects/LoanOps.*</code>) designed to run identically locally (Ollama + pgvector/Qdrant + local files/Postgres) and on AWS (Bedrock + pgvector on RDS) via environment-variable configuration in <code>packages/common/settings.py</code>.</p>
+                <ul>
+                  <li><strong>Provider Abstraction (<code>LoanOps.Common</code>):</strong> Every external dependency (chat, embeddings, vector store, graph store, PII, secrets, credential broker, agent runtime) is defined as a <code>typing.Protocol</code> in <code>packages/common/providers/</code> and resolved via factory functions (e.g. <code>get_graph_store()</code>, <code>get_vector_store_provider()</code>, <code>get_credential_broker()</code>). Domain packages never import vendor SDKs directly.</li>
+                  <li><strong>API &amp; Runtime:</strong> FastAPI (<code>LoanOps.AgentApi</code>) exposes <code>/chat</code>, <code>/health</code>, and <code>/mcp/tools</code>; orchestration runs through <code>LoanOps.AgentCore</code>.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+
+          <h3 id="how-steps">The 7-Step Journey in Detail</h3>
+
+          <div class="step-list">
+            <div class="step-item">
+              <div class="step-num">1</div>
+              <div class="step-body">
+                <h4>Data Sources — Where organisational information lives</h4>
+                <p>Everything starts in the systems teams already use: source code repositories, API specifications, policy and procedure documents (SOPs), Jira issue trackers, and GitLab merge requests. We read from them without disrupting how teams work.</p>
+                <p><em>Example:</em> Our Escrow software repo, its OpenAPI specification, and the “Escrow Account Maintenance” SOP document.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">2</div>
+              <div class="step-body">
+                <h4>Knowledge Extraction — Pulling out meaningful facts</h4>
+                <p>Specialised reader programs scan each type of source and pull out structured facts—such as which software endpoints exist, which steps a business procedure requires, or what root cause was recorded in a resolved bug.</p>
+                <p><em>Example:</em> A code scanner reads the Escrow service and extracts <code>GET /escrow/summary</code>, while a document reader extracts the steps and roles from the Escrow SOP.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">3</div>
+              <div class="step-body">
+                <h4>Semantic Foundation — Agreeing on what words mean</h4>
+                <p>Before connecting facts from different systems, we align them to a shared language. We do this in four progressive layers—moving from a simple word list all the way to a formal rulebook (our Ontology).</p>
+                <p><em>Example:</em> Ensuring “Escrow Account”, “Escrow Balance”, and “Impound Account” are recognised as related terms rather than treated as unrelated strangers.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">4</div>
+              <div class="step-body">
+                <h4>Knowledge Graph Construction — Connecting entities with relationships</h4>
+                <p>Now we place the entities into our Knowledge Graph and draw labelled links between them, using a standard open format called <strong>RDF</strong> (a simple “Subject → Relationship → Object” way of storing facts so any tool can read them).</p>
+                <p><em>Example:</em> Storing <code>Escrow Service → exposes → GET /escrow/summary</code> and <code>GET /escrow/summary → supports → Escrow Management</code>.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">5</div>
+              <div class="step-body">
+                <h4>Evidence &amp; Governance — Proving and reviewing every link</h4>
+                <p>Every fact in the graph must carry proof of where it came from (such as a file path, line number, or exact quote). Automated checks validate the structure, and important business links wait in a review queue until a human subject-matter expert approves them.</p>
+                <p><em>Example:</em> In our Knowledge Studio interface, a newly extracted business process stays marked as <code>pending_review</code> until a domain reviewer checks the quoted evidence and approves it.</p>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-num">6</div>
+              <div class="step-body">
+                <h4>Knowledge Storage &amp; Retrieval — Saving for fast, smart lookup</h4>
+                <p>Approved knowledge is stored in two complementary ways: a <strong>Graph Store</strong> (to traverse relationships like “what depends on what?”) and <strong>Semantic Search</strong> (which finds results by meaning, even if you don’t use the exact same words as the document).</p>
+                <p><em>Example:</em> Searching for “when is the next payment due?” finds the payment-schedule API even if the technical name is <code>getInstallmentPlan</code>.</p>
+              </div>
+            </div>
+
+            <div class="step-item" id="how-serving">
+              <div class="step-num">7</div>
+              <div class="step-body">
+                <h4>Knowledge Serving — Delivering answers via APIs and MCP</h4>
+                <p>Finally, internal applications and AI assistants access this knowledge through standard APIs and <strong>MCP</strong> (Model Context Protocol—think of it as a universal USB-C plug that lets AI tools safely call approved internal tools and read verified knowledge with citations).</p>
+                <p><em>Example:</em> An engineer’s AI assistant or our Servicing Agent asks the MCP server for Escrow capabilities, receives the approved endpoint and SOP citation, and answers with proof.</p>
+              </div>
+            </div>
+          </div>
+
+          <details class="tech-details">
+            <summary>
+              <span class="tech-summary-left"><span class="tech-badge">Architects &amp; Devs</span> Technical details: Semantic Stack, RDF Storage &amp; Retrieval</span>
+              <span class="tech-chevron">▾</span>
+            </summary>
+            <div class="tech-body">
+              <ul>
+                <li><strong>Semantic Foundation (ADR-036 / ADR-038):</strong> Built on Core Ontology v4.2.0 (<code>ontology.ttl</code>) with W3C <code>org:OrganizationalUnit</code>, <code>skos:definition</code>, and <code>loanops:appliesInContext</code>. Context-aware resolution (<code>concept_resolve.py</code> &amp; <code>GET /ontology/concepts/resolve</code>) returns only approved definitions scoped to the caller’s domain/org unit, with unscoped fallback.</li>
+                <li><strong>No Auto-Merge Guard (ADR-038 Phase 2):</strong> <code>sense_suggestions.py</code> computes embedding distance, context divergence, and evidence overlap for candidate terms, but requires <code>requires_review=True</code> and an explicit human rationale before splitting or merging concepts.</li>
+                <li><strong>Storage &amp; Retrieval:</strong> Structural relationships are stored in <code>GraphStore</code> (RDF/SPARQL), non-graph artifacts in <code>EakgArtifactStore</code> (file or Postgres), and unstructured/API text in vector stores (<code>pgvector</code> / Qdrant) using <code>bge-small-en-v1.5</code> locally. <code>LoanOps.ApiIndex</code> (ADR-024) unifies OpenAPI and EAKG operations for semantic lookup, while <code>LoanOps.Rag</code> / <code>LoanOps.Docs</code> perform hybrid Reciprocal Rank Fusion (RRF) retrieval (ADR-035).</li>
+              </ul>
+            </div>
+          </details>
+
+          <!-- DIAGRAM 4 (Vocabulary -> Taxonomy -> Thesaurus -> Ontology) -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 5</span>
+              <h4 class="diagram-title">The Semantic Foundation: From Word List to Ontology</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four-step progression from Controlled Vocabulary to Taxonomy, Thesaurus, and Ontology">
+                <defs>
+                  <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#6d28d9"/>
+                  </marker>
+                </defs>
+                <!-- Step 1 -->
+                <rect x="16" y="34" width="176" height="162" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="104" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">1. Vocabulary</text>
+                <text x="104" y="79" text-anchor="middle" font-size="11" fill="#64748b">Agreed list of terms</text>
+                <rect x="30" y="94" width="148" height="86" rx="7" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="104" y="116" text-anchor="middle" font-size="11" fill="#0f172a">“Escrow Account”</text>
+                <text x="104" y="135" text-anchor="middle" font-size="11" fill="#0f172a">“Disbursement”</text>
+                <text x="104" y="154" text-anchor="middle" font-size="11" fill="#0f172a">“API Endpoint”</text>
+                <text x="104" y="172" text-anchor="middle" font-size="10.5" fill="#64748b">(No confusion on spelling)</text>
+
+                <line x1="192" y1="115" x2="216" y2="115" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+                <!-- Step 2 -->
+                <rect x="220" y="34" width="176" height="162" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="308" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">2. Taxonomy</text>
+                <text x="308" y="79" text-anchor="middle" font-size="11" fill="#475569">Parent–child categories</text>
+                <rect x="234" y="94" width="148" height="86" rx="7" fill="#ffffff" stroke="#bfdbfe"/>
+                <text x="308" y="116" text-anchor="middle" font-size="11" font-weight="600" fill="#0f172a">Loan Servicing</text>
+                <text x="308" y="135" text-anchor="middle" font-size="11" fill="#475569">└ Escrow Management</text>
+                <text x="308" y="154" text-anchor="middle" font-size="11" fill="#475569">   └ Tax Disbursement</text>
+                <text x="308" y="172" text-anchor="middle" font-size="10.5" fill="#64748b">(Organises by hierarchy)</text>
+
+                <line x1="396" y1="115" x2="420" y2="115" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+                <!-- Step 3 -->
+                <rect x="424" y="34" width="176" height="162" rx="10" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.5"/>
+                <text x="512" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">3. Thesaurus</text>
+                <text x="512" y="79" text-anchor="middle" font-size="11" fill="#475569">Synonyms &amp; context</text>
+                <rect x="438" y="94" width="148" height="86" rx="7" fill="#ffffff" stroke="#99f6e4"/>
+                <text x="512" y="116" text-anchor="middle" font-size="11" fill="#0f172a">“Escrow” ≈ “Impound”</text>
+                <text x="512" y="136" text-anchor="middle" font-size="11" fill="#475569">“MR” = “Merge Request”</text>
+                <text x="512" y="156" text-anchor="middle" font-size="11" fill="#475569">“SOP” = “Procedure”</text>
+                <text x="512" y="172" text-anchor="middle" font-size="10.5" fill="#64748b">(Links different words)</text>
+
+                <line x1="600" y1="115" x2="624" y2="115" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-purple)"/>
+
+                <!-- Step 4 -->
+                <rect x="628" y="34" width="176" height="162" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="716" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">4. Ontology</text>
+                <text x="716" y="79" text-anchor="middle" font-size="11" fill="#475569">Formal rules &amp; links</text>
+                <rect x="642" y="94" width="148" height="86" rx="7" fill="#ffffff" stroke="#ddd6fe"/>
+                <text x="716" y="116" text-anchor="middle" font-size="11" fill="#0f172a">An API <em>belongs to</em></text>
+                <text x="716" y="133" text-anchor="middle" font-size="11" fill="#0f172a">an Application and</text>
+                <text x="716" y="150" text-anchor="middle" font-size="11" fill="#0f172a"><em>supports</em> a Capability.</text>
+                <text x="716" y="172" text-anchor="middle" font-size="10.5" fill="#6d28d9">(Defines how things relate)</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> Each layer adds more clarity. A Vocabulary names the terms, a Taxonomy groups them into folders, a Thesaurus links synonyms, and an Ontology defines the exact rules for how they relate.
+            </p>
+          </div>
+
+          <h3 id="how-pipelines">Specialised Pipelines Working Together</h3>
+          <p>
+            One of the smartest parts of our design is that we do not force every system through a single giant parser. Instead, <strong>specialised pipelines</strong> process each kind of data independently—and then meet in the middle by connecting to the same shared concepts (like a Business Capability or an Application).
+          </p>
+
+          <div class="grid-3">
+            <div class="card">
+              <div style="margin-bottom:8px;"><span class="status-pill status-exists">Already Built</span></div>
+              <h4>EAKG (Code &amp; APIs)</h4>
+              <p style="font-size:14.5px;margin-bottom:0;">
+                Our <strong>Enterprise Application Knowledge Graph (EAKG)</strong> pipeline analyses source code (.NET, Python, Node) and API specs to automatically discover applications, controllers, methods, endpoints, and app-to-app dependencies.
+              </p>
+            </div>
+            <div class="card">
+              <div style="margin-bottom:8px;"><span class="status-pill status-exists">Already Built</span></div>
+              <h4>Documents &amp; Process KG</h4>
+              <p style="font-size:14.5px;margin-bottom:0;">
+                Our document and process pipeline reads policy documents and SOPs to extract business processes, step transitions, roles, and rules—linking them to the capabilities they describe.
+              </p>
+            </div>
+            <div class="card">
+              <div style="margin-bottom:8px;"><span class="status-pill status-building">Being Built</span></div>
+              <h4>Jira &amp; GitLab (Past Experience)</h4>
+              <p style="font-size:14.5px;margin-bottom:0;">
+                Our upcoming Past-Experience pipeline connects resolved Jira bugs, fixing GitLab merge requests, changed files, and quoted root causes to the affected capability in the EAKG.
+              </p>
+            </div>
+          </div>
+
+          <!-- DIAGRAM 6 (Jira, GitLab, EAKG, Documents connecting) -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 6</span>
+              <h4 class="diagram-title">How Independent Pipelines Connect Through Shared Concepts</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three pipelines—EAKG, Documents, and Jira/GitLab—contributing independently to shared concepts in the Enterprise Knowledge Graph">
+                <defs>
+                  <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+                  </marker>
+                </defs>
+                <!-- Left: 3 Pipelines -->
+                <rect x="20" y="20" width="260" height="68" rx="10" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5"/>
+                <text x="36" y="44" font-size="13" font-weight="700" fill="#0f766e">EAKG Pipeline (Exists)</text>
+                <text x="36" y="64" font-size="11.5" fill="#475569">Code + OpenAPI → Apps, Endpoints, Deps</text>
+
+                <rect x="20" y="102" width="260" height="68" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="36" y="126" font-size="13" font-weight="700" fill="#5b21b6">Document Pipeline (Exists)</text>
+                <text x="36" y="146" font-size="11.5" fill="#475569">SOPs &amp; Policies → Processes, Roles, Rules</text>
+
+                <rect x="20" y="184" width="260" height="68" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+                <text x="36" y="208" font-size="13" font-weight="700" fill="#b45309">Jira &amp; GitLab Pipeline (Being Built)</text>
+                <text x="36" y="228" font-size="11.5" fill="#475569">Bugs &amp; MRs → Fixes, Root Causes, Learnings</text>
+
+                <!-- Arrows to center -->
+                <line x1="280" y1="54" x2="365" y2="115" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+                <line x1="280" y1="136" x2="365" y2="136" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+                <line x1="280" y1="218" x2="365" y2="158" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+                <!-- Right: Shared Knowledge Graph Hub -->
+                <rect x="372" y="26" width="428" height="220" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+                <text x="586" y="54" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">Enterprise Knowledge Graph (Shared Hub)</text>
+                <text x="586" y="74" text-anchor="middle" font-size="12" fill="#475569">Pipelines join on shared organisational concepts</text>
+
+                <rect x="396" y="96" width="176" height="58" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+                <text x="484" y="120" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">Business Capability</text>
+                <text x="484" y="138" text-anchor="middle" font-size="11" fill="#475569">e.g., Escrow Management</text>
+
+                <rect x="600" y="96" width="176" height="58" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+                <text x="688" y="120" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">Application / API</text>
+                <text x="688" y="138" text-anchor="middle" font-size="11" fill="#475569">e.g., Escrow.Api</text>
+
+                <rect x="498" y="172" width="176" height="54" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+                <text x="586" y="195" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">Shared Vocabulary</text>
+                <text x="586" y="213" text-anchor="middle" font-size="11" fill="#475569">Ontology &amp; Context Rules</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> Each pipeline stays small and focused on what it knows best. Because all three use the same shared concepts (Capabilities, Applications, and Vocabulary), their outputs snap together automatically.
+            </p>
+            <details class="tech-details">
+              <summary>
+                <span class="tech-summary-left"><span class="tech-badge">Architects &amp; Devs</span> Technical details: Pipeline Components (EAKG, Docs &amp; Past-Experience)</span>
+                <span class="tech-chevron">▾</span>
+              </summary>
+              <div class="tech-body">
+                <ul>
+                  <li><strong>EAKG Pipeline (<code>LoanOps.Eakg</code>, <code>LoanOps.CapabilityKg</code>, <code>LoanOps.Sse</code>):</strong> Uses Roslyn (<code>tools/eakg-dotnet-extract</code>) for .NET controllers &amp; Minimal APIs and <code>tree-sitter</code> for Python (FastAPI/Flask) &amp; Node (Express/Fastify), merged with OpenAPI specs under canonical route identity. ADR-029 adds a gap ledger and LLM investigator backed by a pattern store.</li>
+                  <li><strong>Documents &amp; Process KG (<code>LoanOps.Rag</code>, <code>process_extract.py</code>, <code>process_graph.py</code>):</strong> Header-aware markdown chunker (~600 tokens, 80 overlap) plus rule-based process extraction. Extracted processes remain <code>pending_review</code> until human approval.</li>
+                  <li><strong>Past-Experience Pipeline (Draft spec — <code>feat/past-experience-issue-analysis</code>):</strong> Maps an incoming issue to an EAKG capability, retrieves resolved Jira bugs and linked GitLab merge requests + changed files, and extracts root causes and learnings with a strict verbatim-quote check.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+
+          <!-- DIAGRAM 7 (MCP Consumption) -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 7</span>
+              <h4 class="diagram-title">How Applications and AI Systems Consume Knowledge via MCP</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Users, developer tools, and business apps connecting through the MCP Server and APIs to read verified knowledge and return cited answers">
+                <defs>
+                  <marker id="arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e3a8a"/>
+                  </marker>
+                </defs>
+                <!-- Consumers -->
+                <rect x="18" y="22" width="190" height="50" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="113" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Internal AI Assistant</text>
+                <text x="113" y="61" text-anchor="middle" font-size="11" fill="#64748b">Answers staff questions</text>
+
+                <rect x="18" y="84" width="190" height="50" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="113" y="107" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Developer IDE Tools</text>
+                <text x="113" y="123" text-anchor="middle" font-size="11" fill="#64748b">e.g., Cursor / Coding Agents</text>
+
+                <rect x="18" y="146" width="190" height="50" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="113" y="169" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Internal Dashboards</text>
+                <text x="113" y="185" text-anchor="middle" font-size="11" fill="#64748b">Knowledge Studio &amp; Apps</text>
+
+                <!-- Arrows to MCP -->
+                <line x1="208" y1="47" x2="292" y2="96" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+                <line x1="208" y1="109" x2="292" y2="109" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+                <line x1="208" y1="171" x2="292" y2="122" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
+
+                <!-- MCP Gate -->
+                <rect x="298" y="42" width="210" height="134" rx="12" fill="#1e3a8a" stroke="#1e3a8a"/>
+                <text x="403" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">MCP Server &amp; APIs</text>
+                <text x="403" y="96" text-anchor="middle" font-size="11.5" fill="#bfdbfe">Standardised, read-only</text>
+                <text x="403" y="113" text-anchor="middle" font-size="11.5" fill="#bfdbfe">gateway with safety checks</text>
+                <rect x="322" y="128" width="162" height="32" rx="6" fill="rgba(255,255,255,0.14)"/>
+                <text x="403" y="148" text-anchor="middle" font-size="11" font-weight="600" fill="#e0f2fe">Every answer carries citations</text>
+
+                <line x1="508" y1="109" x2="578" y2="109" stroke="#1e3a8a" stroke-width="2" marker-end="url(#arrow-navy)"/>
+
+                <!-- Knowledge Layer -->
+                <rect x="584" y="34" width="216" height="150" rx="12" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+                <text x="692" y="64" text-anchor="middle" font-size="13.5" font-weight="700" fill="#166534">Verified Knowledge</text>
+                <text x="692" y="90" text-anchor="middle" font-size="11.5" fill="#0f172a">• Knowledge Graph (EAKG + SOPs)</text>
+                <text x="692" y="112" text-anchor="middle" font-size="11.5" fill="#0f172a">• Semantic Document Search</text>
+                <text x="692" y="134" text-anchor="middle" font-size="11.5" fill="#0f172a">• Approved Read-Only APIs</text>
+                <text x="692" y="160" text-anchor="middle" font-size="11" font-weight="600" fill="#15803d">Source-backed &amp; Governed</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> Apps and AI assistants do not poke around randomly in databases. They ask the MCP Server—a single, governed doorway—which returns verified knowledge along with exact source citations (<code>policy:</code>, <code>tool:</code>, or <code>eakg:</code>).
+            </p>
+            <details class="tech-details">
+              <summary>
+                <span class="tech-summary-left"><span class="tech-badge">Architects &amp; Devs</span> Technical details: MCP Server &amp; Tool Execution</span>
+                <span class="tech-chevron">▾</span>
+              </summary>
+              <div class="tech-body">
+                <ul>
+                  <li><strong>Transport &amp; Client:</strong> <code>LoanOps.McpServer</code> exposes Streamable HTTP MCP on port <code>8001</code>; <code>LoanOps.Tools</code> provides <code>McpToolsClient</code> (<code>TOOLS_CLIENT__PROVIDER=mcp</code>).</li>
+                  <li><strong>Core Tools:</strong> <code>search_sse_apis</code> (semantic capability &amp; OpenAPI search), <code>call_sse_api</code> (enforces shared <code>GET</code>-only read policy), <code>search_docs</code>, and <code>query_sop_knowledge</code>.</li>
+                  <li><strong>Observability:</strong> <code>execute_tool</code> emits OpenTelemetry spans/metrics via <code>TelemetryProvider</code> (supporting local Langfuse tracing).</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- STAGE 4: THE GET -->
+        <section class="stage-section" id="get">
+          <div class="stage-header">
+            <span class="stage-tag green">Stage 4 · The Get</span>
+          </div>
+          <h2>What Do We Get From Building This?</h2>
+          <p class="lead-p">
+            The real goal is not to own a Knowledge Graph for its own sake—it is to save time, prevent mistakes, and give both people and AI systems answers they can actually trust.
+          </p>
+
+          <div class="grid-2">
+            <div class="card">
+              <h4>1. Find proven fixes faster</h4>
+              <p style="font-size:14.5px;margin:0;">When a new bug appears, engineers can see past resolved issues affecting the same business capability, along with the exact merge request that fixed it.</p>
+            </div>
+            <div class="card">
+              <h4>2. See application dependencies clearly</h4>
+              <p style="font-size:14.5px;margin:0;">Before changing a service, teams can see which other applications and endpoints call it—reducing surprise outages.</p>
+            </div>
+            <div class="card">
+              <h4>3. Connect changes to business impact</h4>
+              <p style="font-size:14.5px;margin:0;">Product managers and ops teams can immediately see which business capabilities and SOPs are affected by a technical change.</p>
+            </div>
+            <div class="card">
+              <h4>4. Reuse knowledge across teams</h4>
+              <p style="font-size:14.5px;margin:0;">Lessons learned in one squad become discoverable by every squad, cutting down duplicated investigation and tribal knowledge.</p>
+            </div>
+          </div>
+
+          <div class="callout teal">
+            <div class="callout-title">Grounded AI—Not Guessing AI</div>
+            <p>Standard AI chatbots guess from general internet training. By connecting AI assistants to our Enterprise Knowledge Platform, they receive verified, organisation-specific context and must cite the exact policy or system source for every claim.</p>
+          </div>
+
+          <h3>Realistic Before-and-After Examples</h3>
+          <p>Select a scenario below to compare how work happens today versus with the Enterprise Knowledge Platform:</p>
+
+          <div class="tabs" role="tablist" aria-label="Before and after scenarios">
+            <button class="tab-btn active" type="button" data-scenario="incident" role="tab" aria-selected="true">Investigating a Bug</button>
+            <button class="tab-btn" type="button" data-scenario="change" role="tab" aria-selected="false">Planning a Code Change</button>
+            <button class="tab-btn" type="button" data-scenario="ops" role="tab" aria-selected="false">Answering an Ops Question</button>
+          </div>
+
+          <div id="scenario-display" class="compare-grid">
+            <!-- Populated by JS (with default fallback inside) -->
+            <div class="compare-box compare-before">
+              <span class="compare-label">Before (Siloed Systems)</span>
+              <p style="font-size:14.5px;margin:0;">An engineer receives a ticket about an escrow calculation mismatch. They search Jira with guesses, ping three senior developers in chat, read old code files by hand, and spend half a day rediscovering a rounding quirk solved six months earlier.</p>
+            </div>
+            <div class="compare-box compare-after">
+              <span class="compare-label">After (Connected Knowledge)</span>
+              <p style="font-size:14.5px;margin:0;">The platform maps the symptom to the <em>Escrow Management</em> capability, surfaces the past resolved Jira bug, links the fixing GitLab merge request and changed files, and highlights the reviewed root cause—with direct citations in seconds.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE 5: THE GUARD -->
+        <section class="stage-section" id="guard">
+          <div class="stage-header">
+            <span class="stage-tag amber">Stage 5 · The Guard</span>
+          </div>
+          <h2>How Do We Keep Knowledge Trustworthy and Secure?</h2>
+          <p class="lead-p">
+            Connecting data is only half the job. If a Knowledge Graph contains outdated guesses, unverified AI claims, or sensitive data exposed to the wrong person, nobody will trust it.
+          </p>
+
+          <div class="callout warn">
+            <div class="callout-title">Our Core Safety Rule: AI Suggests, Humans Decide</div>
+            <p>AI can read documents, suggest candidate relationships, and draft summaries. However, <strong>AI is never allowed to automatically approve important business relationships or make access-control decisions.</strong> Critical links require verifiable source proof and human sign-off.</p>
+          </div>
+
+          <div class="guard-grid">
+            <div class="guard-card">
+              <h4>1. Evidence — Where did it come from?</h4>
+              <p>Every fact in the graph must point back to its exact source, such as a file path, line number, or verbatim quote.</p>
+              <div class="guard-example"><strong>Example:</strong> An extracted root cause is only saved if the exact quote appears word-for-word in the Jira or GitLab text.</div>
+            </div>
+
+            <div class="guard-card">
+              <h4>2. Provenance — How was it obtained?</h4>
+              <p>We record <em>how</em> and <em>when</em> each piece of knowledge was created—which scanner, model, or human reviewer produced it.</p>
+              <div class="guard-example"><strong>Example:</strong> Knowing whether a link came from a deterministic code parser or an AI suggestion.</div>
+            </div>
+
+            <div class="guard-card">
+              <h4>3. Validation — Is it structurally correct?</h4>
+              <p>Automated rule checks verify that every entry follows our Ontology rules before it is allowed into the main graph.</p>
+              <div class="guard-example"><strong>Example:</strong> Rejecting a record if it claims an API has no owning application, or quarantining incomplete definitions.</div>
+            </div>
+
+            <div class="guard-card">
+              <h4>4. Human Review — Who approves it?</h4>
+              <p>Extracted items carry a review status (such as <code>auto</code> vs. <code>reviewed</code> or <code>pending_review</code>). Unreviewed items are clearly flagged.</p>
+              <div class="guard-example"><strong>Example:</strong> Subject-matter experts review and approve new vocabulary definitions and business processes in Knowledge Studio.</div>
+            </div>
+
+            <div class="guard-card">
+              <h4>5. Access Control — Who can see or use it?</h4>
+              <p>Knowledge queries are strictly read-only in v1, respect role-based permissions, and strip out personally identifiable information (PII).</p>
+              <div class="guard-example"><strong>Example:</strong> Only authorised internal roles can query engineering precedent; external customer roles are denied.</div>
+            </div>
+
+            <div class="guard-card">
+              <h4>6. Data Freshness — Is it still up to date?</h4>
+              <p>Code and policies change. We track timestamps and run freshness checks to flag or sweep stale entries when sources change.</p>
+              <div class="guard-example"><strong>Example:</strong> Detecting when an OpenAPI spec changes and marking older capability index entries for refresh.</div>
+            </div>
+
+            <div class="guard-card" style="grid-column:1 / -1;">
+              <h4>7. Confidence — How certain are we?</h4>
+              <p>When matching past issues or suggesting links, the platform shows a confidence indicator and explains what differs—never pretending a weak guess is a certainty. If no reliable match exists, the system abstains rather than making something up.</p>
+            </div>
+          </div>
+
+          <!-- DIAGRAM 8 (Governance & Security Lifecycle) -->
+          <div class="diagram-card">
+            <div class="diagram-header">
+              <span class="diagram-num">Diagram 8</span>
+              <h4 class="diagram-title">The Governance and Security Lifecycle</h4>
+            </div>
+            <div class="diagram-svg-wrap">
+              <svg viewBox="0 0 820 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Governance lifecycle: Extract and Suggest, Attach Evidence, Automated Validation, Human Review Gate, and Governed Serving with Access Control and Freshness">
+                <defs>
+                  <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+                  </marker>
+                </defs>
+                <rect x="16" y="42" width="138" height="106" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="85" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. Extract / Suggest</text>
+                <text x="85" y="92" text-anchor="middle" font-size="11" fill="#475569">Code parsers or</text>
+                <text x="85" y="108" text-anchor="middle" font-size="11" fill="#475569">AI extract candidates</text>
+                <text x="85" y="130" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">Marked: auto</text>
+
+                <line x1="154" y1="95" x2="177" y2="95" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+                <rect x="181" y="42" width="138" height="106" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5"/>
+                <text x="250" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">2. Attach Proof</text>
+                <text x="250" y="92" text-anchor="middle" font-size="11" fill="#475569">Source ref, exact</text>
+                <text x="250" y="108" text-anchor="middle" font-size="11" fill="#475569">quote &amp; provenance</text>
+                <text x="250" y="130" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">No quote = rejected</text>
+
+                <line x1="319" y1="95" x2="342" y2="95" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+                <rect x="346" y="42" width="138" height="106" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+                <text x="415" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">3. Validate Rules</text>
+                <text x="415" y="92" text-anchor="middle" font-size="11" fill="#475569">Ontology &amp; PII</text>
+                <text x="415" y="108" text-anchor="middle" font-size="11" fill="#475569">safety checks</text>
+                <text x="415" y="130" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">Bad items quarantined</text>
+
+                <line x1="484" y1="95" x2="507" y2="95" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+                <rect x="511" y="42" width="138" height="106" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="580" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5b21b6">4. Human Review</text>
+                <text x="580" y="92" text-anchor="middle" font-size="11" fill="#475569">Domain expert</text>
+                <text x="580" y="108" text-anchor="middle" font-size="11" fill="#475569">approves or rejects</text>
+                <text x="580" y="130" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6d28d9">Becomes: reviewed</text>
+
+                <line x1="649" y1="95" x2="672" y2="95" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+                <rect x="676" y="42" width="128" height="106" rx="10" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+                <text x="740" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#166534">5. Governed Use</text>
+                <text x="740" y="92" text-anchor="middle" font-size="11" fill="#475569">Role access control</text>
+                <text x="740" y="108" text-anchor="middle" font-size="11" fill="#475569">&amp; freshness checks</text>
+                <text x="740" y="130" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803d">Read-only &amp; cited</text>
+              </svg>
+            </div>
+            <p class="diagram-caption">
+              <strong>What this shows:</strong> New facts pass through proof-attachment, automated rule checks, and human review before becoming trusted organisational knowledge—and are protected by access control and freshness monitoring after release.
+            </p>
+            <details class="tech-details">
+              <summary>
+                <span class="tech-summary-left"><span class="tech-badge">Architects &amp; Devs</span> Technical details: Validation Gates, Provenance, RBAC &amp; Eval</span>
+                <span class="tech-chevron">▾</span>
+              </summary>
+              <div class="tech-body">
+                <ul>
+                  <li><strong>Evidence &amp; Verbatim Gate:</strong> Code-derived nodes carry file/line <code>Evidence</code>. For SOPs and Past-Experience extraction, any candidate root cause or learning whose quote does not appear verbatim in the source text is rejected (0% ungrounded claims stored).</li>
+                  <li><strong>Provenance &amp; Validation:</strong> Graphs record PROV-O metadata and run SHACL validation gates (<code>core.shapes.ttl</code>, <code>process_validate.py</code>); invalid candidates are quarantined rather than published.</li>
+                  <li><strong>Human Review &amp; Triage:</strong> Advisory Layer Triage (ADR-037) tags candidates with <code>TriageHint</code>; reviewers approve or reject definitions, sense splits, and process links in Knowledge Studio UI (<code>/releases</code>, <code>/artifact</code>, <code>/kg/graph</code>).</li>
+                  <li><strong>Security &amp; Access Control:</strong> Presidio PII redaction (<code>LoanOps.Safety</code>), strictly read-only tool execution in v1, static <code>CredentialBroker</code> for app tokens (with user-level OBO/RBAC planned), and <code>eakg.read</code> role scoping on precedent queries.</li>
+                  <li><strong>Freshness &amp; Eval Gates:</strong> Pipeline control plane (ADR-033) tracks asset freshness and runs stale sweeps. <code>LoanOps.Eval</code> enforces golden Q&amp;A gates (<code>data/golden.jsonl</code>) with strict citation and abstention requirements—thresholds are never lowered.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- HONEST ROADMAP: BUILT VS BUILDING VS FUTURE -->
+        <section class="stage-section" id="roadmap">
+          <div class="stage-header">
+            <span class="stage-tag">Transparency</span>
+          </div>
+          <h2>Where We Are Today: Built vs. In Progress vs. Future</h2>
+          <p>
+            To keep our vision grounded in reality, here is an honest view of what already works today, what is actively being built, and what remains a future possibility.
+          </p>
+
+          <div class="grid-3">
+            <div class="card">
+              <div style="margin-bottom:10px;"><span class="status-pill status-exists">Already Exists</span></div>
+              <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--ink-muted);">
+                <li><strong>EAKG pipeline</strong> scanning .NET, Python, Node &amp; OpenAPI specs</li>
+                <li><strong>Semantic foundation</strong> (Vocabulary, Taxonomy, Ontology, Context rules)</li>
+                <li><strong>Knowledge Studio UI</strong> for human review &amp; approval</li>
+                <li><strong>Document / Process KG</strong> pilot for SOPs</li>
+                <li><strong>MCP Server &amp; APIs</strong> serving read-only cited knowledge</li>
+                <li><strong>Safety foundations</strong> (PII redaction, evaluation gates, audit logs)</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div style="margin-bottom:10px;"><span class="status-pill status-building">Being Built</span></div>
+              <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--ink-muted);">
+                <li><strong>Past-Experience Issue Analysis</strong> (Jira bugs + GitLab merge requests + quoted root causes)</li>
+                <li><strong>AI-assisted triage benchmarks</strong> (testing advisory classification)</li>
+                <li><strong>Escrow SME review</strong> to move pilot process links to fully approved</li>
+              </ul>
+            </div>
+
+            <div class="card">
+              <div style="margin-bottom:10px;"><span class="status-pill status-future">Future Possibility</span></div>
+              <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--ink-muted);">
+                <li><strong>Live Jira &amp; GitLab connectors</strong> beyond local fixtures</li>
+                <li><strong>Full user-level RBAC</strong> (on-behalf-of permissions at MCP invoke)</li>
+                <li><strong>SonarQube security findings</strong> linked into the graph</li>
+                <li><strong>Additional languages</strong> (e.g., Java, Go) &amp; automated cloud sync</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- GLOSSARY -->
+        <section class="stage-section" id="glossary">
+          <div class="stage-header">
+            <span class="stage-tag teal">Reference</span>
+          </div>
+          <h2>Plain-English Glossary</h2>
+          <p>
+            Click any term below to see a one-sentence explanation, a real-world example, and why it matters to our platform.
+          </p>
+
+          <div class="glossary-controls">
+            <input type="search" id="glossary-search" class="glossary-search" placeholder="Filter glossary terms (e.g. Ontology, MCP, Provenance)..." aria-label="Filter glossary terms" />
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-ghost" id="expand-all">Expand All</button>
+              <button type="button" class="btn-ghost" id="collapse-all">Collapse All</button>
+            </div>
+          </div>
+
+          <div class="glossary-list" id="glossary-list">
+            <!-- Populated cleanly in HTML so it works even without JS, enhanced with JS -->
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Knowledge Graph</span>
+                  <span class="glossary-oneliner">A connected map of real-world things (entities) and how they relate to each other.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Like a city transit map showing stations and the exact lines connecting them.</p>
+                <p><strong>Why it matters:</strong> It lets people and AI follow connections across Jira, GitLab, documents, and APIs instead of searching each tool separately.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Entity</span>
+                  <span class="glossary-oneliner">A specific, identifiable thing in our organisation—such as a service, bug ticket, or policy.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> The “Escrow Service” application or Jira ticket “ESC-412”.</p>
+                <p><strong>Why it matters:</strong> Giving every important thing a clear identity lets us attach facts and links to it reliably.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Relationship</span>
+                  <span class="glossary-oneliner">A labelled connection that explains how two entities are linked.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> “GitLab MR !184 <em>fixed</em> Jira ticket ESC-412.”</p>
+                <p><strong>Why it matters:</strong> Relationships turn isolated facts into traceable answers about cause, ownership, and impact.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Ontology</span>
+                  <span class="glossary-oneliner">A shared rulebook that defines what types of things exist and how they are allowed to connect.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> A rule saying “every API endpoint must belong to an Application, and every Application supports a Business Capability.”</p>
+                <p><strong>Why it matters:</strong> It keeps data consistent across different teams and pipelines so the graph stays clean and trustworthy.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Controlled Vocabulary</span>
+                  <span class="glossary-oneliner">An agreed list of official terms and definitions used across the organisation.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Agreeing on the exact meaning of “Escrow Account” in Loan Servicing versus Legal.</p>
+                <p><strong>Why it matters:</strong> It prevents teams and AI from misunderstanding each other when different departments use similar words.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Taxonomy</span>
+                  <span class="glossary-oneliner">A tree-like hierarchy that groups terms from broad categories down to specific ones.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Loan Servicing → Escrow Management → Tax Disbursement.</p>
+                <p><strong>Why it matters:</strong> It helps people browse capabilities and helps the platform roll up impacts to the right business area.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Thesaurus</span>
+                  <span class="glossary-oneliner">A map of synonyms and related words that points different phrasings to the same meaning.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Knowing that “Impound Account” and “Escrow Account” refer to the same concept in certain contexts.</p>
+                <p><strong>Why it matters:</strong> People find what they need even when they don’t type the exact official term.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">RDF (Resource Description Framework)</span>
+                  <span class="glossary-oneliner">A standard, open way to write down facts as simple three-part statements: Thing → Link → Thing.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Writing <code>EscrowApi → exposes → /escrow/summary</code> in a universal format.</p>
+                <p><strong>Why it matters:</strong> Because it is an open standard, our knowledge is never locked into a single vendor’s database.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">EAKG (Enterprise Application Knowledge Graph)</span>
+                  <span class="glossary-oneliner">Our automated map of internal software applications, APIs, code components, and how they depend on each other.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Scanning our Escrow and Fees codebases to list every live API endpoint and which service calls which.</p>
+                <p><strong>Why it matters:</strong> It gives us an accurate, code-verified inventory of what our software actually does today.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">MCP (Model Context Protocol)</span>
+                  <span class="glossary-oneliner">A universal, standardised doorway that lets AI assistants safely connect to internal tools and verified knowledge.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Like a USB-C port for AI—developer tools and internal assistants plug into one MCP server to look up APIs or policies.</p>
+                <p><strong>Why it matters:</strong> It keeps security, read-only rules, and citations in one place instead of rebuilding custom integrations for every AI app.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Provenance</span>
+                  <span class="glossary-oneliner">The recorded history of where a piece of knowledge came from and how it was created.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> A label showing a fact was extracted from “Escrow SOP v3, page 2” by the document pipeline and approved by a reviewer on Dec 1.</p>
+                <p><strong>Why it matters:</strong> If someone questions an answer, provenance lets us trace it back to the exact source and verify it.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Semantic Search</span>
+                  <span class="glossary-oneliner">Searching by the meaning of a question rather than just matching exact keywords.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Searching “when is my next payment due?” and finding the “Installment Schedule” API even though the word “payment” isn’t in the endpoint name.</p>
+                <p><strong>Why it matters:</strong> Business users and engineers can ask questions in everyday language and still find the right system or policy.</p>
+              </div>
+            </div>
+
+            <div class="glossary-item">
+              <button class="glossary-trigger" type="button" aria-expanded="false">
+                <div>
+                  <span class="glossary-term">Context Graph</span>
+                  <span class="glossary-oneliner">A Knowledge Graph that understands that meanings and rules can change depending on the team, department, or situation.</span>
+                </div>
+                <span class="glossary-chevron">▾</span>
+              </button>
+              <div class="glossary-panel">
+                <p><strong>Simple example:</strong> Knowing that a term has one approved definition in Loan Servicing and a slightly different one in Accounting, without mixing them up.</p>
+                <p><strong>Why it matters:</strong> Real organisations are complex; capturing context prevents false merges and keeps answers accurate for each team.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer class="doc-footer">
+          <span>Enterprise Knowledge Platform · Organisational Vision Brief</span>
+          <span>Self-contained document · Safe for offline viewing &amp; printing</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Reading progress bar
+      const progressBar = document.getElementById("reading-progress");
+      function updateProgress() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // Mobile sidebar toggle
+      const sidebar = document.getElementById("sidebar");
+      const overlay = document.getElementById("sidebar-overlay");
+      const menuBtn = document.getElementById("menu-toggle");
+
+      function closeSidebar() {
+        sidebar.classList.remove("open");
+        overlay.classList.remove("open");
+      }
+
+      if (menuBtn) {
+        menuBtn.addEventListener("click", function () {
+          sidebar.classList.toggle("open");
+          overlay.classList.toggle("open");
+        });
+      }
+      if (overlay) {
+        overlay.addEventListener("click", closeSidebar);
+      }
+
+      // Close mobile menu when clicking a TOC link
+      const tocLinks = document.querySelectorAll(".toc-list a");
+      tocLinks.forEach(function (link) {
+        link.addEventListener("click", closeSidebar);
+      });
+
+      // Active section highlighting
+      const sections = document.querySelectorAll("section[id], h3[id]");
+      const observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const id = entry.target.getAttribute("id");
+              tocLinks.forEach(function (a) {
+                a.classList.toggle("active", a.getAttribute("href") === "#" + id);
+              });
+            }
+          });
+        },
+        { rootMargin: "-20% 0px -65% 0px", threshold: 0 }
+      );
+      sections.forEach(function (sec) { observer.observe(sec); });
+
+      // Before/After scenario switcher
+      const scenarios = {
+        incident: {
+          before: "An engineer receives a ticket about an escrow calculation mismatch. They search Jira with guesses, ping three senior developers in chat, read old code files by hand, and spend half a day rediscovering a rounding quirk solved six months earlier.",
+          after: "The platform maps the symptom to the Escrow Management capability, surfaces the past resolved Jira bug, links the fixing GitLab merge request and changed files, and highlights the reviewed root cause—with direct citations in seconds."
+        },
+        change: {
+          before: "A team plans to update a shared fee-calculation endpoint. Because dependencies live only in people’s heads or scattered configs, they risk breaking downstream apps or violating a written policy they didn’t know existed.",
+          after: "Looking up the endpoint in the Knowledge Graph immediately reveals every application that calls it, the business capability it supports, and the governing SOP—so the right teams are notified before a line of code ships."
+        },
+        ops: {
+          before: "An operations analyst asks an AI assistant a policy question. Without internal context, the AI either gives a generic textbook answer or invents a plausible-sounding rule with no proof.",
+          after: "The AI assistant queries the platform through MCP, retrieves the approved SOP section and live read-only API data, and replies with exact policy: and tool: citations that the analyst can verify in one click."
+        }
+      };
+
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const scenarioDisplay = document.getElementById("scenario-display");
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          tabBtns.forEach(function (b) {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          const data = scenarios[btn.dataset.scenario];
+          if (data && scenarioDisplay) {
+            scenarioDisplay.innerHTML =
+              '<div class="compare-box compare-before">' +
+              '<span class="compare-label">Before (Siloed Systems)</span>' +
+              '<p style="font-size:14.5px;margin:0;">' + data.before + '</p>' +
+              '</div>' +
+              '<div class="compare-box compare-after">' +
+              '<span class="compare-label">After (Connected Knowledge)</span>' +
+              '<p style="font-size:14.5px;margin:0;">' + data.after + '</p>' +
+              '</div>';
+          }
+        });
+      });
+
+      // Glossary accordion + search
+      const glossaryItems = document.querySelectorAll(".glossary-item");
+      glossaryItems.forEach(function (item) {
+        const trigger = item.querySelector(".glossary-trigger");
+        trigger.addEventListener("click", function () {
+          const isOpen = item.classList.toggle("open");
+          trigger.setAttribute("aria-expanded", String(isOpen));
+        });
+      });
+
+      const expandAllBtn = document.getElementById("expand-all");
+      const collapseAllBtn = document.getElementById("collapse-all");
+      if (expandAllBtn) {
+        expandAllBtn.addEventListener("click", function () {
+          glossaryItems.forEach(function (item) {
+            item.classList.add("open");
+            item.querySelector(".glossary-trigger").setAttribute("aria-expanded", "true");
+          });
+        });
+      }
+      if (collapseAllBtn) {
+        collapseAllBtn.addEventListener("click", function () {
+          glossaryItems.forEach(function (item) {
+            item.classList.remove("open");
+            item.querySelector(".glossary-trigger").setAttribute("aria-expanded", "false");
+          });
+        });
+      }
+
+      const searchInput = document.getElementById("glossary-search");
+      if (searchInput) {
+        searchInput.addEventListener("input", function () {
+          const q = searchInput.value.trim().toLowerCase();
+          glossaryItems.forEach(function (item) {
+            const text = item.textContent.toLowerCase();
+            item.style.display = text.includes(q) ? "" : "none";
+          });
+        });
+      }
+
+      // Toggle all Technical details blocks
+      const toggleTechBtn = document.getElementById("toggle-all-tech");
+      const techBlocks = document.querySelectorAll("details.tech-details");
+      if (toggleTechBtn && techBlocks.length) {
+        let allTechOpen = false;
+        toggleTechBtn.addEventListener("click", function () {
+          allTechOpen = !allTechOpen;
+          techBlocks.forEach(function (d) { d.open = allTechOpen; });
+          toggleTechBtn.textContent = allTechOpen ? "Hide All Technical Details" : "Show All Technical Details";
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

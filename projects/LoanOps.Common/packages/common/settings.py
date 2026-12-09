@@ -409,17 +409,51 @@ class AgentRuntimeConfig(BaseModel):
 
 
 class IssueTrackerConfig(BaseModel):
-    """Read-only issue tracker provider (ADR-039). Selected via ISSUE_TRACKER__BACKEND."""
+    """Read-only issue tracker provider (ADR-039). Selected via ISSUE_TRACKER__BACKEND.
 
-    backend: Literal["fixtures", "mock"] = "fixtures"
+    New env vars (require explicit approval before use in production):
+      ISSUE_TRACKER__BACKEND=jira
+      ISSUE_TRACKER__BASE_URL=https://your-org.atlassian.net
+      ISSUE_TRACKER__TOKEN=<PAT or API token>  (never logged)
+      ISSUE_TRACKER__USERNAME=<email>           (only for basic auth)
+      ISSUE_TRACKER__AUTH_MODE=bearer|basic     (default: bearer)
+      ISSUE_TRACKER__PROJECT_KEYS=ESC,FEE,...   (comma-separated; empty = all)
+      ISSUE_TRACKER__API_VERSION=3              (2 for Server/DC, 3 for Cloud)
+      ISSUE_TRACKER__TIMEOUT_SECONDS=30
+    """
+
+    backend: Literal["fixtures", "mock", "jira"] = "fixtures"
     fixtures_dir: str = "data/fixtures/jira"
+    # Jira-specific fields (ignored when backend != "jira")
+    base_url: str = ""
+    token: str = ""  # PAT or API token — read from env, never stored in code
+    username: str = ""  # Only for basic auth
+    auth_mode: Literal["bearer", "basic"] = "bearer"
+    project_keys: list[str] = Field(default_factory=list)
+    api_version: str = "3"
+    timeout_seconds: float = 30.0
 
 
 class ScmConfig(BaseModel):
-    """Read-only SCM provider (ADR-039). Selected via SCM__BACKEND."""
+    """Read-only SCM provider (ADR-039). Selected via SCM__BACKEND.
 
-    backend: Literal["fixtures", "mock"] = "fixtures"
+    New env vars (require explicit approval before use in production):
+      SCM__BACKEND=gitlab
+      SCM__BASE_URL=https://gitlab.your-org.com
+      SCM__TOKEN=<private token or OAuth bearer>  (never logged)
+      SCM__AUTH_MODE=private_token|bearer          (default: private_token)
+      SCM__PROJECT_IDS=10,20,...                   (comma-separated ints; empty = global)
+      SCM__TIMEOUT_SECONDS=30
+    """
+
+    backend: Literal["fixtures", "mock", "gitlab"] = "fixtures"
     fixtures_dir: str = "data/fixtures/gitlab"
+    # GitLab-specific fields (ignored when backend != "gitlab")
+    base_url: str = ""
+    token: str = ""  # Private token or bearer — read from env, never stored in code
+    auth_mode: Literal["private_token", "bearer"] = "private_token"
+    project_ids: list[int] = Field(default_factory=list)
+    timeout_seconds: float = 30.0
 
 
 class Settings(BaseSettings):

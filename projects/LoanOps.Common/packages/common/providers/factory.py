@@ -26,6 +26,7 @@ from provider_contracts.audit_sink import AbstractAuditSinkProvider
 from provider_contracts.content_safety import AbstractContentSafetyProvider
 from provider_contracts.credential_broker import AbstractCredentialBroker
 from provider_contracts.embedding import AbstractEmbeddingProvider
+from provider_contracts.eval_store import AbstractEvalStoreProvider
 from provider_contracts.graph_store import AbstractGraphStore
 from provider_contracts.issue_tracker import AbstractIssueTrackerProvider
 from provider_contracts.llm import AbstractLLMProvider
@@ -34,7 +35,6 @@ from provider_contracts.prompt_store import AbstractPromptStoreProvider
 from provider_contracts.reranker import AbstractRerankerProvider
 from provider_contracts.scm import AbstractScmProvider
 from provider_contracts.secrets import AbstractSecretsProvider
-from provider_contracts.eval_store import AbstractEvalStoreProvider
 from provider_contracts.telemetry import AbstractTelemetryProvider
 from provider_contracts.vector_store import AbstractVectorStoreProvider
 
@@ -531,9 +531,7 @@ def get_agent_runtime_provider() -> AbstractAgentRuntimeProvider:
         from provider_contracts.agent_runtime.mock import MockAgentRuntimeProvider
 
         return MockAgentRuntimeProvider()
-    raise ProviderConfigError(
-        f"Unknown agent runtime provider: {cfg.agent_runtime.provider}"
-    )
+    raise ProviderConfigError(f"Unknown agent runtime provider: {cfg.agent_runtime.provider}")
 
 
 # ── Issue tracker (17th get_*) — ADR-039 ────────────────────────────────────
@@ -549,6 +547,26 @@ def get_issue_tracker_provider() -> AbstractIssueTrackerProvider:
         from provider_contracts.issue_tracker.mock import MockIssueTrackerProvider
 
         return MockIssueTrackerProvider()
+    if cfg.backend == "jira":
+        from provider_contracts.issue_tracker.jira import JiraIssueTrackerProvider
+
+        if not cfg.base_url:
+            raise ProviderConfigError(
+                "ISSUE_TRACKER__BASE_URL is required when ISSUE_TRACKER__BACKEND=jira"
+            )
+        if not cfg.token:
+            raise ProviderConfigError(
+                "ISSUE_TRACKER__TOKEN is required when ISSUE_TRACKER__BACKEND=jira"
+            )
+        return JiraIssueTrackerProvider(
+            base_url=cfg.base_url,
+            token=cfg.token,
+            project_keys=list(cfg.project_keys),
+            auth_mode=cfg.auth_mode,
+            username=cfg.username,
+            timeout_seconds=cfg.timeout_seconds,
+            api_version=cfg.api_version,
+        )
     raise ProviderConfigError(f"Unknown issue tracker backend: {cfg.backend}")
 
 
@@ -565,4 +583,18 @@ def get_scm_provider() -> AbstractScmProvider:
         from provider_contracts.scm.mock import MockScmProvider
 
         return MockScmProvider()
+    if cfg.backend == "gitlab":
+        from provider_contracts.scm.gitlab import GitLabScmProvider
+
+        if not cfg.base_url:
+            raise ProviderConfigError("SCM__BASE_URL is required when SCM__BACKEND=gitlab")
+        if not cfg.token:
+            raise ProviderConfigError("SCM__TOKEN is required when SCM__BACKEND=gitlab")
+        return GitLabScmProvider(
+            base_url=cfg.base_url,
+            token=cfg.token,
+            project_ids=list(cfg.project_ids),
+            auth_mode=cfg.auth_mode,
+            timeout_seconds=cfg.timeout_seconds,
+        )
     raise ProviderConfigError(f"Unknown SCM backend: {cfg.backend}")

@@ -8,11 +8,13 @@ from ._base import (
     ScmUnavailable,
 )
 from .fixture import FixtureScmProvider
+from .gitlab import GitLabScmProvider
 from .mock import MockScmProvider
 
 __all__ = [
     "AbstractScmProvider",
     "FixtureScmProvider",
+    "GitLabScmProvider",
     "MergeRequestNote",
     "MergeRequestRecord",
     "MockScmProvider",

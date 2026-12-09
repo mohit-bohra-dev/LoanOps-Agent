@@ -9,6 +9,7 @@ from ._base import (
     IssueTrackerUnavailable,
 )
 from .fixture import FixtureIssueTrackerProvider
+from .jira import JiraIssueTrackerProvider
 from .mock import MockIssueTrackerProvider
 
 __all__ = [
@@ -19,5 +20,6 @@ __all__ = [
     "IssueRecord",
     "IssueTrackerError",
     "IssueTrackerUnavailable",
+    "JiraIssueTrackerProvider",
     "MockIssueTrackerProvider",
 ]
