@@ -9,7 +9,13 @@ from typing import Any
 
 from packages.api_index.catalog import load_operations, mismatch_report
 from packages.api_index.refresh import refresh_all, refresh_app
-from packages.common.providers.factory import get_embedding_provider
+from packages.common.providers.factory import (
+    get_chat_provider,
+    get_embedding_provider,
+    get_graph_store,
+    get_issue_tracker_provider,
+    get_scm_provider,
+)
 from packages.common.settings import get_settings
 from packages.eakg.runtime import eakg_runtime
 
@@ -248,6 +254,319 @@ async def _run_code_to_engineering_kg(params: dict[str, Any]) -> dict[str, Any]:
         engineering_graph=True,
     )
     return {"status": "ok", "repository_id": repository_id, **report}
+
+
+def _parse_str_list(raw: object) -> list[str] | None:
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        return [s.strip() for s in raw.split(",") if s.strip()]
+    if isinstance(raw, (list, tuple, set)):
+        return [str(s).strip() for s in raw if str(s).strip()]
+    return None
+
+
+async def _run_past_experience_ingest(params: dict[str, Any]) -> dict[str, Any]:
+    """Ingest Jira issues and GitLab MRs into GraphStore past-experience graph."""
+    from packages.eakg.past_experience import ingest_past_experience
+
+    raw_keys = params.get("issue_keys")
+    issue_keys: list[str] | None = None
+    if raw_keys is not None:
+        parsed = _parse_str_list(raw_keys)
+        if parsed is None:
+            return {"status": "failed", "error": "issue_keys must be a list of issue keys"}
+        issue_keys = parsed
+
+    include_open = bool(params.get("include_open") or False)
+    include_unlinked_mrs = bool(params.get("include_unlinked_mrs") or False)
+
+    issue_tracker = get_issue_tracker_provider()
+    scm = get_scm_provider()
+    graph_store = get_graph_store()
+    counts = await ingest_past_experience(
+        issue_tracker,
+        scm,
+        graph_store,
+        include_open=include_open,
+        include_unlinked_mrs=include_unlinked_mrs,
+        issue_keys=issue_keys,
+    )
+    return {
+        "status": "ok",
+        "issue_keys": issue_keys,
+        "include_open": include_open,
+        "include_unlinked_mrs": include_unlinked_mrs,
+        **counts,
+    }
+
+
+async def _run_capability_proposals(params: dict[str, Any]) -> dict[str, Any]:
+    """Generate pending_review capability proposals for registered repositories."""
+    from packages.eakg.capability_proposals import propose_for_repo
+
+    raw_ids = params.get("repository_ids")
+    if raw_ids is None and params.get("repository_id"):
+        raw_ids = [params["repository_id"]]
+    rids = _parse_str_list(raw_ids)
+    if not rids:
+        return {"status": "failed", "error": "repository_ids required"}
+
+    cfg = get_settings()
+    registry, store, _arts = eakg_runtime(cfg)
+    unknown = [rid for rid in rids if registry.get(rid) is None]
+    if unknown:
+        return {
+            "status": "failed",
+            "error": f"unknown repository_ids: {', '.join(unknown)}",
+        }
+
+    ifaces = {rid: store.read_interface(rid) for rid in rids}
+    missing = [rid for rid, iface in ifaces.items() if iface is None]
+    if missing:
+        return {
+            "status": "failed",
+            "error": f"missing interface for repository_ids: {', '.join(missing)}",
+        }
+
+    use_llm = bool(params.get("use_llm") or False)
+    chat_complete = None
+    if use_llm:
+        chat = get_chat_provider()
+
+        async def _complete(prompt: str) -> str:
+            resp = await chat.complete(prompt, temperature=0.0, json_mode=True)
+            return resp.content
+
+        chat_complete = _complete
+
+    by_repository: dict[str, int] = {}
+    total = 0
+    for rid in rids:
+        iface = ifaces[rid]
+        assert iface is not None
+        props = await propose_for_repo(
+            iface,
+            store,
+            use_llm=use_llm,
+            chat_complete=chat_complete,
+        )
+        by_repository[rid] = len(props)
+        total += len(props)
+
+    return {
+        "status": "ok",
+        "repository_ids": rids,
+        "proposals_created": total,
+        "by_repository": by_repository,
+    }
+
+
+async def _run_relationship_discovery(params: dict[str, Any]) -> dict[str, Any]:
+    """Rebuild cross-app relationships as pending_review edges only."""
+    from packages.eakg.onboard import rebuild_cross_app
+
+    raw_ids = params.get("repository_ids")
+    if raw_ids is None and params.get("repository_id"):
+        raw_ids = [params["repository_id"]]
+    rids: list[str] | None = None
+    if raw_ids is not None:
+        rids = _parse_str_list(raw_ids)
+        if not rids:
+            return {
+                "status": "failed",
+                "error": "repository_ids must not be empty when provided",
+            }
+
+    cfg = get_settings()
+    registry, store, _arts = eakg_runtime(cfg)
+    if rids is not None:
+        unknown = [rid for rid in rids if registry.get(rid) is None]
+        if unknown:
+            return {
+                "status": "failed",
+                "error": f"unknown repository_ids: {', '.join(unknown)}",
+            }
+
+    gs = get_graph_store()
+    result = await rebuild_cross_app(
+        registry,
+        store,
+        settings=cfg,
+        force=bool(params.get("force", True)),
+        graph_store=gs,
+        repository_ids=rids,
+        pending_review_only=True,
+    )
+    return {
+        "status": "ok",
+        "repository_ids": rids,
+        "review_status": "pending_review",
+        **result,
+    }
+
+
+def _default_process_fixture_dir() -> Path:
+    for candidate in (
+        Path("data/process_kg/fixtures"),
+        Path("projects/LoanOps.Eakg/packages/eakg/tests/fixtures/process"),
+    ):
+        if candidate.is_dir():
+            return candidate
+    return Path("projects/LoanOps.Eakg/packages/eakg/tests/fixtures/process")
+
+
+async def _run_process_extraction(params: dict[str, Any]) -> dict[str, Any]:
+    """Extract process drafts, write proposal artifact, and load pending_review graph."""
+    import json
+
+    from packages.eakg.process_extract import ProcessDraft, extract_page, load_maps
+    from packages.eakg.process_graph import (
+        default_fixture_names,
+        extract_bundle,
+        load_processes,
+        maps_dir_default,
+        report_extraction,
+        write_proposal,
+    )
+    from packages.eakg.process_validate import ValidationResult, validate_process
+
+    domain = str(params.get("domain") or "escrow").strip() or "escrow"
+    write_graph = bool(params.get("write_graph", True))
+    maps_dir = Path(str(params.get("maps_dir") or maps_dir_default()))
+    if not maps_dir.is_dir():
+        return {"status": "failed", "error": f"process maps directory not found: {maps_dir}"}
+
+    fixture_dir = Path(str(params.get("fixture_dir") or _default_process_fixture_dir()))
+    cfg = get_settings()
+    _reg, store, arts = eakg_runtime(cfg)
+    arts.ensure_schema()
+
+    raw_names = params.get("names")
+    raw_page_ids = params.get("page_ids")
+
+    drafts: list[ProcessDraft] = []
+    validations: dict[str, ValidationResult] = {}
+
+    if raw_names is not None:
+        names = _parse_str_list(raw_names)
+        if not names:
+            return {"status": "failed", "error": "names must not be empty when provided"}
+        missing_files = [
+            name
+            for name in names
+            if not (
+                (fixture_dir / f"{name}.md").is_file()
+                and (fixture_dir / f"{name}.meta.json").is_file()
+            )
+        ]
+        if missing_files:
+            return {
+                "status": "failed",
+                "error": f"unknown process fixture names: {', '.join(missing_files)}",
+            }
+        drafts, validations = extract_bundle(fixture_dir, maps_dir, names)
+    elif raw_page_ids is not None:
+        page_ids = _parse_str_list(raw_page_ids)
+        if not page_ids:
+            return {"status": "failed", "error": "page_ids must not be empty when provided"}
+        manifest = arts.get_kv("docs.crawl_manifest") or {}
+        pages_map = manifest.get("pages") if isinstance(manifest.get("pages"), dict) else {}
+
+        fixture_by_pid: dict[str, tuple[Path, Path]] = {}
+        if fixture_dir.is_dir():
+            for meta_file in sorted(fixture_dir.glob("*.meta.json")):
+                try:
+                    meta_obj = json.loads(meta_file.read_text(encoding="utf-8"))
+                except Exception:  # noqa: BLE001
+                    continue
+                pid_val = str(meta_obj.get("page_id") or "").strip()
+                md_file = meta_file.with_name(
+                    meta_file.name.removesuffix(".meta.json") + ".md"
+                )
+                if pid_val and md_file.is_file():
+                    fixture_by_pid[pid_val] = (md_file, meta_file)
+
+        resolved_inputs: list[tuple[str, dict[str, Any]]] = []
+        missing_pids: list[str] = []
+        for pid in page_ids:
+            entry = pages_map.get(pid) if isinstance(pages_map, dict) else None
+            if isinstance(entry, dict) and entry.get("path"):
+                body = arts.get_sop_page(str(entry["path"]))
+                if body is not None:
+                    meta_dict: dict[str, Any] = {
+                        "page_id": pid,
+                        "title": str(entry.get("title") or pid),
+                        "version": int(str(entry.get("version") or "0") or 0),
+                        "url": str(entry.get("source_url") or ""),
+                    }
+                    resolved_inputs.append((body, meta_dict))
+                    continue
+            if pid in fixture_by_pid:
+                md_f, meta_f = fixture_by_pid[pid]
+                resolved_inputs.append(
+                    (
+                        md_f.read_text(encoding="utf-8"),
+                        json.loads(meta_f.read_text(encoding="utf-8")),
+                    )
+                )
+                continue
+            missing_pids.append(pid)
+
+        if missing_pids:
+            return {
+                "status": "failed",
+                "error": f"unresolvable page_ids: {', '.join(missing_pids)}",
+            }
+
+        maps = load_maps(maps_dir)
+        for md_text, meta_obj in resolved_inputs:
+            draft = extract_page(md_text, meta_obj, maps)
+            drafts.append(draft)
+            validations[draft.process_id] = validate_process(draft)
+    else:
+        default_names = default_fixture_names()
+        missing_files = [
+            name
+            for name in default_names
+            if not (
+                (fixture_dir / f"{name}.md").is_file()
+                and (fixture_dir / f"{name}.meta.json").is_file()
+            )
+        ]
+        if missing_files:
+            return {
+                "status": "failed",
+                "error": f"process fixtures unavailable: {', '.join(missing_files)}",
+            }
+        drafts, validations = extract_bundle(fixture_dir, maps_dir, default_names)
+
+    proposal_path = Path(
+        str(params.get("proposal_path") or (store.root / "process_kg" / f"{domain}.proposal.json"))
+    )
+    write_proposal(proposal_path, drafts, validations)
+    proposal_payload = json.loads(proposal_path.read_text(encoding="utf-8"))
+    arts.put_kv(f"process_kg.proposal.{domain}", proposal_payload)
+
+    graph_load: dict[str, Any] | None = None
+    if write_graph:
+        gs = get_graph_store()
+        graph_load = await load_processes(
+            gs,
+            drafts,
+            validations,
+            namespace=cfg.capability_kg.namespace,
+        )
+
+    return {
+        "status": "ok",
+        "domain": domain,
+        "proposal_path": str(proposal_path),
+        "process_count": len(drafts),
+        "processes": [d.process_id for d in drafts],
+        "report": report_extraction(drafts, validations),
+        **({"graph_load": graph_load} if graph_load is not None else {}),
+    }
 
 
 PIPELINES: dict[str, PipelineSpec] = {
@@ -526,6 +845,65 @@ PIPELINES: dict[str, PipelineSpec] = {
         ),
         entrypoint=_run_code_to_engineering_kg,
         default_params={"repository_id": None},
+        long_running=True,
+    ),
+    "past_experience_ingest": PipelineSpec(
+        pipeline_id="past_experience_ingest",
+        title="Past Experience → GraphStore",
+        description=(
+            "Ingest Jira issues and GitLab merge requests with verified "
+            "RootCause/Learning spans into the GraphStore past-experience graph."
+        ),
+        entrypoint=_run_past_experience_ingest,
+        default_params={
+            "issue_keys": None,
+            "include_open": False,
+            "include_unlinked_mrs": False,
+        },
+        long_running=True,
+    ),
+    "capability_proposals": PipelineSpec(
+        pipeline_id="capability_proposals",
+        title="Capability proposals",
+        description=(
+            "Generate pending_review capability label/intent proposals from "
+            "extracted repository interfaces."
+        ),
+        entrypoint=_run_capability_proposals,
+        default_params={
+            "repository_ids": None,
+            "use_llm": False,
+        },
+        long_running=True,
+    ),
+    "relationship_discovery": PipelineSpec(
+        pipeline_id="relationship_discovery",
+        title="Cross-app relationship discovery",
+        description=(
+            "Rebuild cross-application relationship edges from extracted "
+            "interfaces and TAAC bindings (pending_review only)."
+        ),
+        entrypoint=_run_relationship_discovery,
+        default_params={
+            "repository_ids": None,
+            "force": True,
+        },
+        long_running=True,
+    ),
+    "process_extraction": PipelineSpec(
+        pipeline_id="process_extraction",
+        title="SOP → Process KG",
+        description=(
+            "Extract business process steps, transitions, and capability links "
+            "from SOP pages and load into GraphStore as pending_review."
+        ),
+        entrypoint=_run_process_extraction,
+        default_params={
+            "page_ids": None,
+            "names": None,
+            "domain": "escrow",
+            "write_graph": True,
+        },
         long_running=True,
     ),
 }

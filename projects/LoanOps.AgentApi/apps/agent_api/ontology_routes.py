@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from apps.agent_api.api_keys_store import get_api_key_store
+from apps.agent_api.api_keys_store import get_api_key_store, require_scope, resolve_actor
 from fastapi import APIRouter, Header, HTTPException, Query
 from packages.eakg import ontology_review as review
 from packages.eakg.ontology_review import RevisionConflict
@@ -30,24 +30,8 @@ router = APIRouter(prefix="/ontology", tags=["ontology"])
 _API_KEYS = get_api_key_store()
 
 
-def _require_scope(x_api_key: str | None, scope: str) -> Any:
-    if not x_api_key:
-        raise HTTPException(status_code=401, detail="X-API-Key required")
-    record = _API_KEYS.verify(x_api_key)
-    if record is None:
-        raise HTTPException(status_code=401, detail="Invalid API key")
-    if scope not in record.scopes:
-        raise HTTPException(status_code=403, detail=f"missing scope: {scope}")
-    return record
-
-
-def _resolve_reviewer(body_reviewer: str | None, record: Any) -> str:
-    """Prefer API-key label when body omits reviewer or sends anonymous."""
-    name = str(body_reviewer or "").strip()
-    if not name or name.lower() == "anonymous":
-        label = str(getattr(record, "label", "") or "").strip()
-        return label or name or "anonymous"
-    return name
+_require_scope = require_scope
+_resolve_reviewer = resolve_actor
 
 
 class RegisterKeyRequest(BaseModel):
@@ -57,6 +41,7 @@ class RegisterKeyRequest(BaseModel):
             "ontology.review",
             "ontology.publish",
             "ontology.admin",
+            "pipelines.run",
         ]
     )
 

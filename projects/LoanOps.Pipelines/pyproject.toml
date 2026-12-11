@@ -21,3 +21,8 @@ only-include = ["packages/pipelines"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "packages/pipelines" = "packages/pipelines"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.173.0",
+]

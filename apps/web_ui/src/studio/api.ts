@@ -1,4 +1,17 @@
-import type { Candidate, GraphView, HistoryEvent, SemanticLayer } from "./types";
+import type {
+  Candidate,
+  GraphView,
+  HistoryEvent,
+  IngestionBatch,
+  IngestPipelineSummary,
+  KnowledgeDiff,
+  PipelineRunRow,
+  ReviewItem,
+  SemanticLayer,
+  SourceKind,
+  SourceRef,
+  ValidationReport,
+} from "./types";
 
 export const API = import.meta.env.VITE_AGENT_API_URL ?? "http://127.0.0.1:8000";
 
@@ -338,4 +351,198 @@ export function formatApiError(err: unknown): string {
     return err.detail;
   }
   return "Agent API unreachable";
+}
+
+export async function listIngestSources(): Promise<SourceRef[]> {
+  const res = await fetch(`${API}/ingest/sources`);
+  const body = await parse<{ sources: SourceRef[] }>(res);
+  return body.sources ?? [];
+}
+
+export async function createIngestSource(
+  apiKey: string,
+  payload: { kind: SourceKind; reference: string },
+): Promise<SourceRef> {
+  const res = await fetch(`${API}/ingest/sources`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(payload),
+  });
+  const body = await parse<{ source: SourceRef }>(res);
+  return body.source;
+}
+
+export async function deleteIngestSource(apiKey: string, sourceId: string): Promise<void> {
+  const res = await fetch(`${API}/ingest/sources/${encodeURIComponent(sourceId)}`, {
+    method: "DELETE",
+    headers: authHeaders(apiKey),
+  });
+  await parse<{ deleted: boolean }>(res);
+}
+
+export async function validateIngestSource(sourceId: string): Promise<SourceRef> {
+  const res = await fetch(`${API}/ingest/sources/${encodeURIComponent(sourceId)}/validate`, {
+    method: "POST",
+  });
+  const body = await parse<{ source: SourceRef }>(res);
+  return body.source;
+}
+
+export async function listIngestPipelines(
+  environment = "dev",
+): Promise<IngestPipelineSummary[]> {
+  const res = await fetch(
+    `${API}/ingest/pipelines?environment=${encodeURIComponent(environment)}`,
+  );
+  const body = await parse<{ pipelines: IngestPipelineSummary[] }>(res);
+  return body.pipelines ?? [];
+}
+
+export async function listIngestRepositories(): Promise<Record<string, unknown>[]> {
+  const res = await fetch(`${API}/ingest/repositories`);
+  const body = await parse<{ repositories: Record<string, unknown>[] }>(res);
+  return body.repositories ?? [];
+}
+
+export async function registerIngestRepository(
+  apiKey: string,
+  payload: {
+    repository_id: string;
+    application: string;
+    git_url?: string;
+    application_id?: string;
+    team?: string;
+  },
+): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API}/ingest/repositories`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(payload),
+  });
+  const body = await parse<{ repository: Record<string, unknown> }>(res);
+  return body.repository;
+}
+
+export async function createIngestBatch(
+  apiKey: string,
+  payload: {
+    domain: string;
+    source_ids: string[];
+    pipeline_ids: string[];
+    params?: Record<string, unknown>;
+    created_by?: string;
+  },
+): Promise<IngestionBatch> {
+  const res = await fetch(`${API}/ingest/batches`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(payload),
+  });
+  const body = await parse<{ batch: IngestionBatch }>(res);
+  return body.batch;
+}
+
+export async function validateIngestBatch(batchId: string): Promise<ValidationReport> {
+  const res = await fetch(`${API}/ingest/batches/${encodeURIComponent(batchId)}/validate`, {
+    method: "POST",
+  });
+  return parse<ValidationReport>(res);
+}
+
+export async function startIngestBatchRuns(
+  apiKey: string,
+  batchId: string,
+  triggeredBy?: string,
+): Promise<{ batch: IngestionBatch; run_ids: string[] }> {
+  const res = await fetch(`${API}/ingest/batches/${encodeURIComponent(batchId)}/runs`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify({ triggered_by: triggeredBy || "anonymous" }),
+  });
+  return parse<{ batch: IngestionBatch; run_ids: string[] }>(res);
+}
+
+export async function listIngestBatches(opts?: {
+  domain?: string;
+  status?: string;
+}): Promise<IngestionBatch[]> {
+  const params = new URLSearchParams();
+  if (opts?.domain) params.set("domain", opts.domain);
+  if (opts?.status) params.set("status", opts.status);
+  const qs = params.toString();
+  const res = await fetch(`${API}/ingest/batches${qs ? `?${qs}` : ""}`);
+  const body = await parse<{ batches: IngestionBatch[] }>(res);
+  return body.batches ?? [];
+}
+
+export async function getIngestBatch(batchId: string): Promise<IngestionBatch> {
+  const res = await fetch(`${API}/ingest/batches/${encodeURIComponent(batchId)}`);
+  const body = await parse<{ batch: IngestionBatch }>(res);
+  return body.batch;
+}
+
+export async function getIngestBatchReview(
+  batchId: string,
+  family?: string,
+): Promise<ReviewItem[]> {
+  const qs = family ? `?family=${encodeURIComponent(family)}` : "";
+  const res = await fetch(
+    `${API}/ingest/batches/${encodeURIComponent(batchId)}/review${qs}`,
+  );
+  const body = await parse<{ items: ReviewItem[] }>(res);
+  return body.items ?? [];
+}
+
+export async function getIngestBatchDiff(batchId: string): Promise<KnowledgeDiff> {
+  const res = await fetch(`${API}/ingest/batches/${encodeURIComponent(batchId)}/diff`);
+  return parse<KnowledgeDiff>(res);
+}
+
+export async function decideEakgProposal(
+  apiKey: string,
+  proposalId: string,
+  body: { decision: "approved" | "rejected"; reviewer?: string; note?: string },
+): Promise<Record<string, unknown>> {
+  const res = await fetch(
+    `${API}/ingest/proposals/${encodeURIComponent(proposalId)}/decide`,
+    {
+      method: "POST",
+      headers: authHeaders(apiKey),
+      body: JSON.stringify(body),
+    },
+  );
+  return parse<Record<string, unknown>>(res);
+}
+
+export async function approveIngestProcess(
+  apiKey: string,
+  processId: string,
+  reviewer?: string,
+): Promise<Record<string, unknown>> {
+  const res = await fetch(
+    `${API}/ingest/processes/${encodeURIComponent(processId)}/approve`,
+    {
+      method: "POST",
+      headers: authHeaders(apiKey),
+      body: JSON.stringify({ reviewer: reviewer || "anonymous" }),
+    },
+  );
+  return parse<Record<string, unknown>>(res);
+}
+
+export async function publishEakgCatalog(
+  apiKey: string,
+  reviewer?: string,
+): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API}/ingest/publish/eakg-catalog`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify({ reviewer: reviewer || "anonymous" }),
+  });
+  return parse<Record<string, unknown>>(res);
+}
+
+export async function getPipelineRunDetail(runId: string): Promise<PipelineRunRow> {
+  const res = await fetch(`${API}/pipelines/runs/${encodeURIComponent(runId)}`);
+  return parse<PipelineRunRow>(res);
 }

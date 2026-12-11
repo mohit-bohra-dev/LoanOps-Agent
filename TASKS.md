@@ -25,6 +25,7 @@ Use these instead of treating every open checkbox as equal priority.
 - [x] **Ontology Pipeline M1 (Studio)** — warn-then-block definition gate + sop_metadata SHACL; `semantic_structured_index` catalog + Studio evidence/checklist/CBox; typed relation_check; CQ matched_nodes Draw-in-Graph (2026-11-27)
 - [x] ADR-036 amendment — governance, CQs, validation gate, AI assist, PROV-O KG, UI (2026-11-25)
 - [x] **Knowledge Studio UI** — stage-based Eval portal studio (Talisman-inspired); `/releases` `/artifact` `/kg/graph`; vis-network Lens port; replaces Semantics+Ontology tabs (2026-11-25)
+- [x] **Knowledge Ingestion Studio** — 4 new `PipelineSpec` entries (`past_experience_ingest`, `capability_proposals`, `relationship_discovery`, `process_extraction`), `pipelines.run` auth scope, `packages.eakg.ingest` (`sources`, `validate`, `batches`, `review`, `diff`), `/ingest/*` router, Studio `Ingest`/`Runs`/`Diff` stages, 5 Hypothesis property suites (2026-12-11)
 - [ ] ADR-036 escrow pilot LLM re-run — Bedrock SSO for grounded vocab/ontology/KG facts (SSO gated)
 - [x] Pipeline control plane Phase 1 PoC (ADR-033) — `openapi_to_api_index` via `/pipelines/*` + ledger + Eval Portal Pipelines tab (2026-11-10)
 - [x] Pipeline control plane next — stale sweep, corecomponents skip, full catalog, asset freshness, ApiIndex quality, EventBridge apiindex schedule (2026-11-11)

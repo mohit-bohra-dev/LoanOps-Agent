@@ -1,0 +1,210 @@
+================================================================================
+ENTERPRISE KNOWLEDGE PLATFORM — DEMO VIDEO & CALL SCRIPT
+Companion Deck: docs/enterprise-knowledge-platform-deck.html (11 Slides)
+Estimated Duration: ~4.5 to 5 minutes
+================================================================================
+
+[BEFORE YOU START]
+- Open docs/enterprise-knowledge-platform-deck.html in your browser.
+- Click "Fullscreen" (top right) for a clean screen share.
+- Use Right Arrow / Spacebar to advance slides.
+
+
+--------------------------------------------------------------------------------
+SLIDE 1 — OVERVIEW (0:00 – 0:25)
+--------------------------------------------------------------------------------
+[VISUAL: Title Slide — "Connecting What Our Organisation Knows"]
+
+VOICEOVER:
+"Hi everyone. Today I want to quickly walk through what we're building with our
+Enterprise Knowledge Platform—in plain English, without getting lost in heavy
+technical jargon.
+
+At a high level, our goal is simple: take all the knowledge our teams create
+every day—in code, APIs, policy documents, Jira tickets, and GitLab fixes—and
+connect it into one trusted Knowledge Graph.
+
+That gives us three immediate wins: faster answers for teams, lower AI agent
+cost and wait time, and answers that are always backed by proof."
+
+
+--------------------------------------------------------------------------------
+SLIDE 2 — THE PROBLEM (0:25 – 0:55)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 2 ("Our Knowledge Lives in Separate Islands")]
+
+VOICEOVER:
+"Let's start with why we need this. Right now, our organisation doesn't have a
+data problem—we have a connection problem.
+
+Bug history lives in Jira. Code fixes live in GitLab. Business rules live in
+SOP documents. Live capabilities sit in Apps and APIs, and records sit in
+databases.
+
+Keyword search can find a word inside one tool, but it can't show how a policy
+relates to an API, or which past merge request fixed a bug six months ago. So
+people end up pinging colleagues in chat, and AI tools either miss context or
+guess."
+
+
+--------------------------------------------------------------------------------
+SLIDE 3 — THE CORE IDEA (0:55 – 1:25)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 3 ("Four Simple Building Blocks")]
+
+VOICEOVER:
+"We don't replace Jira, GitLab, or our docs. Instead, we read from them and
+connect the facts using four simple ideas:
+
+First, an Entity—think of it as a noun, like 'Escrow Service' or 'Ticket ESC-412'.
+Second, a Relationship—the verb connecting them, like 'MR !184 fixed ESC-412'.
+Third, a Knowledge Graph—which is just a connected map of those nouns and verbs,
+like a city transit map.
+And fourth, a Shared Vocabulary—our rulebook so words like 'Escrow' mean the
+right thing for the right team.
+
+And because everything is stored as explicit links and a shared vocabulary—not
+hidden inside a black box—our teams can trace where any link came from, review
+and fix a wrong relationship in one place, and update a term's definition
+cleanly whenever the business meaning changes."
+
+
+--------------------------------------------------------------------------------
+SLIDE 4 — REAL EXAMPLE (1:25 – 1:55)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 4 ("Tracing the 'Escrow Rounding' Bug in Seconds")]
+
+VOICEOVER:
+"Here is what that looks like in practice. Imagine an analyst spots a two-cent
+escrow rounding mismatch.
+
+Without connected knowledge, an engineer spends half a day digging through old
+tickets and code. With our Knowledge Graph, you immediately see the full chain:
+
+Jira ticket ESC-412 was fixed by GitLab MR !184, which modified
+EscrowCalculator, which powers the live GET /escrow/summary API, which
+supports Escrow Management and is governed by the Escrow SOP. All in seconds."
+
+
+--------------------------------------------------------------------------------
+SLIDE 5 — EXAMPLES OF GRAPHS WE BUILD (1:55 – 2:25)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 5 ("Examples of the Graphs We Build")]
+
+VOICEOVER:
+"To make this concrete, here are four real graphs we build—each one is just a
+set of 'Thing -> Link -> Thing' connections:
+
+1. Our Application & API Graph (EAKG) maps services to live endpoints and code.
+2. Our Process & Policy Graph maps SOPs to steps and responsible roles.
+3. Our Past-Experience Graph links Jira bugs to GitLab fixes and root causes.
+4. Our Context & Vocabulary Graph keeps terms clear across different
+   departments."
+
+
+--------------------------------------------------------------------------------
+SLIDE 6 — WHAT THE GRAPH ACTUALLY LOOKS LIKE (2:25 – 2:55)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 6 ("What the Knowledge Graph Actually Looks Like")]
+
+VOICEOVER:
+"And this is what it looks like visually.
+
+Right in the middle is a shared hub—in this case, the 'Escrow Management'
+capability.
+
+In blue at the top, our Vocabulary defines what 'Escrow' means for Servicing.
+On the left in purple, our SOPs and process steps govern it.
+On the right in teal, our live code and APIs support it.
+And along the bottom in amber, past Jira bugs and GitLab fixes link straight
+into the exact code component they changed.
+
+Everything snaps together around the same hub."
+
+
+--------------------------------------------------------------------------------
+SLIDE 7 — HOW IT WORKS (2:55 – 3:20)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 7 ("Small Pipelines Snap Onto One Shared Hub")]
+
+VOICEOVER:
+"How do we build this cleanly? Instead of one giant, fragile parser, we use
+small, focused pipelines—one for Code & APIs, one for Docs & SOPs, and one for
+Past Experience.
+
+Each pipeline connects onto the same shared hub, and then every consumer—our
+internal AI assistants, developer IDEs, and dashboards—queries that knowledge
+through one governed, read-only MCP doorway with exact citations."
+
+
+--------------------------------------------------------------------------------
+SLIDE 8 — GROWING BRANCH BY BRANCH (3:20 – 3:45)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 8 ("You Decide What to Extract — Branch by Branch")]
+
+VOICEOVER:
+"The best part of this design is that we can grow it branch by branch.
+
+Whenever we decide a new kind of knowledge is valuable—like SonarQube security
+findings, production incidents and runbooks, database lineage, or team
+ownership—we simply plug in a new extraction branch. Existing pipelines don't
+change, and every AI agent gets the new context automatically."
+
+
+--------------------------------------------------------------------------------
+SLIDE 9 — AI COST & TIME IMPACT (3:45 – 4:25)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 9 ("How Building the Graph Cuts AI Agent Cost & Time")]
+
+VOICEOVER:
+"Now, why does building this graph dramatically reduce the cost and time of an
+AI agent?
+
+Without a graph, an AI agent calls raw tools like Jira MCP or GitLab MCP across
+multiple steps. Those APIs return huge, noisy payloads—long comment threads,
+custom fields, and full diffs—and all of it goes straight to the LLM, inflating
+input tokens and wait time.
+
+With the graph, we parse code, tickets, and docs once offline, strip out the
+noise, traverse pre-built links in a single hop, and send only small, sharp
+snippets into the AI's context."
+
+[ACTION: Drag the "Team AI Questions per Day" slider from 100 up to 300+ and back]
+
+VOICEOVER:
+"As your team's daily AI question volume grows, a siloed agent multiplies tool
+calls and wait time—while a graph-powered agent stays fast, compact, and
+predictable."
+
+
+--------------------------------------------------------------------------------
+SLIDE 10 — TRUST & GUARDRAILS (4:25 – 4:50)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 10 ("Core Safety Rule: AI Suggests, Humans Decide")]
+
+VOICEOVER:
+"Speed only matters if we can trust the output. Our core rule is: AI suggests,
+humans decide.
+
+Every extracted root cause must pass a verbatim-quote check, suggested links
+wait in a human review queue, all v1 queries are read-only with PII redacted,
+and if the system doesn't have a reliable match, it abstains rather than
+guessing."
+
+
+--------------------------------------------------------------------------------
+SLIDE 11 — BUILT TODAY VS. NEXT (4:50 – 5:15)
+--------------------------------------------------------------------------------
+[ACTION: Next Slide -> Slide 11 ("Built Today vs. Next")]
+
+VOICEOVER:
+"Finally, here is where we stand today. Our EAKG code pipeline, Core Ontology,
+Knowledge Studio review UI, SOP pilot, and MCP Server are already built.
+Past-Experience issue analysis and SME approvals are actively in progress.
+
+I'd love to hear from the group: which knowledge branch would save your team
+the most time and AI cost next? Thanks!"
+
+================================================================================
+END OF SCRIPT
+================================================================================

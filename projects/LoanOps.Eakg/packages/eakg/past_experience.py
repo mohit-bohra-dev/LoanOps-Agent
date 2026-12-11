@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -324,13 +325,23 @@ async def ingest_past_experience(
     capabilities: tuple[CapabilityRef, ...] = DEFAULT_EAKG_CAPABILITIES,
     include_open: bool = False,
     include_unlinked_mrs: bool = False,
+    issue_keys: Sequence[str] | None = None,
 ) -> dict[str, int]:
     """Ingest issues, MRs (linked or standalone), and verified RootCause/Learning nodes."""
-    issues = (
-        await issue_tracker.search_issues()
-        if include_open
-        else await issue_tracker.search_resolved_issues()
-    )
+    if issue_keys is not None:
+        requested = list(dict.fromkeys(str(k).strip() for k in issue_keys if str(k).strip()))
+        resolved_by_key: dict[str, IssueRecord] = {}
+        for key in requested:
+            found = await issue_tracker.get_issue(key)
+            if found is not None:
+                resolved_by_key.setdefault(found.key.strip().upper(), found)
+        issues = list(resolved_by_key.values())
+    else:
+        issues = (
+            await issue_tracker.search_issues()
+            if include_open
+            else await issue_tracker.search_resolved_issues()
+        )
     lines: list[str] = [
         f"@prefix past: <{PAST_NS}> .",
         f"@prefix cap: <{EAKG_CAP_NS}> .",

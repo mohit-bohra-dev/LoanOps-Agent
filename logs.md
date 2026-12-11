@@ -1,3 +1,17 @@
+## [2026-12-11] — Knowledge Ingestion Studio
+
+**Session type:** Implementation
+
+**Completed:**
+- **Catalog (`LoanOps.Pipelines`, `LoanOps.Eakg`)**: added `_run_*` entrypoints and `PipelineSpec` definitions for `past_experience_ingest`, `capability_proposals`, `relationship_discovery` (`pending_review` edges only), and `process_extraction` (`pending_review` GraphStore load); added optional `issue_keys` filter to `ingest_past_experience` and upfront validation for unknown repository ids / unresolvable parameters
+- **Auth (`LoanOps.AgentApi`)**: added `require_scope` / `resolve_actor` helpers in `api_keys_store.py`, enforced `pipelines.run` scope on `POST /pipelines/{pipeline_id}/runs` resolving `triggered_by` from the key label, and included `pipelines.run` in default `RegisterKeyRequest.scopes`
+- **`packages.eakg.ingest`**: implemented `sources.py` (KV persistence + PII-safe `ConfigDict(extra="forbid")` + provider-backed `validate_source`), `validate.py` (closed compatibility matrix, approved-layer gates, busy-pipeline gates, `executable` derivation), `batches.py` (draft creation with `active_semantic_version`, guarded run dispatch, terminal status derivation, embedded ledger runs), `review.py` (read-only evidence-backed aggregation across all 6 families), and `diff.py` (mutually exclusive `{new, updated, matched, rejected}` partitioning anchored at batch release/start with per-family sub-totals)
+- **HTTP API (`apps/agent_api/ingest_routes.py`)**: wired `/ingest/*` router into `main.py` with scope enforcement (`ontology.review`, `pipelines.run`, `ontology.publish`), non-cascading publish wrappers, and `domain`/`status`/`family` filters
+- **Studio UI (`apps/web_ui/src/studio/`)**: extended `types.ts` and `api.ts`; added `IngestStage.tsx`, `RunsStage.tsx` (3s polling while runs queued/running), and `DiffStage.tsx` (Entities/Relationships tabs, expandable evidence, proposal/process actions, semantic deep-links, separate per-target publish buttons); prepended `ingest`, `runs`, `diff` to `KnowledgeStudio.tsx`
+- **Verification & gates**: added `hypothesis` dev dependency to `LoanOps.Eakg` & `LoanOps.Pipelines` with shared `ingest` profile (`deadline=None`, `max_examples=200`, `derandomize=True`); 56 passed across Pipelines, EAKG ingest/past-experience (incl. 5 Hypothesis property suites), and Agent API route suites; `mypy --strict` clean (13 source files); `npm run build` (`tsc -b && vite build`) clean; provider-invariant greps clean; local zero-credential smoke walkthrough passed; `graphify update .` refreshed
+
+---
+
 ## [2026-12-02] — SKOS taxonomy/thesaurus correction (ADR-036 amendment)
 
 **Session type:** Implementation

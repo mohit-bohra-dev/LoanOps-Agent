@@ -17,7 +17,7 @@ from packages.eakg.gitops import access_check, clone_or_fetch
 from packages.eakg.graph_build import interface_to_graph, relationships_to_graph
 from packages.eakg.locks import RepoLock
 from packages.eakg.merge_api import merge_api_results
-from packages.eakg.models import ApiOperationFact
+from packages.eakg.models import ApiOperationFact, CrossAppRelationship
 from packages.eakg.openapi_enrich import enrich_interface
 from packages.eakg.patterns import load_patterns
 from packages.eakg.registry import RepositoryRecord, RepositoryRegistry
@@ -398,6 +398,8 @@ async def rebuild_cross_app(
     settings: Settings | None = None,
     force: bool = False,
     graph_store: AbstractGraphStore | None = None,
+    repository_ids: list[str] | None = None,
+    pending_review_only: bool = False,
 ) -> dict[str, Any]:
     cfg = settings or Settings()
     taac_path = cfg.eakg.taac_config_path or cfg.eakg.taac_fixture_path
@@ -453,10 +455,13 @@ async def rebuild_cross_app(
         patterns=patterns,
     )
 
-    all_rels = []
+    all_rels: list[CrossAppRelationship] = []
     dropped = 0
     all_near: list[dict[str, object]] = []
-    for iface in interfaces.values():
+    target_ids = set(repository_ids) if repository_ids is not None else None
+    for rid, iface in interfaces.items():
+        if target_ids is not None and rid not in target_ids:
+            continue
         rels, d = run_detectors(iface, index)
         all_rels.extend(rels)
         dropped += d
@@ -502,8 +507,11 @@ async def rebuild_cross_app(
             )
 
     # dedupe by relationship_id
-    by_id = {r.relationship_id: r for r in all_rels}
-    graph = relationships_to_graph(list(by_id.values()))
+    by_rel_id: dict[str, CrossAppRelationship] = {r.relationship_id: r for r in all_rels}
+    if pending_review_only:
+        for rel in by_rel_id.values():
+            rel.review_status = "pending_review"
+    graph = relationships_to_graph(list(by_rel_id.values()))
     # ADR-026: cross-app edges live in SPARQL named graph (no enterprise/cross_app.ttl).
     from packages.common.providers.factory import get_graph_store
     from packages.eakg.graph_upload import upload_graph
@@ -529,7 +537,7 @@ async def rebuild_cross_app(
 
     manifest_payload = {
         "interface_hashes": hashes,
-        "relationships": len(by_id),
+        "relationships": len(by_rel_id),
         "dropped": dropped,
     }
     if arts is not None:
@@ -540,7 +548,7 @@ async def rebuild_cross_app(
             json.dumps(manifest_payload, indent=2),
             encoding="utf-8",
         )
-    return {"relationships": len(by_id), "dropped": dropped, "skipped": False}
+    return {"relationships": len(by_rel_id), "dropped": dropped, "skipped": False}
 
 
 def path_to_detectors(changed: list[str]) -> set[str] | None:

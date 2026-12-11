@@ -7,6 +7,9 @@ export type SemanticLayer =
   | "competency_question";
 
 export type StudioStage =
+  | "ingest"
+  | "runs"
+  | "diff"
   | "sources"
   | SemanticLayer
   | "graph"
@@ -146,4 +149,171 @@ export type StudioContext = {
   apiKey: string;
   setNote: (n: string) => void;
   note: string;
+};
+
+export type SourceKind = "jira_issue" | "gitlab_mr" | "gitlab_repo" | "doc_url";
+
+export type SourceValidationOutcome = {
+  ok: boolean;
+  problem: string | null;
+  validated_at: string;
+};
+
+export type SourceRef = {
+  source_id: string;
+  kind: SourceKind;
+  reference: string;
+  created_by: string;
+  created_at: string;
+  resolved_target?: string | null;
+  validation?: SourceValidationOutcome | null;
+};
+
+export type IngestPipelineSummary = {
+  pipeline_id: string;
+  title: string;
+  description: string;
+  default_params?: Record<string, unknown>;
+  downstream?: string[];
+  requires_approved_layers?: string[];
+  long_running?: boolean;
+  supported_source_kinds: SourceKind[];
+  last_run?: Record<string, unknown> | null;
+  freshness?: Record<string, unknown> | null;
+};
+
+export type ValidationReport = {
+  executable: boolean;
+  sources: {
+    source_id: string;
+    kind: string;
+    reference: string;
+    ok: boolean;
+    problem: string | null;
+  }[];
+  pairs: {
+    pipeline_id: string;
+    source_id: string;
+    ok: boolean;
+    reason: string | null;
+  }[];
+  layers: {
+    pipeline_id: string;
+    layer: string;
+    ok: boolean;
+    reason?: string | null;
+  }[];
+  busy: {
+    pipeline_id: string;
+    active_run_id: string;
+  }[];
+  params: {
+    repository_ids: string[];
+    issue_keys: string[];
+    page_ids: string[];
+    domain: string;
+    [key: string]: unknown;
+  };
+};
+
+export type PipelineRunRow = {
+  run_id: string;
+  pipeline_id: string;
+  status: string;
+  triggered_by?: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  heartbeat_at?: string | null;
+  duration_ms?: number | null;
+  report?: Record<string, unknown> | null;
+  error?: string | null;
+  log_path?: string | null;
+  logs?: string[];
+  params?: Record<string, unknown>;
+};
+
+export type BatchStatus =
+  | "draft"
+  | "validated"
+  | "running"
+  | "succeeded"
+  | "partial"
+  | "failed";
+
+export type IngestionBatch = {
+  batch_id: string;
+  domain: string;
+  source_ids: string[];
+  pipeline_ids: string[];
+  params: Record<string, unknown>;
+  status: BatchStatus;
+  run_ids: string[];
+  runs?: PipelineRunRow[];
+  created_by: string;
+  created_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  active_semantic_version?: string | null;
+  validation_report?: ValidationReport | null;
+};
+
+export type ReviewItem = {
+  item_id: string;
+  item_type: "entity" | "relationship";
+  family: string;
+  kind: string;
+  label: string;
+  status: string;
+  confidence?: number | null;
+  run_id?: string | null;
+  repository_id?: string | null;
+  domain?: string | null;
+  layer?: string | null;
+  revision?: number | null;
+  content_hash?: string | null;
+  created_at?: string | null;
+  evidence: Record<string, unknown>[];
+  evidence_refs: string[];
+  source_span?: string | null;
+  provenance?: Record<string, unknown> | null;
+  duplicate_suppressed?: boolean;
+  decide_target: "eakg_proposal" | "process" | "semantic_candidate" | "none";
+  process_id?: string | null;
+  metadata?: Record<string, unknown>;
+  bucket?: "new" | "updated" | "matched" | "rejected";
+  evidence_pointers?: string[];
+};
+
+export type DiffFamilySubtotal = {
+  total: number;
+  entities: number;
+  relationships: number;
+  new: number;
+  updated: number;
+  matched: number;
+  rejected: number;
+  entities_by_bucket: Record<"new" | "updated" | "matched" | "rejected", number>;
+  relationships_by_bucket: Record<"new" | "updated" | "matched" | "rejected", number>;
+};
+
+export type KnowledgeDiff = {
+  batch_id: string;
+  domain: string;
+  active_semantic_version?: string | null;
+  buckets: {
+    new: ReviewItem[];
+    updated: ReviewItem[];
+    matched: ReviewItem[];
+    rejected: ReviewItem[];
+  };
+  totals: {
+    total: number;
+    entities: number;
+    relationships: number;
+    new: number;
+    updated: number;
+    matched: number;
+    rejected: number;
+  };
+  by_family: Record<string, DiffFamilySubtotal>;
 };

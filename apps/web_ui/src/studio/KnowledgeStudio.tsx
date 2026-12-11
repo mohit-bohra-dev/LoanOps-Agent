@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatApiError, getValidation, listCandidates, listDomains } from "./api";
 import { StageChecklist, type ChecklistItem } from "./components/StageChecklist";
+import { DiffStage } from "./stages/DiffStage";
 import { GraphStage } from "./stages/GraphStage";
+import { IngestStage } from "./stages/IngestStage";
 import { LayerStage } from "./stages/LayerStage";
 import { OntologyStage } from "./stages/OntologyStage";
 import { RdfStage } from "./stages/RdfStage";
 import { ReleasesStage } from "./stages/ReleasesStage";
+import { RunsStage } from "./stages/RunsStage";
 import { SourcesStage } from "./stages/SourcesStage";
 import { TaxonomyStage } from "./stages/TaxonomyStage";
 import { ThesaurusStage } from "./stages/ThesaurusStage";
@@ -15,6 +18,9 @@ import type { SemanticLayer, StudioStage } from "./types";
 type Props = { reviewer: string };
 
 const STAGES: { id: StudioStage; label: string; layer?: SemanticLayer }[] = [
+  { id: "ingest", label: "Ingest" },
+  { id: "runs", label: "Runs" },
+  { id: "diff", label: "Diff" },
   { id: "sources", label: "Sources" },
   { id: "vocabulary", label: "Vocabulary", layer: "vocabulary" },
   { id: "metadata_schema", label: "Metadata", layer: "metadata_schema" },
@@ -66,6 +72,7 @@ export function KnowledgeStudio({ reviewer }: Props) {
   );
   const [checklistRows, setChecklistRows] = useState<ChecklistItem[]>([]);
   const [graphFocus, setGraphFocus] = useState("");
+  const [selectedBatchId, setSelectedBatchId] = useState("");
 
   const loadDomains = useCallback(async () => {
     try {
@@ -217,6 +224,34 @@ export function KnowledgeStudio({ reviewer }: Props) {
         </p>
       )}
 
+      {stage === "ingest" && (
+        <IngestStage
+          {...ctx}
+          onBatchStarted={(bid) => {
+            setSelectedBatchId(bid);
+            setStage("runs");
+          }}
+        />
+      )}
+      {stage === "runs" && (
+        <RunsStage
+          {...ctx}
+          selectedBatchId={selectedBatchId}
+          onSelectBatchId={setSelectedBatchId}
+          onOpenDiff={(bid) => {
+            setSelectedBatchId(bid);
+            setStage("diff");
+          }}
+        />
+      )}
+      {stage === "diff" && (
+        <DiffStage
+          {...ctx}
+          selectedBatchId={selectedBatchId}
+          onSelectBatchId={setSelectedBatchId}
+          onNavigateStage={(target) => setStage(target)}
+        />
+      )}
       {stage === "sources" && <SourcesStage {...ctx} />}
       {stage === "vocabulary" && <LayerStage {...ctx} layer="vocabulary" />}
       {stage === "metadata_schema" && <LayerStage {...ctx} layer="metadata_schema" />}

@@ -23,3 +23,8 @@ only-include = ["packages/eakg"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "packages/eakg" = "packages/eakg"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.173.0",
+]

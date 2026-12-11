@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Knowledge Platform — Call Demo Deck</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --slide-bg: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #eff6ff;
+      --teal: #0f766e;
+      --teal-light: #f0fdfa;
+      --amber: #b45309;
+      --amber-light: #fffbeb;
+      --green: #15803d;
+      --green-light: #f0fdf4;
+      --rose: #be123c;
+      --rose-light: #fff1f2;
+      --purple: #6d28d9;
+      --purple-light: #f5f3ff;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #e2e8f0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 6px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .slide-counter {
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #14b8a6);
+      transition: width 0.25s ease;
+    }
+
+    /* Slide stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1040px;
+      min-height: 540px;
+      background: var(--slide-bg);
+      border-radius: 18px;
+      padding: 44px 52px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      flex-direction: column;
+      justify-content: center;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Hero slide */
+    .slide.slide-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0f766e 100%);
+      color: #ffffff;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+      margin-bottom: 14px;
+    }
+
+    .slide-hero .eyebrow {
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    .eyebrow.teal {
+      background: var(--teal-light);
+      color: var(--teal);
+    }
+
+    .eyebrow.amber {
+      background: var(--amber-light);
+      color: var(--amber);
+    }
+
+    .eyebrow.green {
+      background: var(--green-light);
+      color: var(--green);
+    }
+
+    .eyebrow.purple {
+      background: var(--purple-light);
+      color: var(--purple);
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(30px, 4vw, 44px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3vw, 33px);
+      line-height: 1.2;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+
+    .lead {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      margin: 0 0 24px;
+      max-width: 820px;
+    }
+
+    .slide-hero .lead {
+      color: #e2e8f0;
+      font-size: 19px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .card.accent-blue {
+      background: var(--primary-light);
+      border-color: #bfdbfe;
+    }
+
+    .card.accent-teal {
+      background: var(--teal-light);
+      border-color: #99f6e4;
+    }
+
+    .card.accent-green {
+      background: var(--green-light);
+      border-color: #bbf7d0;
+    }
+
+    .card.accent-amber {
+      background: var(--amber-light);
+      border-color: #fde68a;
+    }
+
+    .card.accent-rose {
+      background: var(--rose-light);
+      border-color: #fecdd3;
+    }
+
+    .card.accent-purple {
+      background: var(--purple-light);
+      border-color: #ddd6fe;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .hero-stat {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+
+    .hero-stat span {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* Simple chain pills (no heavy SVG) */
+    .chain-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .chain-node {
+      flex: 1;
+      min-width: 145px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .chain-node small {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .chain-node strong {
+      display: block;
+      font-size: 14.5px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .chain-node span {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      display: block;
+    }
+
+    .chain-arrow {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* Interactive cost/time slider */
+    .sim-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-top: 16px;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .sim-header label {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sim-val {
+      background: var(--primary);
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+
+    .sim-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .sim-col {
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+    }
+
+    .sim-col.before {
+      background: var(--rose-light);
+      border: 1px solid #fecdd3;
+    }
+
+    .sim-col.after {
+      background: var(--green-light);
+      border: 1px solid #bbf7d0;
+    }
+
+    .sim-col strong {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .sim-col.before strong {
+      color: var(--rose);
+    }
+
+    .sim-col.after strong {
+      color: var(--green);
+    }
+
+    .sim-metric {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .callout-bar {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: var(--primary-light);
+      border-left: 4px solid var(--primary);
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    /* Bottom dot bar */
+    .bottombar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px 14px;
+      flex-shrink: 0;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+      transition: all 0.2s;
+    }
+
+    .dot.active {
+      width: 26px;
+      background: #38bdf8;
+    }
+
+    .hint-text {
+      position: fixed;
+      right: 20px;
+      bottom: 12px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 820px) {
+      .slide {
+        padding: 28px 22px;
+        min-height: auto;
+      }
+
+      .grid-2,
+      .grid-3,
+      .hero-stats,
+      .sim-compare {
+        grid-template-columns: 1fr;
+      }
+
+      .chain-arrow {
+        display: none;
+      }
+
+      .hint-text {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="deck-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-badge">EK</div>
+        <span>Enterprise Knowledge Platform · Call Demo</span>
+      </div>
+      <div class="topbar-controls">
+        <button class="nav-btn" id="prev-btn" type="button">← Prev</button>
+        <span class="slide-counter" id="slide-counter">1 / 11</span>
+        <button class="nav-btn" id="next-btn" type="button">Next →</button>
+        <button class="nav-btn" id="fs-btn" type="button" title="Toggle Fullscreen">Fullscreen</button>
+      </div>
+    </header>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <main class="stage">
+      <!-- SLIDE 1: TITLE -->
+      <section class="slide slide-hero active" data-title="Overview">
+        <span class="eyebrow">Organisational Vision · Demo</span>
+        <h1>Connecting What Our Organisation Knows</h1>
+        <p class="lead">
+          We turn scattered company data—code, APIs, policies, Jira bugs, and GitLab fixes—into one connected, trusted
+          Knowledge Graph that people and AI agents can query in seconds.
+        </p>
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <strong>Faster Answers</strong>
+            <span>Trace an issue from symptom → API → code → past fix in one lookup.</span>
+          </div>
+          <div class="hero-stat">
+            <strong>Lower AI Cost &amp; Time</strong>
+            <span>Pre-built links replace slow, expensive multi-tool AI search loops.</span>
+          </div>
+          <div class="hero-stat">
+            <strong>Trusted &amp; Cited</strong>
+            <span>Every claim carries proof and human review—no guessing.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: THE PROBLEM -->
+      <section class="slide" data-title="The Problem">
+        <span class="eyebrow">1 · The Problem</span>
+        <h2>Our Knowledge Lives in Separate Islands</h2>
+        <p class="lead">
+          Teams record great work every day, but each tool holds only one piece of the story—so both staff and AI
+          assistants waste hours stitching it together.
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Jira</h3>
+            <p>Bug reports, root-cause notes, and project history.</p>
+          </div>
+          <div class="card">
+            <h3>GitLab</h3>
+            <p>Source code, merge requests, and technical fixes.</p>
+          </div>
+          <div class="card">
+            <h3>Docs &amp; Wikis</h3>
+            <p>Business policies, SOPs, and operating rules.</p>
+          </div>
+          <div class="card">
+            <h3>Apps &amp; APIs</h3>
+            <p>Live software endpoints that perform business actions.</p>
+          </div>
+          <div class="card">
+            <h3>Databases</h3>
+            <p>Core operational records and account state.</p>
+          </div>
+          <div class="card accent-rose">
+            <h3>Why It Hurts</h3>
+            <p>Keyword search finds words, not <strong>connections</strong>. People ping colleagues, and AI either
+              misses context or guesses.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: THE CORE IDEA -->
+      <section class="slide" data-title="Core Idea">
+        <span class="eyebrow teal">2 · The Core Idea</span>
+        <h2>Four Simple Building Blocks</h2>
+        <p class="lead">
+          We don’t replace Jira, GitLab, or our docs. We read from them and connect the facts using four plain-English
+          ideas:
+        </p>
+        <div class="grid-2">
+          <div class="card accent-blue">
+            <h3>1. Entity (The “Noun”)</h3>
+            <p>A specific thing in our company—like <em>Escrow Service</em>, <em>Ticket ESC-412</em>, or the <em>Escrow
+                SOP</em>.</p>
+          </div>
+          <div class="card accent-teal">
+            <h3>2. Relationship (The “Verb”)</h3>
+            <p>A clear link between two things—like <em>MR !184 → fixed → ESC-412</em>.</p>
+          </div>
+          <div class="card accent-purple">
+            <h3>3. Knowledge Graph (The Map)</h3>
+            <p>A connected network of nouns and verbs—like a city transit map for company knowledge.</p>
+          </div>
+          <div class="card accent-amber">
+            <h3>4. Shared Vocabulary (The Rulebook)</h3>
+            <p>Agreed definitions per team so “Escrow” in Servicing isn’t confused with “Escrow” in Legal.</p>
+          </div>
+        </div>
+        <div class="callout-bar">
+          <strong>Not a Black Box:</strong> Because links and definitions are explicit, teams can <strong>trace</strong>
+          where a claim came from, <strong>review &amp; fix</strong> wrong graph relations, and update a term’s
+          definition cleanly if its <strong>business meaning changes</strong>.
+        </div>
+      </section>
+
+      <!-- SLIDE 4: REAL EXAMPLE -->
+      <section class="slide" data-title="Real Example">
+        <span class="eyebrow">3 · Real Example</span>
+        <h2>Tracing the “Escrow Rounding” Bug in Seconds</h2>
+        <p class="lead">
+          Instead of half a day searching five tools, one connected chain links the customer symptom all the way back to
+          the proven fix and policy:
+        </p>
+        <div class="chain-row">
+          <div class="chain-node">
+            <small>Jira Issue</small>
+            <strong>ESC-412</strong>
+            <span>2-cent rounding mismatch</span>
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node" style="border-top-color:#ea580c;">
+            <small style="color:#ea580c;">GitLab Fix</small>
+            <strong>MR !184</strong>
+            <span>Updated rounding rule</span>
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node" style="border-top-color:#15803d;">
+            <small style="color:#15803d;">Code</small>
+            <strong>EscrowCalculator</strong>
+            <span>Monthly balance logic</span>
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node" style="border-top-color:#0f766e;">
+            <small style="color:#0f766e;">Live API</small>
+            <strong>GET /escrow/summary</strong>
+            <span>Used by staff &amp; AI</span>
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node" style="border-top-color:#6d28d9;">
+            <small style="color:#6d28d9;">Capability &amp; SOP</small>
+            <strong>Escrow Mgmt</strong>
+            <span>Governed by Escrow SOP</span>
+          </div>
+        </div>
+        <div class="callout-bar">
+          <strong>Result:</strong> Engineers see past fixes before writing code; ops and AI get answers backed by the
+          exact policy and endpoint.
+        </div>
+      </section>
+
+      <!-- SLIDE 5: EXAMPLES OF GRAPHS -->
+      <section class="slide" data-title="Graph Examples">
+        <span class="eyebrow teal">3b · Graph Examples</span>
+        <h2>Examples of the Graphs We Build</h2>
+        <p class="lead">
+          Each graph is just a set of clear <strong>“Thing → Link → Thing”</strong> connections. Here are four real
+          examples from our platform:
+        </p>
+        <div class="grid-2">
+          <div class="card accent-teal">
+            <h3>1. Application &amp; API Graph (EAKG)</h3>
+            <p style="margin-bottom:8px;">Maps what software services exist and how they connect.</p>
+            <div class="pill-list">
+              <span class="pill">Escrow.Api</span>
+              <span class="pill">→ exposes →</span>
+              <span class="pill">GET /escrow/summary</span>
+              <span class="pill">→ calls →</span>
+              <span class="pill">EscrowCalculator</span>
+            </div>
+          </div>
+          <div class="card accent-purple">
+            <h3>2. Process &amp; Policy Graph (SOPs)</h3>
+            <p style="margin-bottom:8px;">Maps business steps, rules, and who performs them.</p>
+            <div class="pill-list">
+              <span class="pill">Escrow SOP</span>
+              <span class="pill">→ step →</span>
+              <span class="pill">Tax Disbursement</span>
+              <span class="pill">→ role →</span>
+              <span class="pill">Servicing Specialist</span>
+            </div>
+          </div>
+          <div class="card accent-amber">
+            <h3>3. Past-Experience Graph (Jira &amp; GitLab)</h3>
+            <p style="margin-bottom:8px;">Maps past bugs to their exact code fixes and root causes.</p>
+            <div class="pill-list">
+              <span class="pill">Jira ESC-412</span>
+              <span class="pill">→ fixedBy →</span>
+              <span class="pill">GitLab MR !184</span>
+              <span class="pill">→ modifies →</span>
+              <span class="pill">EscrowCalculator</span>
+            </div>
+          </div>
+          <div class="card accent-blue">
+            <h3>4. Context &amp; Vocabulary Graph</h3>
+            <p style="margin-bottom:8px;">Maps what the same word means in different departments.</p>
+            <div class="pill-list">
+              <span class="pill">“Escrow”</span>
+              <span class="pill">→ in Servicing →</span>
+              <span class="pill">Tax &amp; Insurance Hold</span>
+              <span class="pill">→ in Legal →</span>
+              <span class="pill">Contract Hold</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 6: VISUALIZE THE GRAPH -->
+      <section class="slide" data-title="Graph Visual">
+        <span class="eyebrow teal">3c · Visual View</span>
+        <h2>What the Knowledge Graph Actually Looks Like</h2>
+        <p class="lead" style="margin-bottom:14px;">
+          Instead of separate folders or spreadsheets, every system connects to the same shared hub—forming a live web
+          of <strong>nodes (things)</strong> and <strong>edges (relationships)</strong>.
+        </p>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
+          <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;"
+            role="img"
+            aria-label="Visual Knowledge Graph showing Escrow Management at the center connected to SOP, API, Code, Jira Bug, GitLab MR, and Vocabulary">
+            <defs>
+              <marker id="g-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+            </defs>
+
+            <!-- Edges (drawn first behind nodes) -->
+            <!-- SOP -> Hub -->
+            <line x1="210" y1="68" x2="352" y2="128" stroke="#8b5cf6" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="272" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9">governs</text>
+
+            <!-- Tax Step -> SOP -->
+            <line x1="125" y1="158" x2="125" y2="104" stroke="#8b5cf6" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="82" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">partOf</text>
+
+            <!-- Vocabulary (top center) -> Hub -->
+            <line x1="440" y1="68" x2="440" y2="110" stroke="#2563eb" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="478" y="94" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">defines</text>
+
+            <!-- Escrow.Api -> Hub -->
+            <line x1="650" y1="68" x2="528" y2="128" stroke="#0d9488" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="600" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">supports</text>
+
+            <!-- Endpoint -> Escrow.Api -->
+            <line x1="745" y1="158" x2="745" y2="104" stroke="#0d9488" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="785" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">exposedBy</text>
+
+            <!-- EscrowCalculator -> Endpoint -->
+            <line x1="690" y1="238" x2="732" y2="216" stroke="#0d9488" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="734" y="236" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">runs</text>
+
+            <!-- Jira Bug -> GitLab MR -->
+            <line x1="215" y1="264" x2="312" y2="264" stroke="#d97706" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="263" y="254" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">fixedBy</text>
+
+            <!-- GitLab MR -> EscrowCalculator -->
+            <line x1="466" y1="264" x2="562" y2="264" stroke="#d97706" stroke-width="2" marker-end="url(#g-arrow)" />
+            <text x="514" y="254" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">modifies</text>
+
+            <!-- CENTRAL HUB NODE -->
+            <rect x="348" y="114" width="184" height="70" rx="35" fill="#1e3a8a" stroke="#1d4ed8" stroke-width="2.5" />
+            <text x="440" y="144" text-anchor="middle" font-size="11" font-weight="700" fill="#93c5fd">SHARED HUB ·
+              CAPABILITY</text>
+            <text x="440" y="164" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Escrow
+              Management</text>
+
+            <!-- VOCABULARY NODE (Blue, top center) -->
+            <rect x="355" y="14" width="170" height="52" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8" />
+            <text x="440" y="35" text-anchor="middle" font-size="10.5" font-weight="700"
+              fill="#1d4ed8">VOCABULARY</text>
+            <text x="440" y="53" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">“Escrow”
+              (Servicing)</text>
+
+            <!-- DOCS / SOP NODES (Purple) -->
+            <rect x="40" y="34" width="170" height="62" rx="14" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" />
+            <text x="125" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">POLICY /
+              SOP</text>
+            <text x="125" y="77" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Escrow SOP
+              v3</text>
+
+            <rect x="40" y="160" width="170" height="54" rx="14" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.8" />
+            <text x="125" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">PROCESS
+              STEP</text>
+            <text x="125" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Tax
+              Disbursement</text>
+
+            <!-- JIRA / GITLAB NODES (Amber, bottom left & center) -->
+            <rect x="85" y="236" width="130" height="54" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8" />
+            <text x="150" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">JIRA BUG</text>
+            <text x="150" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">ESC-412</text>
+
+            <rect x="316" y="236" width="150" height="54" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="2" />
+            <text x="391" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">GITLAB
+              FIX</text>
+            <text x="391" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MR !184
+              (Fix)</text>
+
+            <!-- EAKG / CODE NODES (Teal) -->
+            <rect x="650" y="34" width="190" height="62" rx="14" fill="#f0fdfa" stroke="#14b8a6" stroke-width="2" />
+            <text x="745" y="58" text-anchor="middle" font-size="10.5" font-weight="700"
+              fill="#0f766e">APPLICATION</text>
+            <text x="745" y="77" text-anchor="middle" font-size="13.5" font-weight="700"
+              fill="#0f172a">Escrow.Api</text>
+
+            <rect x="650" y="160" width="190" height="54" rx="14" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8" />
+            <text x="745" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">LIVE
+              ENDPOINT</text>
+            <text x="745" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">GET
+              /escrow/summary</text>
+
+            <rect x="566" y="236" width="165" height="54" rx="14" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8" />
+            <text x="648" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">CODE
+              COMPONENT</text>
+            <text x="648" y="276" text-anchor="middle" font-size="13" font-weight="700"
+              fill="#0f172a">EscrowCalculator</text>
+          </svg>
+        </div>
+
+        <div class="pill-list" style="justify-content:center;margin-top:12px;">
+          <span class="pill" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">● Shared Hub &amp;
+            Vocabulary</span>
+          <span class="pill" style="background:#f0fdfa;border-color:#5eead4;color:#0f766e;">● Code &amp; APIs
+            (EAKG)</span>
+          <span class="pill" style="background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6;">● Policies &amp; SOPs</span>
+          <span class="pill" style="background:#fffbeb;border-color:#fcd34d;color:#b45309;">● Past Fixes (Jira &amp;
+            GitLab)</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: HOW IT'S BUILT -->
+      <section class="slide" data-title="How It Works">
+        <span class="eyebrow purple">4 · How It Works</span>
+        <h2>Small Pipelines Snap Onto One Shared Hub</h2>
+        <p class="lead">
+          We don’t build one giant fragile parser. Each data source has its own focused pipeline that connects through
+          shared concepts—and serves everyone via one MCP doorway.
+        </p>
+        <div class="grid-3">
+          <div class="card accent-teal">
+            <h3>Code &amp; APIs (EAKG)</h3>
+            <p>Scans .NET, Python, Node, and OpenAPI specs to map live endpoints and service dependencies.</p>
+          </div>
+          <div class="card accent-purple">
+            <h3>Docs &amp; SOPs</h3>
+            <p>Extracts business processes, roles, and rules from policy documents—with human review.</p>
+          </div>
+          <div class="card accent-amber">
+            <h3>Past Experience</h3>
+            <p>Connects resolved Jira bugs, GitLab MRs, and verbatim-quoted root causes to capabilities.</p>
+          </div>
+        </div>
+        <div class="callout-bar">
+          <strong>One Governed Doorway (MCP):</strong> Internal AI assistants, developer IDEs, and dashboards all query
+          the same read-only MCP Server and get cited answers (<code>policy:</code>, <code>tool:</code>,
+          <code>eakg:</code>).
+        </div>
+      </section>
+
+      <!-- SLIDE 6: GROWING BRANCH BY BRANCH -->
+      <section class="slide" data-title="Growing Branches">
+        <span class="eyebrow">5 · Modular Growth</span>
+        <h2>You Decide What to Extract — The Graph Grows Branch by Branch</h2>
+        <p class="lead">
+          Because every pipeline snaps onto the same shared hub (Capabilities, Apps/APIs, Vocabulary), we can add new
+          knowledge branches anytime without rebuilding anything.
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Security &amp; Quality Branch</h3>
+            <p>Link SonarQube findings and security advisories directly to the APIs and capabilities they affect.</p>
+          </div>
+          <div class="card">
+            <h3>Incident &amp; Runbook Branch</h3>
+            <p>Connect production alerts, postmortems, and recovery steps to services and past Jira fixes.</p>
+          </div>
+          <div class="card">
+            <h3>Data Lineage Branch</h3>
+            <p>Map which apps, endpoints, and SOPs read or govern specific database tables and business fields.</p>
+          </div>
+          <div class="card">
+            <h3>Ownership &amp; Team Branch</h3>
+            <p>Attach owning squads, on-call rotations, and SMEs so questions and approvals route automatically.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 7: COST & TIME REDUCTION (WITH INTERACTIVE SLIDER) -->
+      <section class="slide" data-title="Cost & Time">
+        <span class="eyebrow green">6 · AI Cost &amp; Time Impact</span>
+        <h2>How Building the Graph Cuts AI Agent Cost &amp; Time</h2>
+        <p class="lead" style="margin-bottom:14px;">
+          We move heavy discovery <strong>out of the live AI prompt</strong> and into <strong>one-time offline
+            pipelines</strong>—cutting token spend, tool loops, and wait time.
+        </p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>1. Single-Hop Lookups</h3>
+            <p>Pre-built links replace 5+ sequential searches across separate tools.</p>
+          </div>
+          <div class="card">
+            <h3>2. Parse Once Offline</h3>
+            <p>Code &amp; docs are parsed once—not re-read by an LLM on every prompt.</p>
+          </div>
+          <div class="card">
+            <h3>3. Zero MCP Payload Noise</h3>
+            <p>Raw Jira &amp; GitLab MCPs dump noisy fields, comments, and diffs into input tokens—our graph returns
+              only
+              the exact endpoint, quote, or fix.</p>
+          </div>
+        </div>
+
+        <div class="sim-box">
+          <div class="sim-header">
+            <label for="q-slider">Interactive Estimator: Team AI Questions per Day</label>
+            <span class="sim-val" id="q-val">100 questions / day</span>
+          </div>
+          <input id="q-slider" type="range" min="20" max="500" step="20" value="100" />
+          <div class="sim-compare">
+            <div class="sim-col before">
+              <strong>Without Graph (Siloed Agent)</strong>
+              <div class="sim-metric" id="before-metric">~600 tool calls · ~8 hrs/day wait</div>
+              <span style="color:var(--ink-muted);">Noisy Jira/GitLab MCP dumps, large raw files, high input
+                tokens</span>
+            </div>
+            <div class="sim-col after">
+              <strong>With Knowledge Graph (MCP)</strong>
+              <div class="sim-metric" id="after-metric">~100–200 calls · ~15 mins/day wait</div>
+              <span style="color:var(--ink-muted);">Noise stripped offline, compact snippets, low input tokens &amp;
+                instant citations</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 8: TRUST & GUARDRAILS -->
+      <section class="slide" data-title="Trust & Guardrails">
+        <span class="eyebrow amber">7 · Trust &amp; Security</span>
+        <h2>Core Safety Rule: AI Suggests, Humans Decide</h2>
+        <p class="lead">
+          Speed means nothing without trust. Every piece of knowledge passes strict proof, validation, and
+          access-control gates before an AI agent can use it.
+        </p>
+        <div class="grid-2">
+          <div class="card accent-amber">
+            <h3>Verbatim Proof Gate</h3>
+            <p>Extracted root causes and rules are rejected unless the exact quote appears word-for-word in the source.
+            </p>
+          </div>
+          <div class="card accent-blue">
+            <h3>Human Review Queue</h3>
+            <p>AI-suggested links stay marked <code>pending_review</code> until a subject-matter expert approves them.
+            </p>
+          </div>
+          <div class="card accent-green">
+            <h3>Read-Only &amp; PII-Safe</h3>
+            <p>All v1 queries are strictly read-only, respect role permissions, and redact PII automatically.</p>
+          </div>
+          <div class="card accent-teal">
+            <h3>Abstains Instead of Guessing</h3>
+            <p>If no reliable match exists, the platform reports low confidence or abstains rather than fabricating an
+              answer.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 9: ROADMAP -->
+      <section class="slide" data-title="Today & Next">
+        <span class="eyebrow">8 · Where We Stand</span>
+        <h2>Built Today vs. Next</h2>
+        <p class="lead">
+          An honest snapshot of what is already running, what is in progress, and what we can plug in next.
+        </p>
+        <div class="grid-3">
+          <div class="card accent-green">
+            <h3>Already Built</h3>
+            <p>• EAKG (.NET, Python, Node, OpenAPI)<br />• Vocabulary &amp; Core Ontology<br />• Knowledge Studio review
+              UI<br />• SOP Process KG pilot<br />• Read-only MCP Server &amp; safety gates</p>
+          </div>
+          <div class="card accent-amber">
+            <h3>In Progress</h3>
+            <p>• Past-Experience pipeline (Jira bugs + GitLab MRs + quoted root causes)<br />• AI triage
+              benchmarks<br />• Escrow SME approval of pilot links</p>
+          </div>
+          <div class="card accent-purple">
+            <h3>Next Branches</h3>
+            <p>• Live Jira &amp; GitLab connectors<br />• SonarQube security branch<br />• User-level RBAC at MCP
+              invoke<br />• Additional languages &amp; cloud sync</p>
+          </div>
+        </div>
+        <div class="callout-bar">
+          <strong>Discussion:</strong> Which knowledge branch would save your team the most time and AI cost next?
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottombar" id="dots" aria-label="Slide navigation dots"></footer>
+  </div>
+
+  <div class="hint-text">Use ← → keys or Space to navigate</div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const prevBtn = document.getElementById("prev-btn");
+      const nextBtn = document.getElementById("next-btn");
+      const fsBtn = document.getElementById("fs-btn");
+      const counter = document.getElementById("slide-counter");
+      const progress = document.getElementById("progress-fill");
+      const dotsWrap = document.getElementById("dots");
+      let current = 0;
+
+      // Build dots
+      const dots = slides.map(function (s, idx) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dot" + (idx === 0 ? " active" : "");
+        btn.setAttribute("aria-label", "Go to slide " + (idx + 1) + ": " + (s.dataset.title || ""));
+        btn.addEventListener("click", function () { goTo(idx); });
+        dotsWrap.appendChild(btn);
+        return btn;
+      });
+
+      function goTo(index) {
+        if (index < 0 || index >= slides.length) return;
+        slides[current].classList.remove("active");
+        dots[current].classList.remove("active");
+        current = index;
+        slides[current].classList.add("active");
+        dots[current].classList.add("active");
+        counter.textContent = (current + 1) + " / " + slides.length;
+        progress.style.width = (((current + 1) / slides.length) * 100) + "%";
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+      }
+
+      prevBtn.addEventListener("click", function () { goTo(current - 1); });
+      nextBtn.addEventListener("click", function () { goTo(current + 1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.target && e.target.tagName === "INPUT") return;
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goTo(current - 1);
+        }
+      });
+
+      if (fsBtn) {
+        fsBtn.addEventListener("click", function () {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(function () { });
+          } else {
+            document.exitFullscreen().catch(function () { });
+          }
+        });
+      }
+
+      // Interactive Cost & Time Estimator Slider
+      const qSlider = document.getElementById("q-slider");
+      const qVal = document.getElementById("q-val");
+      const beforeMetric = document.getElementById("before-metric");
+      const afterMetric = document.getElementById("after-metric");
+
+      function updateSim() {
+        if (!qSlider) return;
+        const q = Number(qSlider.value);
+        qVal.textContent = q + " questions / day";
+
+        const beforeCalls = q * 6;
+        const afterCallsMin = q;
+        const afterCallsMax = Math.round(q * 1.5);
+
+        const beforeHours = ((q * 4.8) / 60).toFixed(1);
+        const afterMins = Math.round((q * 0.15));
+
+        beforeMetric.textContent = "~" + beforeCalls + " tool calls · ~" + beforeHours + " hrs/day wait";
+        afterMetric.textContent = "~" + afterCallsMin + "–" + afterCallsMax + " calls · ~" + afterMins + " mins/day wait";
+      }
+
+      if (qSlider) {
+        qSlider.addEventListener("input", updateSim);
+        updateSim();
+      }
+
+      goTo(0);
+    })();
+  </script>
+</body>
+
+</html>

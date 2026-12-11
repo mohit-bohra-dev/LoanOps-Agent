@@ -521,3 +521,12 @@ To use the knowledge graph:
 3. Open `graphify-out/graph.html` in a browser to explore the interactive visualization
 
 The graph is automatically updated on git commits thanks to the installed hooks.
+
+---
+
+## 20. Knowledge Ingestion Studio (`/ingest/*` + Studio stages)
+
+- **Studio UI tabs**: `Ingest`, `Runs`, `Diff` prepended to `KnowledgeStudio` (`apps/web_ui/src/studio/KnowledgeStudio.tsx`), sharing the header Domain, Reviewer, and `X-API-Key` context.
+- **Scopes**: `POST /ontology/keys` grants `pipelines.run` alongside `ontology.review` / `ontology.publish` / `ontology.admin` by default.
+- **Endpoints**: `/ingest/sources` (CRUD + `/validate`), `/ingest/pipelines` (compatibility-annotated catalog), `/ingest/repositories`, `/ingest/batches` (create, `/validate`, `/runs`, `/review`, `/diff`), `/ingest/proposals/{id}/decide`, `/ingest/processes/{id}/approve`, `/ingest/publish/eakg-catalog`.
+- **Local smoke**: runs on fixture `jira` (`data/fixtures/jira`), fixture `gitlab` (`data/fixtures/gitlab`), `EAKG_STORE__BACKEND=file`, and mock/local graph store with zero AWS credentials.

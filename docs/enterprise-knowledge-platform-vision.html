@@ -1024,7 +1024,12 @@
             <li><a href="#how-serving">Serving via APIs &amp; MCP</a></li>
           </ul>
         </li>
-        <li><a href="#get"><span class="toc-badge">4</span> The Get: Practical Value</a></li>
+        <li>
+          <a href="#get"><span class="toc-badge">4</span> The Get: Practical Value</a>
+          <ul class="toc-sub">
+            <li><a href="#get-ai-cost">How Graph Build Cuts AI Cost &amp; Time</a></li>
+          </ul>
+        </li>
         <li><a href="#guard"><span class="toc-badge">5</span> The Guard: Trust &amp; Security</a></li>
       </ul>
 
@@ -1705,6 +1710,19 @@
             </details>
           </div>
 
+          <div class="callout info">
+            <div class="callout-title">Growing the Graph Branch by Branch: You Decide What to Extract Next</div>
+            <p>
+              Because each pipeline is independent and snaps onto the same shared hub (<strong>Business Capability</strong>, <strong>Application / API</strong>, and <strong>Shared Vocabulary</strong>), we never have to rebuild the platform to add new knowledge. Whenever the organisation decides a new kind of context is valuable, we simply plug in another extraction branch—and every AI agent and dashboard gains it through the same MCP doorway:
+            </p>
+            <ul style="margin:8px 0 0;padding-left:20px;color:var(--ink-muted);font-size:14.5px;">
+              <li><strong>Security &amp; Quality Branch:</strong> Link SonarQube findings and security advisories to the exact APIs and capabilities they affect.</li>
+              <li><strong>Incident &amp; Runbook Branch:</strong> Connect production alerts, postmortems, and recovery playbooks to services and past Jira fixes.</li>
+              <li><strong>Data Lineage Branch:</strong> Map which applications, endpoints, and SOPs read or govern specific database tables and business fields.</li>
+              <li><strong>Ownership &amp; Team Branch:</strong> Attach owning squads, on-call rotations, and domain SMEs to capabilities so questions and approvals route to the right people automatically.</li>
+            </ul>
+          </div>
+
           <!-- DIAGRAM 7 (MCP Consumption) -->
           <div class="diagram-card">
             <div class="diagram-header">
@@ -1828,6 +1846,54 @@
               <p style="font-size:14.5px;margin:0;">The platform maps the symptom to the <em>Escrow Management</em> capability, surfaces the past resolved Jira bug, links the fixing GitLab merge request and changed files, and highlights the reviewed root cause—with direct citations in seconds.</p>
             </div>
           </div>
+
+          <h3 id="get-ai-cost">How Building the Graph Cuts AI Agent Cost &amp; Time</h3>
+          <p>
+            Running an AI agent over raw, disconnected company tools is both <strong>expensive</strong> and <strong>slow</strong>: every question forces the model to search multiple systems, wait on sequential tool calls, read large files, and reason through how pieces relate from scratch. Building the Knowledge Graph ahead of time shifts that heavy work out of the agent’s live loop into one-time, mostly automated pipelines—cutting both token spend and end-to-end response time.
+          </p>
+
+          <div class="grid-2">
+            <div class="card">
+              <h4>1. Fewer turns &amp; faster answers</h4>
+              <p style="font-size:14.5px;margin:0;">Pre-built links between Jira tickets, GitLab fixes, code, APIs, and policies let the agent follow the chain in one lookup instead of waiting through slow, multi-step search loops across five separate tools.</p>
+            </div>
+            <div class="card">
+              <h4>2. Parse once, respond in seconds</h4>
+              <p style="font-size:14.5px;margin:0;">Code scanners and document pipelines extract endpoints, dependencies, and rules once offline—so users don’t pay in tokens or wait minutes for an LLM to re-read raw source code and long SOPs on every prompt.</p>
+            </div>
+            <div class="card">
+              <h4>3. Smaller, faster-to-process context</h4>
+              <p style="font-size:14.5px;margin:0;">The agent retrieves only the matching capability, approved API, or quoted root cause rather than stuffing entire specifications into the prompt—reducing both input token cost and model time-to-first-token.</p>
+            </div>
+            <div class="card">
+              <h4>4. Skip hours of repeat investigation</h4>
+              <p style="font-size:14.5px;margin:0;">Connecting past bugs and fixes to business capabilities turns half-day investigations into seconds-long lookups, saving compute and engineering time on already-solved issues.</p>
+            </div>
+            <div class="card">
+              <h4>5. Fewer hallucinations &amp; wasted retries</h4>
+              <p style="font-size:14.5px;margin:0;">Human-reviewed links, exact source quotes, and clear abstention when no match exists prevent costly, time-consuming back-and-forth retries and wrong tool calls.</p>
+            </div>
+            <div class="card">
+              <h4>6. Faster rollout via one shared gateway</h4>
+              <p style="font-size:14.5px;margin:0;">Internal assistants, developer IDEs, and dashboards all plug into a single governed MCP doorway—eliminating duplicated integration build time, safety filters, and caching per app.</p>
+            </div>
+          </div>
+
+          <details class="tech-details">
+            <summary>
+              <span class="tech-summary-left"><span class="tech-badge">Architects &amp; Devs</span> Technical details: Token, Compute &amp; Latency Mechanics</span>
+              <span class="tech-chevron">▾</span>
+            </summary>
+            <div class="tech-body">
+              <ul>
+                <li><strong>Deterministic Extraction Over Runtime LLM Inference:</strong> The EAKG pipeline uses Roslyn (<code>.NET</code>), <code>tree-sitter</code> (Python/Node), and OpenAPI specs, while the Document pipeline uses header-aware chunking (~600 tokens) and rule-based process extraction. Structural discovery happens at build/ingest time rather than inside paid, high-latency LLM turns.</li>
+                <li><strong>Single-Hop Graph + Hybrid Retrieval:</strong> <code>GraphStore</code> (RDF/SPARQL) traverses pre-materialised <code>Capability ↔ API ↔ Code ↔ Jira/MR</code> paths in milliseconds, while <code>LoanOps.ApiIndex</code> and <code>LoanOps.Docs</code> (vector search with <code>bge-small-en-v1.5</code> + hybrid RRF) return compact, high-signal snippets—cutting prompt size and inference latency.</li>
+                <li><strong>Context-Scoped Disambiguation:</strong> <code>concept_resolve.py</code> resolves definitions scoped to the caller’s org unit/domain, preventing wasted prompt tokens and extra disambiguation turns.</li>
+                <li><strong>Quality Gates Reduce Wasted Turns:</strong> Verbatim-quote checks, SHACL validation (<code>core.shapes.ttl</code>), and explicit abstention keep ungrounded claims out of agent context, reducing multi-turn self-correction loops.</li>
+                <li><strong>Shared MCP Control Plane:</strong> <code>LoanOps.McpServer</code> (<code>:8001</code>) centralises read-only enforcement, Presidio PII redaction, and ADR-033 freshness sweeps across all consuming agents—reducing both per-agent maintenance cost and integration time.</li>
+              </ul>
+            </div>
+          </details>
         </section>
 
         <!-- STAGE 5: THE GUARD -->

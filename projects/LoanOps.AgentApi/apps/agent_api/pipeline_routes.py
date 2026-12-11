@@ -5,7 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from apps.agent_api.api_keys_store import require_scope, resolve_actor
+from fastapi import APIRouter, Header, HTTPException, Query
 from packages.pipelines.runner import (
     PipelineBusyError,
     PipelineNotFoundError,
@@ -58,7 +59,13 @@ async def catalog(
 
 
 @router.post("/{pipeline_id}/runs", status_code=202, response_model=StartRunResponse)
-async def start_run(pipeline_id: str, body: StartRunBody) -> StartRunResponse:
+async def start_run(
+    pipeline_id: str,
+    body: StartRunBody,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> StartRunResponse:
+    record = require_scope(x_api_key, "pipelines.run")
+    triggered_by = resolve_actor(body.triggered_by, record)
     params: dict[str, Any] = {
         "environment": body.environment,
         "sidecar_only": body.sidecar_only,
@@ -71,7 +78,7 @@ async def start_run(pipeline_id: str, body: StartRunBody) -> StartRunResponse:
         run_id = create_run(
             pipeline_id,
             params,
-            triggered_by=body.triggered_by,
+            triggered_by=triggered_by,
         )
     except PipelineNotFoundError as exc:
         raise HTTPException(status_code=404, detail=f"unknown pipeline: {pipeline_id}") from exc
