@@ -251,3 +251,12 @@ Use these instead of treating every open checkbox as equal priority.
 - [x] Eval Improvement Platform Phase 1 — AgentTrace + taxonomy + `/eval/*` APIs + AgentCore spans + L6/retrieval skeleton + thin portal + eval-gate CI (2026-11-03)
 - [ ] Eval Improvement Platform Phase 2 — native Trace Explorer, Signal Inbox, multi-reviewer, ImprovementCycle UI
 
+
+## Cursor Agent Learning Workflow (ADR-040)
+
+- [x] `packages/eakg/learnings.py`: Pydantic + RDF schema (`namedGraph/learnings`), evidence validation, PII/secret scrub, idempotency, deduplication, `search_learnings`, and `find_similar_issues` merge
+- [x] `search_learnings` read-only MCP tool (`scopes.py`, `policy.py`, `eakg_tools.py`, `server.py`)
+- [x] FastAPI `/learnings/*` routes (`learning_routes.py`) with `X-API-Key` scopes, `developer_confirmed` guard, and `governance.py` steward review
+- [x] Knowledge Studio `LearningsStage` tab (`types.ts`, `api.ts`, `KnowledgeStudio.tsx`, `LearningsStage.tsx`)
+- [x] Cursor hooks (`.cursor/hooks.json`, `learning_session.py`), skill + `capture_context.py`, and commands (`/learn`, `/learn-search`, `/learn-fix`, `/learn-decision`)
+- [x] Tests, `docs/CURSOR_LEARNING_WORKFLOW.md`, `ADR-040`, and verification gates

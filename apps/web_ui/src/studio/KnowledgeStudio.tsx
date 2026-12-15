@@ -5,6 +5,7 @@ import { DiffStage } from "./stages/DiffStage";
 import { GraphStage } from "./stages/GraphStage";
 import { IngestStage } from "./stages/IngestStage";
 import { LayerStage } from "./stages/LayerStage";
+import { LearningsStage } from "./stages/LearningsStage";
 import { OntologyStage } from "./stages/OntologyStage";
 import { RdfStage } from "./stages/RdfStage";
 import { ReleasesStage } from "./stages/ReleasesStage";
@@ -32,6 +33,7 @@ const STAGES: { id: StudioStage; label: string; layer?: SemanticLayer }[] = [
   { id: "rdf", label: "RDF" },
   { id: "validation", label: "Validation" },
   { id: "releases", label: "Releases" },
+  { id: "learnings", label: "Learnings" },
 ];
 
 const LAYER_ORDER: SemanticLayer[] = [
@@ -269,6 +271,7 @@ export function KnowledgeStudio({ reviewer }: Props) {
         <ValidationStage {...ctx} onDrawInGraph={drawInGraph} />
       )}
       {stage === "releases" && <ReleasesStage {...ctx} />}
+      {stage === "learnings" && <LearningsStage {...ctx} />}
 
       {CHECKLIST_STAGES.includes(stage) ? (
         <StageChecklist

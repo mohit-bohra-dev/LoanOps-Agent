@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "python .cursor/hooks/learning_session.py --event sessionStart",
+        "failClosed": false
+      }
+    ],
+    "beforeSubmitPrompt": [
+      {
+        "command": "python .cursor/hooks/learning_session.py --event beforeSubmitPrompt",
+        "matcher": "UserPromptSubmit",
+        "failClosed": false
+      }
+    ],
+    "afterAgentResponse": [
+      {
+        "command": "python .cursor/hooks/learning_session.py --event afterAgentResponse",
+        "failClosed": false
+      }
+    ],
+    "stop": [
+      {
+        "command": "python .cursor/hooks/learning_session.py --event stop",
+        "failClosed": false
+      }
+    ]
+  }
+}

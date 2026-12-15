@@ -10,6 +10,7 @@ from packages.common.providers.graph_store import AbstractGraphStore, GraphStore
 from packages.common.scopes import EAKG_TOOL_NAMES
 from packages.common.settings import Settings
 from packages.eakg.engineering import search_code
+from packages.eakg.learnings import LearningKind, search_learnings
 from packages.eakg.past_experience import find_similar_issues
 from packages.eakg.query import (
     describe_application,
@@ -135,6 +136,28 @@ async def dispatch_eakg_tool(
                 include_standalone_mrs=bool(arguments.get("include_standalone_mrs", False)),
             )
             return json.dumps(res.to_dict(), indent=2)
+        if name == "search_learnings":
+            raw_kind = arguments.get("kind")
+            kind_map: dict[str, LearningKind] = {
+                "general": "general",
+                "fix": "fix",
+                "decision": "decision",
+            }
+            kind_val: LearningKind | None = (
+                kind_map.get(raw_kind) if isinstance(raw_kind, str) else None
+            )
+            cap_arg = arguments.get("capability_id")
+            repo_arg = arguments.get("repository_id")
+            learn_res = await search_learnings(
+                str(arguments.get("query") or ""),
+                graph_store=store,
+                kind=kind_val,
+                repository_id=str(repo_arg) if repo_arg else None,
+                capability_id=str(cap_arg) if cap_arg else None,
+                include_unapproved=bool(arguments.get("include_unapproved", False)),
+                top_k=int(arguments.get("top_k") or 5),
+            )
+            return json.dumps(learn_res.model_dump(mode="json"), indent=2)
     except GraphStoreError as exc:
         raise ToolPolicyError(f"graph store unavailable: {exc}") from exc
     raise ToolPolicyError(f"Unknown EAKG tool: {name}")

@@ -839,6 +839,17 @@ async def find_similar_issues(
                 )
             )
 
+    from packages.eakg.learnings import find_approved_fix_precedents
+
+    fix_precedents = await find_approved_fix_precedents(
+        query,
+        graph_store=graph_store,
+        capability_id=capability_id,
+        capabilities=capabilities,
+        top_k=top_k,
+    )
+    scored.extend(fix_precedents)
+
     scored.sort(key=lambda x: x[0], reverse=True)
     if not scored:
         return PastExperienceResult(

@@ -57,6 +57,7 @@ data/pipeline_store/**
 
 # AI tool local state
 .cursor/plans/*.plan.md
+.cursor/state/
 .claude/settings.local.json
 
 # Graphify local state

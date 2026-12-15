@@ -15,7 +15,77 @@ export type StudioStage =
   | "graph"
   | "rdf"
   | "validation"
-  | "releases";
+  | "releases"
+  | "learnings";
+
+export type LearningKind = "general" | "fix" | "decision";
+export type LearningReviewState = "pending_review" | "approved" | "rejected";
+
+export type LearningExternalLink = {
+  kind: "jira" | "merge_request" | "commit" | "doc" | "adr";
+  key: string;
+  url: string;
+  title: string;
+  role: string;
+};
+
+export type LearningEvidenceItem = {
+  kind: string;
+  ref: string;
+  file_path?: string | null;
+  line_start?: number | null;
+  line_end?: number | null;
+  commit_sha?: string | null;
+  quote?: string | null;
+  digest?: string | null;
+  verified: boolean;
+  verification_note: string;
+  hypothesis: boolean;
+};
+
+export type LearningPotentialDuplicate = {
+  id: string;
+  entry_type: string;
+  title: string;
+  review_state: string;
+  similarity: number;
+};
+
+export type LearningRecord = {
+  learning_id: string;
+  kind: LearningKind;
+  title: string;
+  problem: string;
+  investigation: string;
+  root_cause: string;
+  solution: string;
+  decisions: string[];
+  failed_approaches: string[];
+  reusable_learnings: string[];
+  prevention_rule: string;
+  evidence: LearningEvidenceItem[];
+  unverified_claims: string[];
+  evidence_status: "verified" | "partial" | "unverified";
+  context: {
+    session_id: string;
+    repository_id: string;
+    branch: string;
+    commit_sha: string;
+    captured_at: string;
+    submitted_by: string;
+    transcript_available: boolean;
+    references: LearningExternalLink[];
+  };
+  capability_ids: string[];
+  citations: string[];
+  review_state: LearningReviewState;
+  potential_duplicates: LearningPotentialDuplicate[];
+  created_at: string;
+  updated_at: string;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  review_note?: string | null;
+};
 
 export type Evidence = {
   page_id?: string;

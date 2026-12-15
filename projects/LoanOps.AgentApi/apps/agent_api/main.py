@@ -22,6 +22,7 @@ _logger = logging.getLogger(__name__)
 
 from apps.agent_api.eval_routes import router as eval_router
 from apps.agent_api.ingest_routes import router as ingest_router
+from apps.agent_api.learning_routes import router as learning_router
 from apps.agent_api.mcp_routes import router as mcp_router
 from apps.agent_api.kg_routes import router as kg_router
 from apps.agent_api.ontology_routes import router as ontology_router
@@ -179,6 +180,7 @@ app.include_router(ontology_router)
 app.include_router(vocab_router)
 app.include_router(kg_router)
 app.include_router(ingest_router)
+app.include_router(learning_router)
 
 
 # ---------------------------------------------------------------------------

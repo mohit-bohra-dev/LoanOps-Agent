@@ -568,7 +568,7 @@
       </div>
       <div class="topbar-controls">
         <button class="nav-btn" id="prev-btn" type="button">← Prev</button>
-        <span class="slide-counter" id="slide-counter">1 / 11</span>
+        <span class="slide-counter" id="slide-counter">1 / 12</span>
         <button class="nav-btn" id="next-btn" type="button">Next →</button>
         <button class="nav-btn" id="fs-btn" type="button" title="Toggle Fullscreen">Fullscreen</button>
       </div>
@@ -584,8 +584,8 @@
         <span class="eyebrow">Organisational Vision · Demo</span>
         <h1>Connecting What Our Organisation Knows</h1>
         <p class="lead">
-          We turn scattered company data—code, APIs, policies, Jira bugs, and GitLab fixes—into one connected, trusted
-          Knowledge Graph that people and AI agents can query in seconds.
+          We connect scattered company data—code, APIs, policies, Jira bugs, and GitLab fixes—into one trusted map that
+          people and AI assistants can search in seconds.
         </p>
         <div class="hero-stats">
           <div class="hero-stat">
@@ -594,11 +594,11 @@
           </div>
           <div class="hero-stat">
             <strong>Lower AI Cost &amp; Time</strong>
-            <span>Pre-built links replace slow, expensive multi-tool AI search loops.</span>
+            <span>Ready-made links replace slow, costly AI searches across many tools.</span>
           </div>
           <div class="hero-stat">
             <strong>Trusted &amp; Cited</strong>
-            <span>Every claim carries proof and human review—no guessing.</span>
+            <span>Every answer shows its source and is checked by a person.</span>
           </div>
         </div>
       </section>
@@ -618,7 +618,7 @@
           </div>
           <div class="card">
             <h3>GitLab</h3>
-            <p>Source code, merge requests, and technical fixes.</p>
+            <p>Source code, code changes, merge requests, and technical fixes.</p>
           </div>
           <div class="card">
             <h3>Docs &amp; Wikis</h3>
@@ -645,76 +645,75 @@
         <span class="eyebrow teal">2 · The Core Idea</span>
         <h2>Four Simple Building Blocks</h2>
         <p class="lead">
-          We don’t replace Jira, GitLab, or our docs. We read from them and connect the facts using four plain-English
-          ideas:
+          We don’t replace Jira, GitLab, or our docs. We read from them and link the facts using four simple ideas:
         </p>
         <div class="grid-2">
           <div class="card accent-blue">
-            <h3>1. Entity (The “Noun”)</h3>
-            <p>A specific thing in our company—like <em>Escrow Service</em>, <em>Ticket ESC-412</em>, or the <em>Escrow
-                SOP</em>.</p>
+            <h3>1. Thing (The “Noun”)</h3>
+            <p>A specific thing in our company—like <em>SSCSP Portal</em>, <em>Ticket SEF-12073</em>, or the <em>SSCSP
+                Job Aid</em>.</p>
           </div>
           <div class="card accent-teal">
             <h3>2. Relationship (The “Verb”)</h3>
-            <p>A clear link between two things—like <em>MR !184 → fixed → ESC-412</em>.</p>
+            <p>A clear link between two things—like <em>MR !117 → fixed → SEF-12073</em>.</p>
           </div>
           <div class="card accent-purple">
             <h3>3. Knowledge Graph (The Map)</h3>
             <p>A connected network of nouns and verbs—like a city transit map for company knowledge.</p>
           </div>
           <div class="card accent-amber">
-            <h3>4. Shared Vocabulary (The Rulebook)</h3>
-            <p>Agreed definitions per team so “Escrow” in Servicing isn’t confused with “Escrow” in Legal.</p>
+            <h3>4. Shared Meanings (The Rulebook)</h3>
+            <p>Each team agrees what a word means. “Segment” in Servicing (a client’s code) is not the same as “Segment” in Marketing (a customer group).</p>
           </div>
         </div>
         <div class="callout-bar">
-          <strong>Not a Black Box:</strong> Because links and definitions are explicit, teams can <strong>trace</strong>
-          where a claim came from, <strong>review &amp; fix</strong> wrong graph relations, and update a term’s
-          definition cleanly if its <strong>business meaning changes</strong>.
+          <strong>Not a Black Box:</strong> Every link and definition is visible, so teams can <strong>trace</strong>
+          where a fact came from, <strong>fix</strong> wrong links, and update a word’s meaning when its
+          <strong>business meaning changes</strong>.
         </div>
       </section>
 
       <!-- SLIDE 4: REAL EXAMPLE -->
       <section class="slide" data-title="Real Example">
         <span class="eyebrow">3 · Real Example</span>
-        <h2>Tracing the “Escrow Rounding” Bug in Seconds</h2>
+        <h2>Tracing the “First-Save Contact” Bug in Seconds</h2>
         <p class="lead">
-          Instead of half a day searching five tools, one connected chain links the customer symptom all the way back to
-          the proven fix and policy:
+          Instead of half a day searching five tools, one linked chain takes us from the problem all the way back to the
+          fix and the policy:
         </p>
         <div class="chain-row">
           <div class="chain-node">
             <small>Jira Issue</small>
-            <strong>ESC-412</strong>
-            <span>2-cent rounding mismatch</span>
+            <strong>SEF-12073</strong>
+            <span>First save fails, no Primary contact</span>
           </div>
           <div class="chain-arrow">→</div>
           <div class="chain-node" style="border-top-color:#ea580c;">
             <small style="color:#ea580c;">GitLab Fix</small>
-            <strong>MR !184</strong>
-            <span>Updated rounding rule</span>
+            <strong>MR !117</strong>
+            <span>Stamp Primary type &amp; servicer ID</span>
           </div>
           <div class="chain-arrow">→</div>
           <div class="chain-node" style="border-top-color:#15803d;">
             <small style="color:#15803d;">Code</small>
-            <strong>EscrowCalculator</strong>
-            <span>Monthly balance logic</span>
+            <strong>OrganizationServicerService</strong>
+            <span>Contact save logic</span>
           </div>
           <div class="chain-arrow">→</div>
           <div class="chain-node" style="border-top-color:#0f766e;">
             <small style="color:#0f766e;">Live API</small>
-            <strong>GET /escrow/summary</strong>
-            <span>Used by staff &amp; AI</span>
+            <strong>Loan Services API</strong>
+            <span>Rejected the blank contact</span>
           </div>
           <div class="chain-arrow">→</div>
           <div class="chain-node" style="border-top-color:#6d28d9;">
-            <small style="color:#6d28d9;">Capability &amp; SOP</small>
-            <strong>Escrow Mgmt</strong>
-            <span>Governed by Escrow SOP</span>
+            <small style="color:#6d28d9;">Business Area &amp; Procedure</small>
+            <strong>Client Setup</strong>
+            <span>Guided by SSCSP Job Aid</span>
           </div>
         </div>
         <div class="callout-bar">
-          <strong>Result:</strong> Engineers see past fixes before writing code; ops and AI get answers backed by the
+          <strong>Result:</strong> Engineers see past fixes before they write code. Ops and AI get answers backed by the
           exact policy and endpoint.
         </div>
       </section>
@@ -724,52 +723,52 @@
         <span class="eyebrow teal">3b · Graph Examples</span>
         <h2>Examples of the Graphs We Build</h2>
         <p class="lead">
-          Each graph is just a set of clear <strong>“Thing → Link → Thing”</strong> connections. Here are four real
+          Each map is just a set of clear <strong>“Thing → Link → Thing”</strong> connections. Here are four real
           examples from our platform:
         </p>
         <div class="grid-2">
           <div class="card accent-teal">
-            <h3>1. Application &amp; API Graph (EAKG)</h3>
-            <p style="margin-bottom:8px;">Maps what software services exist and how they connect.</p>
+            <h3>1. Apps &amp; API Map</h3>
+            <p style="margin-bottom:8px;">Shows which software services exist and which ones call each other.</p>
             <div class="pill-list">
-              <span class="pill">Escrow.Api</span>
+              <span class="pill">Loan Services</span>
               <span class="pill">→ exposes →</span>
-              <span class="pill">GET /escrow/summary</span>
-              <span class="pill">→ calls →</span>
-              <span class="pill">EscrowCalculator</span>
+              <span class="pill">GET /{id}/Summary</span>
+              <span class="pill">→ implemented by →</span>
+              <span class="pill">LoansController.GetLoanSummary</span>
             </div>
           </div>
           <div class="card accent-purple">
-            <h3>2. Process &amp; Policy Graph (SOPs)</h3>
-            <p style="margin-bottom:8px;">Maps business steps, rules, and who performs them.</p>
+            <h3>2. Process &amp; Policy Map</h3>
+            <p style="margin-bottom:8px;">Shows the business steps, rules, and who does each step.</p>
             <div class="pill-list">
-              <span class="pill">Escrow SOP</span>
+              <span class="pill">SSCSP Job Aid</span>
               <span class="pill">→ step →</span>
-              <span class="pill">Tax Disbursement</span>
+              <span class="pill">Populate Process Cards</span>
               <span class="pill">→ role →</span>
-              <span class="pill">Servicing Specialist</span>
+              <span class="pill">Subservicing Client Success (SCRM)</span>
             </div>
           </div>
           <div class="card accent-amber">
-            <h3>3. Past-Experience Graph (Jira &amp; GitLab)</h3>
-            <p style="margin-bottom:8px;">Maps past bugs to their exact code fixes and root causes.</p>
+            <h3>3. Past-Experience Map (Jira &amp; GitLab)</h3>
+            <p style="margin-bottom:8px;">Links past bugs to their code fixes and root causes.</p>
             <div class="pill-list">
-              <span class="pill">Jira ESC-412</span>
+              <span class="pill">Jira SEF-12073</span>
               <span class="pill">→ fixedBy →</span>
-              <span class="pill">GitLab MR !184</span>
+              <span class="pill">GitLab MR !117</span>
               <span class="pill">→ modifies →</span>
-              <span class="pill">EscrowCalculator</span>
+              <span class="pill">OrganizationServicerService</span>
             </div>
           </div>
           <div class="card accent-blue">
-            <h3>4. Context &amp; Vocabulary Graph</h3>
-            <p style="margin-bottom:8px;">Maps what the same word means in different departments.</p>
+            <h3>4. Word Meaning Map</h3>
+            <p style="margin-bottom:8px;">Shows what the same word means in different departments.</p>
             <div class="pill-list">
-              <span class="pill">“Escrow”</span>
+              <span class="pill">“Segment”</span>
               <span class="pill">→ in Servicing →</span>
-              <span class="pill">Tax &amp; Insurance Hold</span>
-              <span class="pill">→ in Legal →</span>
-              <span class="pill">Contract Hold</span>
+              <span class="pill">Client Segment Code</span>
+              <span class="pill">→ in Marketing →</span>
+              <span class="pill">Customer Audience</span>
             </div>
           </div>
         </div>
@@ -778,16 +777,16 @@
       <!-- SLIDE 6: VISUALIZE THE GRAPH -->
       <section class="slide" data-title="Graph Visual">
         <span class="eyebrow teal">3c · Visual View</span>
-        <h2>What the Knowledge Graph Actually Looks Like</h2>
+        <h2>What the Connected Map Looks Like</h2>
         <p class="lead" style="margin-bottom:14px;">
-          Instead of separate folders or spreadsheets, every system connects to the same shared hub—forming a live web
-          of <strong>nodes (things)</strong> and <strong>edges (relationships)</strong>.
+          Instead of separate folders or spreadsheets, every system connects to one shared hub. The result is a web of
+          <strong>dots (things)</strong> joined by <strong>lines (links)</strong>.
         </p>
 
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:12px;">
           <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block;"
             role="img"
-            aria-label="Visual Knowledge Graph showing Escrow Management at the center connected to SOP, API, Code, Jira Bug, GitLab MR, and Vocabulary">
+            aria-label="Map showing Client Setup at the center connected to SOP, API, Code, Jira Bug, GitLab MR, and word meanings">
             <defs>
               <marker id="g-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
@@ -807,62 +806,59 @@
             <line x1="440" y1="68" x2="440" y2="110" stroke="#2563eb" stroke-width="2" marker-end="url(#g-arrow)" />
             <text x="478" y="94" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">defines</text>
 
-            <!-- Escrow.Api -> Hub -->
+            <!-- SSCSP app -> Hub -->
             <line x1="650" y1="68" x2="528" y2="128" stroke="#0d9488" stroke-width="2" marker-end="url(#g-arrow)" />
             <text x="600" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">supports</text>
 
-            <!-- Endpoint -> Escrow.Api -->
+            <!-- Endpoint -> SSCSP app -->
             <line x1="745" y1="158" x2="745" y2="104" stroke="#0d9488" stroke-width="2" marker-end="url(#g-arrow)" />
-            <text x="785" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">exposedBy</text>
+            <text x="785" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">calledBy</text>
 
-            <!-- EscrowCalculator -> Endpoint -->
+            <!-- Code component -> Endpoint -->
             <line x1="690" y1="238" x2="732" y2="216" stroke="#0d9488" stroke-width="2" marker-end="url(#g-arrow)" />
-            <text x="734" y="236" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">runs</text>
+            <text x="734" y="236" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">calls</text>
 
             <!-- Jira Bug -> GitLab MR -->
             <line x1="215" y1="264" x2="312" y2="264" stroke="#d97706" stroke-width="2" marker-end="url(#g-arrow)" />
             <text x="263" y="254" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">fixedBy</text>
 
-            <!-- GitLab MR -> EscrowCalculator -->
+            <!-- GitLab MR -> Code component -->
             <line x1="466" y1="264" x2="562" y2="264" stroke="#d97706" stroke-width="2" marker-end="url(#g-arrow)" />
             <text x="514" y="254" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">modifies</text>
 
             <!-- CENTRAL HUB NODE -->
             <rect x="348" y="114" width="184" height="70" rx="35" fill="#1e3a8a" stroke="#1d4ed8" stroke-width="2.5" />
             <text x="440" y="144" text-anchor="middle" font-size="11" font-weight="700" fill="#93c5fd">SHARED HUB ·
-              CAPABILITY</text>
-            <text x="440" y="164" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Escrow
-              Management</text>
+              BUSINESS AREA</text>
+            <text x="440" y="164" text-anchor="middle" font-size="14.5" font-weight="800" fill="#ffffff">Client Setup</text>
 
             <!-- VOCABULARY NODE (Blue, top center) -->
             <rect x="355" y="14" width="170" height="52" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.8" />
             <text x="440" y="35" text-anchor="middle" font-size="10.5" font-weight="700"
-              fill="#1d4ed8">VOCABULARY</text>
-            <text x="440" y="53" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">“Escrow”
+              fill="#1d4ed8">WORD MEANING</text>
+            <text x="440" y="53" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">“Segment”
               (Servicing)</text>
 
             <!-- DOCS / SOP NODES (Purple) -->
             <rect x="40" y="34" width="170" height="62" rx="14" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" />
             <text x="125" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">POLICY /
               SOP</text>
-            <text x="125" y="77" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Escrow SOP
-              v3</text>
+            <text x="125" y="77" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">SSCSP Job Aid</text>
 
             <rect x="40" y="160" width="170" height="54" rx="14" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.8" />
             <text x="125" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">PROCESS
               STEP</text>
-            <text x="125" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Tax
-              Disbursement</text>
+            <text x="125" y="200" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Populate Process Cards</text>
 
             <!-- JIRA / GITLAB NODES (Amber, bottom left & center) -->
             <rect x="85" y="236" width="130" height="54" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8" />
             <text x="150" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">JIRA BUG</text>
-            <text x="150" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">ESC-412</text>
+            <text x="150" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">SEF-12073</text>
 
             <rect x="316" y="236" width="150" height="54" rx="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="2" />
             <text x="391" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">GITLAB
               FIX</text>
-            <text x="391" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MR !184
+            <text x="391" y="276" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MR !117
               (Fix)</text>
 
             <!-- EAKG / CODE NODES (Teal) -->
@@ -870,28 +866,27 @@
             <text x="745" y="58" text-anchor="middle" font-size="10.5" font-weight="700"
               fill="#0f766e">APPLICATION</text>
             <text x="745" y="77" text-anchor="middle" font-size="13.5" font-weight="700"
-              fill="#0f172a">Escrow.Api</text>
+              fill="#0f172a">SSCSP Portal</text>
 
             <rect x="650" y="160" width="190" height="54" rx="14" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8" />
             <text x="745" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">LIVE
-              ENDPOINT</text>
-            <text x="745" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">GET
-              /escrow/summary</text>
+              API</text>
+            <text x="745" y="200" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Loan
+              Services API</text>
 
             <rect x="566" y="236" width="165" height="54" rx="14" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.8" />
             <text x="648" y="258" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">CODE
               COMPONENT</text>
-            <text x="648" y="276" text-anchor="middle" font-size="13" font-weight="700"
-              fill="#0f172a">EscrowCalculator</text>
+            <text x="648" y="276" text-anchor="middle" font-size="10.5" font-weight="700"
+              fill="#0f172a">OrganizationServicerService</text>
           </svg>
         </div>
 
         <div class="pill-list" style="justify-content:center;margin-top:12px;">
-          <span class="pill" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">● Shared Hub &amp;
-            Vocabulary</span>
-          <span class="pill" style="background:#f0fdfa;border-color:#5eead4;color:#0f766e;">● Code &amp; APIs
-            (EAKG)</span>
-          <span class="pill" style="background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6;">● Policies &amp; SOPs</span>
+            <span class="pill" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">● Shared Hub &amp;
+            Word Meanings</span>
+          <span class="pill" style="background:#f0fdfa;border-color:#5eead4;color:#0f766e;">● Code &amp; APIs</span>
+          <span class="pill" style="background:#f5f3ff;border-color:#c4b5fd;color:#5b21b6;">● Policies &amp; Procedures</span>
           <span class="pill" style="background:#fffbeb;border-color:#fcd34d;color:#b45309;">● Past Fixes (Jira &amp;
             GitLab)</span>
         </div>
@@ -900,165 +895,194 @@
       <!-- SLIDE 7: HOW IT'S BUILT -->
       <section class="slide" data-title="How It Works">
         <span class="eyebrow purple">4 · How It Works</span>
-        <h2>Small Pipelines Snap Onto One Shared Hub</h2>
+        <h2>Small Readers Connect to One Shared Hub</h2>
         <p class="lead">
-          We don’t build one giant fragile parser. Each data source has its own focused pipeline that connects through
-          shared concepts—and serves everyone via one MCP doorway.
+          We don’t build one big, fragile tool. Each data source has its own small reader. They all connect through
+          shared ideas and answer everyone through one safe door (MCP).
         </p>
         <div class="grid-3">
           <div class="card accent-teal">
-            <h3>Code &amp; APIs (EAKG)</h3>
-            <p>Scans .NET, Python, Node, and OpenAPI specs to map live endpoints and service dependencies.</p>
+            <h3>Code &amp; APIs</h3>
+            <p>Reads .NET, Python, and Node code plus API specs. Maps the live endpoints and which services call which.</p>
           </div>
           <div class="card accent-purple">
-            <h3>Docs &amp; SOPs</h3>
-            <p>Extracts business processes, roles, and rules from policy documents—with human review.</p>
+            <h3>Docs &amp; Procedures</h3>
+            <p>Pulls steps, roles, and rules out of policy documents. A person checks them before use.</p>
           </div>
           <div class="card accent-amber">
             <h3>Past Experience</h3>
-            <p>Connects resolved Jira bugs, GitLab MRs, and verbatim-quoted root causes to capabilities.</p>
+            <p>Links fixed Jira bugs and their GitLab code changes to the business area they affect. Root causes are quoted from the source.</p>
           </div>
         </div>
         <div class="callout-bar">
-          <strong>One Governed Doorway (MCP):</strong> Internal AI assistants, developer IDEs, and dashboards all query
-          the same read-only MCP Server and get cited answers (<code>policy:</code>, <code>tool:</code>,
-          <code>eakg:</code>).
+          <strong>One Safe Door (MCP):</strong> AI assistants, developer tools, and dashboards all ask the same read-only
+          service. Every answer shows its source (<code>policy:</code>, <code>tool:</code>, <code>eakg:</code>).
         </div>
       </section>
 
-      <!-- SLIDE 6: GROWING BRANCH BY BRANCH -->
+      <!-- SLIDE 8: STAYING IN SYNC -->
+      <section class="slide" data-title="Staying in Sync">
+        <span class="eyebrow teal">4b · Staying in Sync</span>
+        <h2>How We Keep the Graph Up to Date</h2>
+        <p class="lead">
+          Code, Jira tickets, and procedures change every day. Small, automated sync paths keep the map fresh without
+          rebuilding everything by hand:
+        </p>
+        <div class="grid-2">
+          <div class="card accent-teal">
+            <h3>1. Webhooks &amp; Merge Triggers</h3>
+            <p>When code merges in GitLab, a Jira ticket resolves, or a doc updates, an event/CI trigger runs only the
+              matching reader for that item.</p>
+          </div>
+          <div class="card accent-blue">
+            <h3>2. Scheduled Sync Pipelines</h3>
+            <p>Nightly refresh jobs and weekly audits sweep repos, API specs, and SOP folders automatically so nothing
+              drifts out of date.</p>
+          </div>
+          <div class="card accent-purple">
+            <h3>3. On-Demand Studio Runs</h3>
+            <p>Teams can point Knowledge Studio at a specific Jira ticket, GitLab MR, repo, or doc URL anytime to ingest
+              updates right away.</p>
+          </div>
+          <div class="card accent-amber">
+            <h3>4. Smart Change Detection</h3>
+            <p>Content hashes and timestamps spot what actually changed—skipping untouched files and flagging old links
+              as stale for refresh.</p>
+          </div>
+        </div>
+        <div class="callout-bar">
+          <strong>Safe Updates:</strong> Sync pipelines refresh structural facts (like code &amp; APIs) automatically,
+          while new AI-suggested business meanings and process links still wait for human approval.
+        </div>
+      </section>
+
+      <!-- SLIDE 9: GROWING BRANCH BY BRANCH -->
       <section class="slide" data-title="Growing Branches">
         <span class="eyebrow">5 · Modular Growth</span>
         <h2>You Decide What to Extract — The Graph Grows Branch by Branch</h2>
         <p class="lead">
-          Because every pipeline snaps onto the same shared hub (Capabilities, Apps/APIs, Vocabulary), we can add new
-          knowledge branches anytime without rebuilding anything.
+          Every reader connects to the same hub (business areas, apps and APIs, word meanings). We can add a new branch
+          anytime without rebuilding the rest.
         </p>
         <div class="grid-2">
           <div class="card">
             <h3>Security &amp; Quality Branch</h3>
-            <p>Link SonarQube findings and security advisories directly to the APIs and capabilities they affect.</p>
+            <p>Link code scan findings (SonarQube) and security alerts to the APIs and business areas they affect.</p>
           </div>
           <div class="card">
             <h3>Incident &amp; Runbook Branch</h3>
-            <p>Connect production alerts, postmortems, and recovery steps to services and past Jira fixes.</p>
+            <p>Connect production alerts, incident reviews, and recovery steps to services and past Jira fixes.</p>
           </div>
           <div class="card">
             <h3>Data Lineage Branch</h3>
-            <p>Map which apps, endpoints, and SOPs read or govern specific database tables and business fields.</p>
+            <p>Show which apps, endpoints, and procedures use specific database tables and business fields.</p>
           </div>
           <div class="card">
             <h3>Ownership &amp; Team Branch</h3>
-            <p>Attach owning squads, on-call rotations, and SMEs so questions and approvals route automatically.</p>
+            <p>Attach the owning team, on-call contacts, and subject experts so questions and approvals go to the right people.</p>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 7: COST & TIME REDUCTION (WITH INTERACTIVE SLIDER) -->
+      <!-- SLIDE 10: COST & TIME REDUCTION (WITH INTERACTIVE SLIDER) -->
       <section class="slide" data-title="Cost & Time">
         <span class="eyebrow green">6 · AI Cost &amp; Time Impact</span>
         <h2>How Building the Graph Cuts AI Agent Cost &amp; Time</h2>
         <p class="lead" style="margin-bottom:14px;">
-          We move heavy discovery <strong>out of the live AI prompt</strong> and into <strong>one-time offline
-            pipelines</strong>—cutting token spend, tool loops, and wait time.
+          We do the heavy reading <strong>ahead of time, not during each AI question</strong>. This is done in
+            <strong>one-time background jobs</strong>, so AI costs less and answers faster.
         </p>
         <div class="grid-3">
           <div class="card">
-            <h3>1. Single-Hop Lookups</h3>
-            <p>Pre-built links replace 5+ sequential searches across separate tools.</p>
+            <h3>1. One-Step Lookups</h3>
+            <p>Ready-made links replace 5+ separate searches across different tools.</p>
           </div>
           <div class="card">
-            <h3>2. Parse Once Offline</h3>
-            <p>Code &amp; docs are parsed once—not re-read by an LLM on every prompt.</p>
+            <h3>2. Read Once, Ahead of Time</h3>
+            <p>Code &amp; docs are read once. AI does not re-read them for every question.</p>
           </div>
           <div class="card">
-            <h3>3. Zero MCP Payload Noise</h3>
-            <p>Raw Jira &amp; GitLab MCPs dump noisy fields, comments, and diffs into input tokens—our graph returns
-              only
-              the exact endpoint, quote, or fix.</p>
+            <h3>3. Less Clutter</h3>
+            <p>Raw Jira &amp; GitLab tools send back lots of extra text. Our map returns only the endpoint, quote, or fix.</p>
           </div>
         </div>
 
         <div class="sim-box">
           <div class="sim-header">
-            <label for="q-slider">Interactive Estimator: Team AI Questions per Day</label>
+            <label for="q-slider">Estimator: AI questions per day for one team</label>
             <span class="sim-val" id="q-val">100 questions / day</span>
           </div>
           <input id="q-slider" type="range" min="20" max="500" step="20" value="100" />
           <div class="sim-compare">
             <div class="sim-col before">
-              <strong>Without Graph (Siloed Agent)</strong>
+              <strong>Without the map (AI searches each tool)</strong>
               <div class="sim-metric" id="before-metric">~600 tool calls · ~8 hrs/day wait</div>
-              <span style="color:var(--ink-muted);">Noisy Jira/GitLab MCP dumps, large raw files, high input
-                tokens</span>
+              <span style="color:var(--ink-muted);">Lots of extra text from Jira and GitLab, large raw files, high AI cost</span>
             </div>
             <div class="sim-col after">
-              <strong>With Knowledge Graph (MCP)</strong>
+              <strong>With the map (MCP)</strong>
               <div class="sim-metric" id="after-metric">~100–200 calls · ~15 mins/day wait</div>
-              <span style="color:var(--ink-muted);">Noise stripped offline, compact snippets, low input tokens &amp;
-                instant citations</span>
+              <span style="color:var(--ink-muted);">Extra text removed ahead of time, short snippets, low cost &amp;
+                instant sources</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 8: TRUST & GUARDRAILS -->
+      <!-- SLIDE 11: TRUST & GUARDRAILS -->
       <section class="slide" data-title="Trust & Guardrails">
         <span class="eyebrow amber">7 · Trust &amp; Security</span>
         <h2>Core Safety Rule: AI Suggests, Humans Decide</h2>
         <p class="lead">
-          Speed means nothing without trust. Every piece of knowledge passes strict proof, validation, and
-          access-control gates before an AI agent can use it.
+          Fast answers mean nothing without trust. Every piece of knowledge is checked and approved before an AI can use
+          it.
         </p>
         <div class="grid-2">
           <div class="card accent-amber">
-            <h3>Verbatim Proof Gate</h3>
-            <p>Extracted root causes and rules are rejected unless the exact quote appears word-for-word in the source.
+            <h3>Proof Check</h3>
+            <p>A root cause or rule is rejected unless its exact quote appears word for word in the original source.
             </p>
           </div>
           <div class="card accent-blue">
             <h3>Human Review Queue</h3>
-            <p>AI-suggested links stay marked <code>pending_review</code> until a subject-matter expert approves them.
+            <p>AI-suggested links wait as “pending review” until an expert approves them.
             </p>
           </div>
           <div class="card accent-green">
-            <h3>Read-Only &amp; PII-Safe</h3>
-            <p>All v1 queries are strictly read-only, respect role permissions, and redact PII automatically.</p>
+            <h3>Read-Only &amp; Private</h3>
+            <p>Queries can only read data. They follow each user’s access rights and hide personal details automatically.</p>
           </div>
           <div class="card accent-teal">
             <h3>Abstains Instead of Guessing</h3>
-            <p>If no reliable match exists, the platform reports low confidence or abstains rather than fabricating an
-              answer.</p>
+            <p>If it has no reliable match, it says so instead of making up an answer.</p>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 9: ROADMAP -->
+      <!-- SLIDE 12: ROADMAP -->
       <section class="slide" data-title="Today & Next">
         <span class="eyebrow">8 · Where We Stand</span>
         <h2>Built Today vs. Next</h2>
         <p class="lead">
-          An honest snapshot of what is already running, what is in progress, and what we can plug in next.
+          An honest snapshot of what is already running, and what comes next.
         </p>
-        <div class="grid-3">
+        <div class="grid-2">
           <div class="card accent-green">
             <h3>Already Built</h3>
-            <p>• EAKG (.NET, Python, Node, OpenAPI)<br />• Vocabulary &amp; Core Ontology<br />• Knowledge Studio review
-              UI<br />• SOP Process KG pilot<br />• Read-only MCP Server &amp; safety gates</p>
-          </div>
-          <div class="card accent-amber">
-            <h3>In Progress</h3>
-            <p>• Past-Experience pipeline (Jira bugs + GitLab MRs + quoted root causes)<br />• AI triage
-              benchmarks<br />• Escrow SME approval of pilot links</p>
+            <p>• App &amp; API map (.NET, Python, Node, OpenAPI)<br />• Shared word list &amp; definitions<br />• Expert review
+              screen<br />• Procedure map pilot<br />• Read-only MCP service &amp; safety checks<br />• Scheduled &amp;
+              on-demand sync pipelines with hash checks<br />• Past-experience lookup (Jira bugs + GitLab changes, live
+              SSCSP demo)</p>
           </div>
           <div class="card accent-purple">
-            <h3>Next Branches</h3>
-            <p>• Live Jira &amp; GitLab connectors<br />• SonarQube security branch<br />• User-level RBAC at MCP
-              invoke<br />• Additional languages &amp; cloud sync</p>
+            <h3>Next</h3>
+            <p>• Root causes quoted from live Jira data<br />• Event-driven Jira &amp; GitLab webhooks<br />• AI triage
+              tests<br />• Subservicing expert sign-off on pilot links<br />• Code security scan branch
+              (SonarQube)<br />• Per-user access rules in MCP &amp; cloud sync</p>
           </div>
         </div>
         <div class="callout-bar">
-          <strong>Discussion:</strong> Which knowledge branch would save your team the most time and AI cost next?
+          <strong>Discussion:</strong> Which branch would save your team the most time and AI cost next?
         </div>
       </section>
     </main>

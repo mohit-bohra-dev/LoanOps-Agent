@@ -631,6 +631,37 @@ def create_app(cfg: Settings | None = None) -> Starlette:
             args["capability_id"] = capability_id
         return await _run("find_similar_issues", args)
 
+    @mcp.tool(
+        name="search_learnings",
+        description=(
+            "Search steward-approved organizational learnings captured from developer "
+            "coding sessions (fixes, architectural decisions, general lessons). "
+            "Returns ranked matches with confidence, what differs, evidence, and "
+            "citations, or abstains when no approved learning matches."
+        ),
+        annotations=_READ_ONLY,
+    )
+    async def search_learnings_tool(
+        query: str,
+        kind: str | None = None,
+        repository_id: str | None = None,
+        capability_id: str | None = None,
+        top_k: int = 5,
+        include_unapproved: bool = False,
+    ) -> str:
+        args: dict[str, Any] = {
+            "query": query,
+            "top_k": top_k,
+            "include_unapproved": include_unapproved,
+        }
+        if kind is not None:
+            args["kind"] = kind
+        if repository_id is not None:
+            args["repository_id"] = repository_id
+        if capability_id is not None:
+            args["capability_id"] = capability_id
+        return await _run("search_learnings", args)
+
     @mcp.custom_route("/health", methods=["GET"])  # type: ignore[untyped-decorator]
     async def health(_request: Request) -> Response:
         """Liveness: process is up (no dependency checks)."""

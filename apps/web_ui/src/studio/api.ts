@@ -5,6 +5,9 @@ import type {
   IngestionBatch,
   IngestPipelineSummary,
   KnowledgeDiff,
+  LearningKind,
+  LearningRecord,
+  LearningReviewState,
   PipelineRunRow,
   ReviewItem,
   SemanticLayer,
@@ -545,4 +548,31 @@ export async function publishEakgCatalog(
 export async function getPipelineRunDetail(runId: string): Promise<PipelineRunRow> {
   const res = await fetch(`${API}/pipelines/runs/${encodeURIComponent(runId)}`);
   return parse<PipelineRunRow>(res);
+}
+
+export async function listLearnings(params?: {
+  status?: LearningReviewState;
+  kind?: LearningKind;
+  repository_id?: string;
+}): Promise<LearningRecord[]> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set("status", params.status);
+  if (params?.kind) qs.set("kind", params.kind);
+  if (params?.repository_id) qs.set("repository_id", params.repository_id);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const res = await fetch(`${API}/learnings${suffix}`);
+  return parse<LearningRecord[]>(res);
+}
+
+export async function decideLearning(
+  apiKey: string,
+  learningId: string,
+  body: { decision: "approved" | "rejected"; reviewer: string; note?: string },
+): Promise<LearningRecord> {
+  const res = await fetch(`${API}/learnings/${encodeURIComponent(learningId)}/decide`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(body),
+  });
+  return parse<LearningRecord>(res);
 }

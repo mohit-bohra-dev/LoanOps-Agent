@@ -5,9 +5,8 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from packages.tools.policy import ToolPolicyError
+from packages.tools.policy import ToolPolicyError, body_present
 from packages.tools.policy import assert_sse_read_only as _assert_sse_read_only
-from packages.tools.policy import body_present
 
 # Must include every read tool the MCP server exposes (SSE + docs + EAKG).
 _READ_ONLY_TOOLS = frozenset(
@@ -24,6 +23,7 @@ _READ_ONLY_TOOLS = frozenset(
         "describe_application",
         "search_code",
         "find_similar_issues",
+        "search_learnings",
     }
 )
 

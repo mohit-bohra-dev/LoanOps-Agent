@@ -1909,3 +1909,16 @@ Updated ARCHITECTURE, PRD, ANALYSIS, CONTEXT, demo/query docs, and STEP 4 in
 - `test_past_experience.py` + `test_past_experience_policy.py` + `test_provider_boundaries.py`: 12 passed
 - `mypy --strict --explicit-package-bases` on `past_experience.py`, `eakg_tools.py`, `policy.py`, `server.py`: 0 issues
 - `scripts/demo_past_experience.py`: ran end-to-end with zero credentials (`6` issues, `5` MRs, `5` root causes, `4` learnings; abstention verified)
+
+---
+
+## 2026-12-14 — Cursor Agent Learning Workflow (ADR-040)
+
+**Completed:**
+- Implemented `projects/LoanOps.Eakg/packages/eakg/learnings.py` with Pydantic & RDF schema (`named_graph_iri("learnings")`), `ExternalLink` session references (Jira/MR/commit/doc), deterministic evidence verification, secret/PII scrubbing, idempotency keys, duplicate detection, and `search_learnings()`.
+- Extended `find_similar_issues()` in `past_experience.py` to merge approved `"fix"` learnings (`entry_type="learning"`).
+- Exposed `search_learnings` as a read-only MCP tool across `scopes.py`, `policy.py`, `eakg_tools.py`, and `server.py`.
+- Added `/learnings/*` FastAPI routes (`learning_routes.py`) with `X-API-Key` scopes, `developer_confirmed` guard, and `governance.py` steward review.
+- Added `LearningsStage.tsx` to Knowledge Studio (`apps/web_ui/src/studio/`).
+- Added `.cursor/hooks.json`, `learning_session.py`, `cursor-learning-workflow` skill + `capture_context.py`, and `/learn`, `/learn-search`, `/learn-fix`, `/learn-decision` commands.
+- Added `docs/CURSOR_LEARNING_WORKFLOW.md`, `ADR-040` in `decisions.md`, and unit/API/MCP/hook tests.

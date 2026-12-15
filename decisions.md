@@ -1228,3 +1228,15 @@ multi-sense SKOS publishing and contextual resolution.
 2. **Dedicated `past-experience` named graph reusing EAKG IRIs:** Ingest resolved `Issue` and merged `MergeRequest` nodes via deterministic `fixedBy` (issue key in MR title/description) and `affects` (changed files -> EAKG capability IRI) into `named_graph_iri("past-experience")` via `get_graph_store()`, avoiding a second catalog or clobbering core EAKG graphs.
 3. **Quoted-source gate & `reviewState`:** Extract `RootCause` (`causedBy`) and `Learning` (`derivedFrom`, `appliesTo`) via `get_chat_provider()`, requiring `sourceSpan` (>= 8 chars) to appear verbatim in `sources[sourceRef]`. Ungrounded claims are dropped. Nodes carry `reviewState` (`auto` | `reviewed`); `auto` nodes surface with `"not reviewed"`.
 4. **Read-only MCP surface (`find_similar_issues`):** Registered under `eakg.read` (`EAKG_TOOL_NAMES`) and `_READ_ONLY_TOOLS` (alongside fixing `query_sop_knowledge` in `_READ_ONLY_TOOLS`), returning ranked matches with `confidence`, `what_differs`, `jira:`/`gitlab:`/`eakg:` citations, or explicit abstention.
+
+
+## ADR-040 — Cursor Agent Learning Workflow (Approval-Gated Conversation-to-Knowledge)
+
+**Status:** Accepted (2026-12-14)
+
+**Decision:** Implement an approval-gated Conversation-to-Knowledge workflow connecting Cursor hooks/commands to LoanOps API (`/learnings/*`), `EakgArtifactStore`, `GraphStore`, Knowledge Studio (`LearningsStage`), and `LoanOps.McpServer` (`search_learnings`):
+
+1. **Dedicated `learnings` named graph (`named_graph_iri("learnings")`):** Persist learnings in `named_graph_iri("learnings")` via `get_graph_store()`, reusing `PAST_NS` (`past:Learning`, `past:relatedIssue`, `past:relatedMr`, `past:affects`, `past:reviewState`) and `loanops:hasReviewStatus` so `ingest_past_experience` (`replace_named_graph` on `past-experience`) never overwrites developer learnings.
+2. **Evidence verification & secret/PII scrubbing:** Verbatim transcript quotes are verified via `verify_quoted_span`; code/git/test items are structurally validated; LLM prose without backing evidence is tagged `unverified_claims` / `hypothesis=True`. Secret patterns and PII (`get_pii_provider()`) are scrubbed before persistence.
+3. **Two-person HITL governance:** Submissions require `developer_confirmed=True` (`422` otherwise) and enter `pending_review`. Distinct human stewards approve/reject via `POST /learnings/{id}/decide` (`governance.py` `REVIEWER_DENYLIST` + no self-approval) or Knowledge Studio's `Learnings` tab.
+4. **Read-only MCP search:** `search_learnings` (under `eakg.read` and `_READ_ONLY_TOOLS`) hides unapproved items by default (`include_unapproved=False`), while `find_similar_issues` merges approved `"fix"` learnings (`entry_type="learning"`).
