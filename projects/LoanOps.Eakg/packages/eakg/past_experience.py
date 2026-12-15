@@ -300,15 +300,21 @@ def match_files_to_capabilities(
     capabilities: tuple[CapabilityRef, ...] = DEFAULT_EAKG_CAPABILITIES,
 ) -> list[CapabilityRef]:
     """Deterministically map MR changed files (and app_hint) to EAKG capability IRIs."""
-    joined = " ".join(changed_files).lower()
+    hint = app_hint.strip().lower() if app_hint else ""
+    known_apps = {c.app.lower() for c in capabilities}
+    is_known_app = hint in known_apps
+    search_parts = list(changed_files)
+    if hint and not is_known_app:
+        # app_hint is a feature/label, not an app name: search it as text.
+        search_parts.append(hint)
+    joined = " ".join(search_parts).lower()
     matched: list[CapabilityRef] = []
     for cap in capabilities:
-        if app_hint and cap.app.lower() != app_hint.strip().lower():
+        if is_known_app and cap.app.lower() != hint:
             continue
         if any(kw in joined for kw in cap.keywords):
             matched.append(cap)
-    if not matched and app_hint:
-        hint = app_hint.strip().lower()
+    if not matched and is_known_app:
         for cap in capabilities:
             if cap.app.lower() == hint:
                 matched.append(cap)
@@ -385,7 +391,7 @@ async def ingest_past_experience(
             for cap in match_files_to_capabilities(mr.changed_files, issue.app_hint, capabilities):
                 cap_iris[cap.iri] = cap
 
-        if not cap_iris and issue.app_hint:
+        if not cap_iris:
             for cap in match_files_to_capabilities(
                 [issue.summary, issue.description], issue.app_hint, capabilities
             ):
@@ -709,15 +715,26 @@ async def find_similar_issues(
             f"{entry['summary']} {entry['description']} {rc_text} {label_text}"
         )
         overlap = _jaccard(q_tokens, cand_tokens)
+        summary_tokens = _tokenize(entry["summary"])
+        if q_tokens:
+            summary_recall = len(q_tokens & summary_tokens) / len(q_tokens)
+        else:
+            summary_recall = 0.0
+        summary_jaccard = _jaccard(q_tokens, summary_tokens)
+        text_score = max(overlap, 0.65 * summary_recall + 0.35 * summary_jaccard)
         symptom_hits = len(q_symptom_tokens & cand_tokens)
 
-        if cap_score == 0.0 and overlap < 0.15:
+        if cap_score == 0.0 and text_score < 0.25:
             continue
         if cap_score == 1.0 and symptom_hits == 0 and len(q_symptom_tokens) >= 2:
             # Capability matched, but zero non-app symptom tokens overlap -> abstain
             continue
 
-        total = 0.50 * cap_score + 0.35 * overlap + 0.15 * _recency_decay(entry["resolved_at"])
+        total = (
+            0.35 * cap_score
+            + 0.50 * text_score
+            + 0.15 * _recency_decay(entry["resolved_at"])
+        )
         if total < _ABSTAIN_THRESHOLD:
             continue
 

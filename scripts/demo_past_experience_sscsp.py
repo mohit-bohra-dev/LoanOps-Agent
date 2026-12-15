@@ -50,6 +50,14 @@ class ScopedTracker(AbstractIssueTrackerProvider):
         self._inner = inner
         self._query = query
 
+    async def search_issues(
+        self,
+        query: str | None = None,
+        *,
+        limit: int = 50,
+    ) -> list[IssueRecord]:
+        return await self._inner.search_issues(query or self._query, limit=limit)
+
     async def search_resolved_issues(
         self,
         query: str | None = None,

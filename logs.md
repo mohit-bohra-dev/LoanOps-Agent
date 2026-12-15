@@ -1922,3 +1922,15 @@ Updated ARCHITECTURE, PRD, ANALYSIS, CONTEXT, demo/query docs, and STEP 4 in
 - Added `LearningsStage.tsx` to Knowledge Studio (`apps/web_ui/src/studio/`).
 - Added `.cursor/hooks.json`, `learning_session.py`, `cursor-learning-workflow` skill + `capture_context.py`, and `/learn`, `/learn-search`, `/learn-fix`, `/learn-decision` commands.
 - Added `docs/CURSOR_LEARNING_WORKFLOW.md`, `ADR-040` in `decisions.md`, and unit/API/MCP/hook tests.
+
+---
+
+## 2026-12-15 — Fix past-experience capability linking & ranking
+
+**Completed:**
+- `match_files_to_capabilities()` now only filters by `app_hint` when it matches a known capability app; a feature/label hint (e.g. `PrimaryContact`) is searched as text against all capability keywords.
+- `ingest_past_experience()` always runs the summary/description fallback capability match when MR files give no matches (no longer requires `issue.app_hint`).
+- `find_similar_issues()` adds summary-weighted `text_score` (`max(overlap, 0.65*summary_recall + 0.35*summary_jaccard)`), gates on `text_score < 0.25` when `cap_score == 0`, and rebalances total to `0.35*cap + 0.50*text + 0.15*recency`.
+- Fixed `scripts/demo_past_experience_sscsp.py` `ScopedTracker` to implement abstract `search_issues`.
+- Added regression tests in `test_past_experience.py` (non-app `app_hint`, near-exact summary vs cap-only match).
+- Verified: `pytest` on `test_past_experience.py` + `test_past_experience_filter_properties.py` -> 9 passed; `mypy --strict` on `past_experience.py` -> 0 issues. Live re-ingest blocked: GraphDB SPARQL endpoint unreachable from this machine.

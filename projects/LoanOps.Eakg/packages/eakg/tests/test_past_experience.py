@@ -12,9 +12,12 @@ from packages.common.providers.issue_tracker import FixtureIssueTrackerProvider,
 from packages.common.providers.scm import FixtureScmProvider, MergeRequestRecord
 from packages.common.providers.testing import FakeGraphStore, MockIssueTrackerProvider, MockLLMProvider, MockScmProvider
 from packages.eakg.past_experience import (
+    EAKG_CAP_NS,
+    CapabilityRef,
     extract_root_cause_and_learning,
     find_similar_issues,
     ingest_past_experience,
+    match_files_to_capabilities,
     verify_quoted_span,
 )
 
@@ -236,3 +239,97 @@ async def test_any_ticket_or_mr_combo_open_and_standalone() -> None:
     assert keys["MR-901"].entry_type == "merge_request"
     assert "gitlab:MR-901" in keys["MR-901"].citations
     assert "eakg:escrow/annual-analysis" in keys["MR-901"].citations
+
+
+_SSCSP_CAPS: tuple[CapabilityRef, ...] = (
+    CapabilityRef(
+        iri=f"{EAKG_CAP_NS}sscsp/primary-contact",
+        label="sscsp/primary-contact",
+        app="sscsp",
+        keywords=(
+            "primary",
+            "contact",
+            "business",
+            "owner",
+            "pmo",
+            "organizationcontact",
+            "servicer",
+            "subservicer",
+        ),
+    ),
+    CapabilityRef(
+        iri=f"{EAKG_CAP_NS}sscsp/client-setup",
+        label="sscsp/client-setup",
+        app="sscsp",
+        keywords=("sscsp", "subservicing", "client", "setup", "segment", "portal"),
+    ),
+)
+
+
+def test_match_files_to_capabilities_non_app_hint_matches_keywords() -> None:
+    """A feature hint that is not an app name still links to capabilities by keyword."""
+    matched = match_files_to_capabilities(
+        ("src/PrimaryContact/BusinessOwnerEditor.cs",),
+        "PrimaryContact",
+        _SSCSP_CAPS,
+    )
+    labels = {c.label for c in matched}
+    assert "sscsp/primary-contact" in labels
+
+    # A real app hint still filters out other apps.
+    caps = _SSCSP_CAPS + (
+        CapabilityRef(
+            iri=f"{EAKG_CAP_NS}escrow/annual-analysis",
+            label="escrow/annual-analysis",
+            app="escrow",
+            keywords=("escrow", "annual", "analysis"),
+        ),
+    )
+    filtered = match_files_to_capabilities(
+        ("src/PrimaryContact/BusinessOwnerEditor.cs",),
+        "escrow",
+        caps,
+    )
+    assert [c.label for c in filtered] == ["escrow/annual-analysis"]
+
+
+@pytest.mark.asyncio
+async def test_near_exact_summary_ranks_above_cap_only_match() -> None:
+    """A long description must not hide an exact summary match (SEF-12073 case)."""
+    from packages.common.providers.graph_store import named_graph_iri
+    from packages.eakg.past_experience import PAST_GRAPH_NAME, PAST_NS
+
+    store = FakeGraphStore()
+    cap_iri = f"{EAKG_CAP_NS}sscsp/primary-contact"
+    long_description = " ".join(
+        ["detailed steps", "reproduced in staging", "checked logs", "trace ids"] * 15
+    )
+    turtle = f"""
+@prefix past: <{PAST_NS}> .
+<https://loanops.local/ontology/past#issue/sef-12073> a past:Issue ;
+  past:issueKey "SEF-12073" ;
+  past:summary "SSCSP can't save Business Owner or PMO Contact" ;
+  past:description "{long_description}" ;
+  past:status "Done" ;
+  past:resolvedAt "2026-09-01T00:00:00Z" .
+
+<https://loanops.local/ontology/past#issue/sef-11951> a past:Issue ;
+  past:issueKey "SEF-11951" ;
+  past:summary "Subservicer portal contact list slow to load" ;
+  past:description "Portal page lists contacts and takes several seconds to render" ;
+  past:status "Done" ;
+  past:resolvedAt "2026-11-01T00:00:00Z" ;
+  past:affects <{cap_iri}> ;
+  past:capabilityLabel "sscsp/primary-contact" .
+"""
+    await store.replace_named_graph(named_graph_iri(PAST_GRAPH_NAME), turtle)
+
+    res = await find_similar_issues(
+        "SSCSP can't save Business Owner or PMO Contact",
+        graph_store=store,
+        capabilities=_SSCSP_CAPS,
+    )
+    assert res.abstained is False
+    keys = [m.issue_key for m in res.results]
+    assert keys[0] == "SEF-12073"
+    assert "SEF-11951" in keys
