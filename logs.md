@@ -1934,3 +1934,15 @@ Updated ARCHITECTURE, PRD, ANALYSIS, CONTEXT, demo/query docs, and STEP 4 in
 - Fixed `scripts/demo_past_experience_sscsp.py` `ScopedTracker` to implement abstract `search_issues`.
 - Added regression tests in `test_past_experience.py` (non-app `app_hint`, near-exact summary vs cap-only match).
 - Verified: `pytest` on `test_past_experience.py` + `test_past_experience_filter_properties.py` -> 9 passed; `mypy --strict` on `past_experience.py` -> 0 issues. Live re-ingest blocked: GraphDB SPARQL endpoint unreachable from this machine.
+
+## 2026-12-22 — Live MCP vs Graph Cost Proof (ADR-042)
+
+- Appended and accepted **ADR-042** in `decisions.md` (`EXTERNAL_MCP__*` env vars, `CredentialBroker` secrets, read-only v1 compare arms, PII/CI policy).
+- Added `CompositeToolsClientProvider` + `ToolDescriptor` in `provider_contracts/provider_contracts/tools_client/_composite.py`, re-exported via `packages/common/providers/tools_client.py`, plus contract tests (`test_composite_tools_client.py`).
+- Added `ExternalMcpConfig` (`EXTERNAL_MCP__*`) in `packages/common/settings.py`, `PriceRates` + `TurnMetrics` in `packages/common/schemas.py`, and `filter_tools_for_arm_and_mode` / `is_read_only_tool_name` in `packages/common/scopes.py`.
+- Added `ExternalMcpServerClient` + `build_composite_tools_client` in `packages/tools/external_mcp_client.py` and token-getter/descriptor support on `StreamableHttpMcpSession` in `packages/tools/mcp_tools_client.py`.
+- Added `packages/agent_core/_metrics.py` (never fakes `$0` when usage or rates are unavailable), request-scoped arm/mode/tool enforcement and DirectMCP fail-closed in `packages/agent_core/_agent.py`, and `ChatRequest` extensions + nullable `AuditRecord.cost_usd` in `apps/agent_api/`.
+- Added side-by-side compare UI (`apps/web_ui/src/components/CompareResultCard.tsx` + `ChatPane.tsx` Mode/Arm/Compare/Rates/Tool-override/Stop controls).
+- Added `data/mcp_vs_graph_golden.jsonl` and `packages/eval/mcp_vs_graph.py` (existing `run_eakg_token_benchmark` untouched).
+- Review follow-up: `resolve_role_for_arm(elevate_direct_mcp=True)` on `/chat` so default `AGENT_ROLE=system` can run DirectMCP/Compare; golden JSONL on disk; `APP_TOKEN_JIRA_MCP` / `APP_TOKEN_GITLAB_MCP` documented in CONTEXT/ADR; eval with explicit `role=system` still fail-closed.
+- Verification: pytest on scopes + mcp_vs_graph + external_mcp_client; `check_project_refs.py` reports only pre-existing `sample_score.py` -> `loanops-safety`.

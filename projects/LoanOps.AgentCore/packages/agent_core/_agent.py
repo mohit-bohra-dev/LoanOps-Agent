@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from packages.agent_core._intent_router import IntentType, classify_intent
+from packages.agent_core._metrics import compute_turn_metrics
 from packages.agent_core._output_parser import AgentParseError, parse_agent_output
 from packages.agent_core._prompt_loader import load_system_prompt
 from packages.common.providers import (
@@ -37,7 +38,8 @@ from packages.common.providers.telemetry import (
     current_span_context,
     record_completed_span,
 )
-from packages.common.schemas import AgentTurnOutput, EscalationItem, ToolCallItem
+from packages.common.schemas import AgentTurnOutput, EscalationItem, PriceRates, ToolCallItem
+from packages.common.scopes import filter_tools_for_arm_and_mode
 from packages.safety.tokenizer import PiiTokenizer
 
 _SYSTEM_PROMPT_NAME = "agent.system"
@@ -193,6 +195,35 @@ _SSE_ANSWER_TOOLS = [
         },
     ),
     ToolDefinition(
+        name="find_similar_issues",
+        description=(
+            "Search indexed EAKG past-experience graph for similar resolved Jira issues "
+            "and merged GitLab MRs. Returns jira:/gitlab:/eakg: citations."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "limit": {"type": "integer"},
+            },
+            "required": ["query"],
+        },
+    ),
+    ToolDefinition(
+        name="search_learnings",
+        description=(
+            "Search approved developer learnings indexed in the EAKG learnings graph."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "limit": {"type": "integer"},
+            },
+            "required": ["query"],
+        },
+    ),
+    ToolDefinition(
         name="search_docs",
         description="Search indexed documentation (SOPs / wiki narratives). Not for live loan numbers.",
         parameters={
@@ -207,12 +238,84 @@ _SSE_ANSWER_TOOLS = [
 ]
 
 
-def _tools_for_client(tools_client: ToolsClientProvider) -> list[ToolDefinition]:
-    """Expose only tools allowed by the modular client's scope (SSE-first)."""
+async def _tools_for_client(
+    tools_client: ToolsClientProvider,
+    *,
+    role: str | None = None,
+    arm: str = "default",
+    mode: str = "auto",
+    allowed_tools: list[str] | None = None,
+) -> tuple[list[ToolDefinition], str | None]:
+    """Expose only tools allowed by ``role ∩ mode ∩ arm ∩ selection``.
+
+    Returns ``(tool_defs, error_message)``. When ``arm == "direct_mcp"`` and the
+    external server fails to list tools, returns ``([], error_message)`` so the
+    caller fails closed instead of falling back to EAKG.
+    """
+    candidates: list[ToolDefinition] = list(_SSE_ANSWER_TOOLS)
+    seen = {t.name for t in candidates}
+    list_desc = getattr(tools_client, "list_tool_descriptors", None)
+    if callable(list_desc):
+        try:
+            descs = await list_desc()
+            for desc in descs:
+                if desc.name not in seen:
+                    seen.add(desc.name)
+                    candidates.append(
+                        ToolDefinition(
+                            name=desc.name,
+                            description=desc.description or f"External MCP tool {desc.name}",
+                            parameters=dict(desc.parameters or {"type": "object", "properties": {}}),
+                        )
+                    )
+        except Exception as exc:  # noqa: BLE001
+            if arm == "direct_mcp":
+                return [], f"DirectMCP server unavailable: {exc}"
+    elif arm == "direct_mcp":
+        try:
+            raw_names = await tools_client.list_tools()
+            for name in raw_names:
+                if name not in seen:
+                    seen.add(name)
+                    candidates.append(
+                        ToolDefinition(
+                            name=name,
+                            description=f"External MCP tool {name}",
+                            parameters={"type": "object", "properties": {}},
+                        )
+                    )
+        except Exception as exc:  # noqa: BLE001
+            return [], f"DirectMCP server unavailable: {exc}"
+
     allowed = getattr(tools_client, "allowed_tools", None)
-    if not allowed:
-        return list(_SSE_ANSWER_TOOLS)
-    return [t for t in _SSE_ANSWER_TOOLS if t.name in allowed]
+    candidate_names = [t.name for t in candidates]
+    if allowed and arm == "default":
+        candidate_names = [n for n in candidate_names if n in allowed]
+    if arm == "default" and role is None:
+        # Never leak external jira.*/gitlab.* tools on default arm without explicit role scoping.
+        candidate_names = [n for n in candidate_names if not n.startswith(("jira.", "gitlab."))]
+    if arm != "default" or mode != "auto" or allowed_tools is not None or role is not None:
+        effective = set(
+            filter_tools_for_arm_and_mode(
+                candidate_names,
+                role=role,
+                arm=arm,
+                mode=mode,
+                requested_tools=allowed_tools,
+            )
+        )
+    else:
+        effective = set(candidate_names)
+    resolved = [t for t in candidates if t.name in effective]
+    if arm == "direct_mcp" and not resolved:
+        role_hint = f" (role='{role}' must include wiki.jira/wiki.gitlab)" if role else ""
+        return (
+            [],
+            "DirectMCP unavailable: no permitted live Jira/GitLab MCP tools are "
+            f"available{role_hint}. Check EXTERNAL_MCP__ENABLED, server URLs, "
+            "allow-lists, and CredentialBroker configuration.",
+        )
+    return resolved, None
 
 
 def _tool_result_text(data: Any) -> str:
@@ -266,6 +369,7 @@ async def _execute_tools(
     pii_token_map: dict[str, str] | None = None,
     *,
     trace_id: str | None = None,
+    allowed_tool_names: frozenset[str] | None = None,
 ) -> list[ToolCallItem]:
     """Execute tool calls and return recorded items (PII-aware)."""
     tel = None
@@ -284,6 +388,15 @@ async def _execute_tools(
         call_params = resolved_args
 
         async def _one_call() -> ToolCallItem:
+            if allowed_tool_names is not None and call_name not in allowed_tool_names:
+                return ToolCallItem(
+                    name=call_name,
+                    args=call_args,
+                    result_summary=f"Tool '{call_name}' denied by arm/mode/scope policy",
+                    latency_ms=0.0,
+                    is_error=True,
+                    attributes={"denied_by_policy": True},
+                )
             tool = ToolCall(tool_name=call_name, parameters=call_params)
             t0 = time.perf_counter()
             result = await tools_client.call(tool)
@@ -293,16 +406,24 @@ async def _execute_tools(
                 if result.success
                 else (result.error or "error")
             )
+            server_id = (
+                result.data.get("_server_id")
+                if isinstance(result.data, dict)
+                else None
+            )
+            attrs: dict[str, Any] = {
+                "result_chars": len(summary),
+                "truncated": len(summary) >= _summary_cap(call_name),
+            }
+            if isinstance(server_id, str) and server_id:
+                attrs["server_id"] = server_id
             return ToolCallItem(
                 name=call_name,
                 args=call_args,
                 result_summary=summary,
                 latency_ms=latency_ms,
                 is_error=not result.success,
-                attributes={
-                    "result_chars": len(summary),
-                    "truncated": len(summary) >= _summary_cap(call_name),
-                },
+                attributes=attrs,
             )
 
         if tel is None:
@@ -413,6 +534,11 @@ async def run_agent_turn(
     history: list[LLMMessage] | None = None,
     pii_token_map: dict[str, str] | None = None,
     trace_id: str | None = None,
+    mode: str = "auto",
+    arm: str = "default",
+    role: str | None = None,
+    allowed_tools: list[str] | None = None,
+    price_rates: PriceRates | None = None,
 ) -> AgentTurnOutput:
     """Run a single agent turn and return structured output."""
     # Prefer caller-owned turn id (from /chat) so root + nested spans share one tree.
@@ -508,7 +634,18 @@ async def run_agent_turn(
             "operation_id from search (query params for GetEscrowByLoanNumber "
             "go in query/query_params or path_params — both are accepted).\n\n"
         )
-        full_system_prompt = _TEXT_ONLY_PREAMBLE + system_prompt
+        mode_instructions = ""
+        if mode == "plan":
+            mode_instructions = (
+                "\nMODE: PLAN (read-only). Discover context and propose a clear step-by-step "
+                "plan. Do NOT claim any mutating action was executed.\n"
+            )
+        elif mode == "analyze":
+            mode_instructions = (
+                "\nMODE: ANALYZE. Investigate using the allowed tools and return structured "
+                "findings, citations, and explicit knowledge gaps.\n"
+            )
+        full_system_prompt = _TEXT_ONLY_PREAMBLE + mode_instructions + system_prompt
 
         messages = [
             LLMMessage(role="system", content=full_system_prompt),
@@ -516,7 +653,40 @@ async def run_agent_turn(
             LLMMessage(role="user", content=prompt),
         ]
 
-        tools_def = _tools_for_client(tools_client)
+        tools_def, tool_err = await _tools_for_client(
+            tools_client,
+            role=role,
+            arm=arm,
+            mode=mode,
+            allowed_tools=allowed_tools,
+        )
+        if tool_err is not None:
+            elapsed_ms = (time.perf_counter() - t0) * 1000
+            return _with_trace(
+                AgentTurnOutput(
+                    answer="",
+                    citations=[],
+                    tool_calls=[],
+                    requires_human_approval=True,
+                    confidence=0.0,
+                    refusal=tool_err,
+                    escalation=None,
+                    metrics=compute_turn_metrics(
+                        arm=arm,
+                        mode=mode,
+                        elapsed_ms=elapsed_ms,
+                        tool_calls=[],
+                        price_rates=price_rates,
+                    ),
+                ),
+                trace_id,
+            )
+
+        effective_tool_names: frozenset[str] | None = (
+            frozenset(t.name for t in tools_def)
+            if (arm != "default" or mode != "auto" or allowed_tools is not None or role is not None)
+            else None
+        )
 
         async def _tool_executor(tcs: Sequence[Any]) -> list[ToolCallRecord]:
             typed = [
@@ -530,6 +700,7 @@ async def run_agent_turn(
                 tools_client,
                 pii_token_map=pii_token_map,
                 trace_id=trace_id,
+                allowed_tool_names=effective_tool_names,
             )
             return [
                 ToolCallRecord(
@@ -575,6 +746,16 @@ async def run_agent_turn(
         recorded_tools = _records_to_items(list(result.tool_calls))
         token_usage = dict(getattr(result, "token_usage", {}) or {})
         model = getattr(result, "model", None)
+        elapsed_ms = (time.perf_counter() - t0) * 1000
+        metrics = compute_turn_metrics(
+            arm=arm,
+            mode=mode,
+            elapsed_ms=elapsed_ms,
+            tool_calls=recorded_tools,
+            token_usage=token_usage,
+            llm_calls=getattr(result, "llm_calls", None),
+            price_rates=price_rates,
+        )
 
         if result.parsed_output is not None and hasattr(result.parsed_output, "answer"):
             parsed = result.parsed_output
@@ -589,6 +770,7 @@ async def run_agent_turn(
                     escalation=parsed.escalation,
                     token_usage=token_usage,
                     model=model,
+                    metrics=metrics,
                 ),
                 trace_id,
             )
@@ -607,6 +789,7 @@ async def run_agent_turn(
                 escalation=None,
                 token_usage=token_usage,
                 model=model,
+                metrics=metrics,
             ),
             trace_id,
         )

@@ -60,6 +60,7 @@ from packages.common.providers.factory import (
     get_telemetry_provider,
     get_vector_store_provider,
 )
+from packages.common.scopes import resolve_role_for_arm
 from packages.common.settings import Settings, get_settings
 from packages.safety.middleware import evaluate_outbound, sanitize_inbound
 from packages.tools.factory import get_tools_client_provider
@@ -333,11 +334,12 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                 # Redact-audit-only mode: LLM sees real PII, audit stores redacted copy
                 agent_prompt = request.message
 
-            # 1.8 Handle memory if session_id is provided
+            # 1.8 Handle memory if session_id is provided and not isolated
+            use_session = bool(request.session_id) and not request.isolated
             session_store = get_session_store_provider()
             history: list[LLMMessage] | None = None
 
-            if request.session_id:
+            if use_session and request.session_id:
                 if tel is not None:
                     async with tel.span(
                         "session.load_history",
@@ -367,6 +369,13 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                     )
 
             # 2. Run agent turn with configured prompt mode; tools detokenize server-side
+            # ADR-042: elevate DirectMCP tool scope when AGENT_ROLE lacks wiki.jira/gitlab
+            # (default system) so /chat Compare can use live Jira/GitLab MCP tools.
+            cfg_role = resolve_role_for_arm(
+                get_settings().agent_role,
+                request.arm,
+                elevate_direct_mcp=True,
+            )
             output = await run_agent_turn(
                 prompt=agent_prompt,
                 chat_provider=chat_provider,
@@ -375,6 +384,11 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                 history=history,
                 pii_token_map=pii_token_map,
                 trace_id=turn_id,
+                mode=request.mode,
+                arm=request.arm,
+                role=cfg_role,
+                allowed_tools=request.allowed_tools,
+                price_rates=request.price_rates,
             )
             # Prefer agent-emitted trace_id; fall back to turn_id
             if not output.trace_id:
@@ -387,7 +401,7 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                 output.answer = PiiTokenizer.detokenize(output.answer, pii_token_map)
 
             # 2.2 Record turns to session store
-            if request.session_id:
+            if use_session and request.session_id:
                 now = datetime.now(UTC)
                 await session_store.append_turn(
                     request.session_id,
@@ -506,7 +520,11 @@ async def chat(request: ChatRequest) -> StreamingResponse:
                 raw_model_output=output.answer,
                 final_output=output_dict,
                 latency_ms=latency_ms,
-                cost_usd=0.0,
+                cost_usd=(
+                    output.metrics.estimated_cost_usd
+                    if output.metrics is not None
+                    else None
+                ),
                 providers_bound=_get_bound_providers(),
             )
 

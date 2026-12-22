@@ -124,6 +124,31 @@ class EscalationItem(BaseModel):
     reason: str
 
 
+class PriceRates(BaseModel):
+    """Editable USD per 1M token rates for cost estimation."""
+
+    input_per_1m: float | None = Field(default=None, ge=0)
+    output_per_1m: float | None = Field(default=None, ge=0)
+
+
+class TurnMetrics(BaseModel):
+    """Per-turn execution, token, and cost metrics for fair arm comparison (ADR-042)."""
+
+    arm: str = "default"
+    mode: str = "auto"
+    elapsed_ms: float = 0.0
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+    tool_round_trips: int = 0
+    graph_query_count: int = 0
+    tools_used: list[str] = Field(default_factory=list)
+    mcp_server_ids: list[str] = Field(default_factory=list)
+    estimated_cost_usd: float | None = None
+    cost_status: Literal["computed", "unavailable"] = "unavailable"
+    usage_status: Literal["available", "unavailable"] = "unavailable"
+
+
 class AgentTurnOutput(BaseModel):
     """Structured output from a single agent turn."""
 
@@ -137,3 +162,4 @@ class AgentTurnOutput(BaseModel):
     trace_id: str | None = None
     token_usage: dict[str, int] = Field(default_factory=dict)
     model: str | None = None
+    metrics: TurnMetrics | None = None

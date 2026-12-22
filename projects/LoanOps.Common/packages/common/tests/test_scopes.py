@@ -1,6 +1,12 @@
 """Scopes allow-list tests."""
 
-from packages.common.scopes import EAKG_TOOL_NAMES, tools_for_role, tools_for_scopes
+from packages.common.scopes import (
+    EAKG_TOOL_NAMES,
+    resolve_role_for_arm,
+    role_has_direct_mcp_scopes,
+    tools_for_role,
+    tools_for_scopes,
+)
 
 
 def test_system_has_sse_and_docs_not_db() -> None:
@@ -37,3 +43,19 @@ def test_dev_has_wiki() -> None:
 def test_helix_scopes_removed() -> None:
     tools = tools_for_scopes(["helix.read", "helix.draft"])
     assert tools == frozenset()
+
+
+def test_resolve_role_for_arm_elevates_system_on_direct_mcp() -> None:
+    assert role_has_direct_mcp_scopes("system") is False
+    assert role_has_direct_mcp_scopes("dev") is True
+    assert role_has_direct_mcp_scopes("pm") is True
+
+    assert resolve_role_for_arm("system", "direct_mcp", elevate_direct_mcp=True) == "dev"
+    assert resolve_role_for_arm("user", "direct_mcp", elevate_direct_mcp=True) == "dev"
+    assert resolve_role_for_arm("pm", "direct_mcp", elevate_direct_mcp=True) == "pm"
+    assert resolve_role_for_arm("dev", "direct_mcp", elevate_direct_mcp=True) == "dev"
+
+    # Eval / explicit under-scoped role: no elevation
+    assert resolve_role_for_arm("system", "direct_mcp", elevate_direct_mcp=False) == "system"
+    assert resolve_role_for_arm("system", "graph", elevate_direct_mcp=True) == "system"
+    assert resolve_role_for_arm("system", "default", elevate_direct_mcp=True) == "system"

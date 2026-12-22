@@ -92,6 +92,15 @@
 | `MCP__ROLE` | `system` | Scope allow-list on MCP server (align with `AGENT_ROLE`) |
 | `MCP__PRINCIPAL_USER` | `""` | Optional; `x-loanops-user` on `call_sse_api` |
 | `MCP__PRINCIPAL_TENANT` | `""` | Optional; `x-loanops-tenant` on `call_sse_api` |
+| `EXTERNAL_MCP__ENABLED` | `false` | Enable federated external Jira/GitLab MCP servers (ADR-042) |
+| `EXTERNAL_MCP__JIRA_URL` | `""` | Streamable HTTP URL for live Jira MCP server |
+| `EXTERNAL_MCP__JIRA_AUDIENCE` | `jira_mcp` | `CredentialBroker` audience key for Jira token (`application_id=jira_mcp`) |
+| `EXTERNAL_MCP__JIRA_ALLOWED_TOOLS` | `[]` | Explicit read-only allow-list for `jira.*` tools (empty = deny all) |
+| `EXTERNAL_MCP__GITLAB_URL` | `""` | Streamable HTTP URL for live GitLab MCP server |
+| `EXTERNAL_MCP__GITLAB_AUDIENCE` | `gitlab_mcp` | `CredentialBroker` audience key for GitLab token (`application_id=gitlab_mcp`) |
+| `EXTERNAL_MCP__GITLAB_ALLOWED_TOOLS` | `[]` | Explicit read-only allow-list for `gitlab.*` tools (empty = deny all) |
+| `EXTERNAL_MCP__TIMEOUT_SECONDS` | `30.0` | HTTP timeout for external MCP list/call requests |
+| — | — | `/chat` with `arm=direct_mcp` elevates tool scope to `dev` when `AGENT_ROLE` lacks `wiki.jira`/`wiki.gitlab` (default `system`). Eval may pass `role=system` without elevation to assert fail-closed. Secrets: `APP_TOKEN_JIRA_MCP`, `APP_TOKEN_GITLAB_MCP` via CredentialBroker (`application_id=jira_mcp` / `gitlab_mcp`) |
 | `CAPABILITY_KG__ENABLED` | `true` | When true, `search_sse_apis` queries EAKG shards; set `false` to disable |
 | `CAPABILITY_KG__NAMESPACE` | `https://loanops.local/ontology/` | RDF namespace |
 | `CAPABILITY_KG__APPROVED_ONLY` | `false` | Filter to approved/published review status |
@@ -133,7 +142,7 @@
 | `GRAPH_STORE__UPDATE_URL` | `…/repositories/loanops/statements` | SPARQL update / statements |
 | `GRAPH_STORE__AUTH_TOKEN` | `""` | Optional Bearer (empty local) |
 | `GRAPH_STORE__TIMEOUT_SECONDS` | `30` | HTTP timeout for graph store |
-| `APP_TOKEN_<APPID>` | unset | Per-app secret via SecretsProvider (e.g. `APP_TOKEN_FEES`) |
+| `APP_TOKEN_<APPID>` | unset | Per-app secret via SecretsProvider (e.g. `APP_TOKEN_FEES`, `APP_TOKEN_JIRA_MCP`, `APP_TOKEN_GITLAB_MCP`) |
 | `SSE__SWAGGER_LINKS` | `[]` | JSON list of `{id,label,url}` swagger sources |
 | `PROMPT_STORE__PROVIDER` | `file` | `file` / `promptflow` |
 | `PROMPT_STORE__FILE_BASE_DIR` | `./docs` | Prompt file directory |

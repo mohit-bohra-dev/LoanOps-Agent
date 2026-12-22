@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
+from packages.common.schemas import PriceRates
 from pydantic import BaseModel, Field
 
 
@@ -15,6 +16,12 @@ class ChatRequest(BaseModel):
     rep_id: str | None = None  # optional legacy caller id; not role-locked
     loan_id: str | None = None
     max_history_tokens: int = 2048
+    # ADR-042: chat mode, comparison arm, tool override, and editable rates
+    mode: Literal["auto", "plan", "analyze"] = "auto"
+    arm: Literal["default", "graph", "direct_mcp"] = "default"
+    allowed_tools: list[str] | None = None
+    price_rates: PriceRates | None = None
+    isolated: bool = False
 
 
 class ProviderHealthStatus(BaseModel):
@@ -49,7 +56,7 @@ class AuditRecord(BaseModel):
     raw_model_output: str = ""
     final_output: dict[str, Any] = Field(default_factory=dict)
     latency_ms: float = 0.0
-    cost_usd: float = 0.0
+    cost_usd: float | None = None
     providers_bound: dict[str, str] = Field(default_factory=dict)
 
 

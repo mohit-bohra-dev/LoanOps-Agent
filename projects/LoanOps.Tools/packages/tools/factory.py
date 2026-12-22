@@ -257,10 +257,19 @@ def get_tools_client_provider() -> ToolsClientProvider:
     cfg = get_settings()
     # LAYER2-BP A2: branch modular vs mcp
     if cfg.tools_client.provider == "modular":
-        return build_modular_tools_client(cfg, role=cfg.agent_role)
-    if cfg.tools_client.provider == "mcp":
-        return build_mcp_tools_client(cfg, role=cfg.agent_role)
-    raise ProviderConfigError(
-        f"Unknown tools client provider: {cfg.tools_client.provider} "
-        "(supported: 'modular', 'mcp')"
-    )
+        primary = build_modular_tools_client(cfg, role=cfg.agent_role)
+    elif cfg.tools_client.provider == "mcp":
+        primary = build_mcp_tools_client(cfg, role=cfg.agent_role)
+    else:
+        raise ProviderConfigError(
+            f"Unknown tools client provider: {cfg.tools_client.provider} "
+            "(supported: 'modular', 'mcp')"
+        )
+    if cfg.external_mcp.enabled:
+        from packages.common.providers.factory import get_credential_broker
+        from packages.tools.external_mcp_client import build_composite_tools_client
+
+        # Fail closed: do NOT swallow broker initialization failures.
+        broker = get_credential_broker()
+        return build_composite_tools_client(cfg, primary=primary, credential_broker=broker)
+    return primary

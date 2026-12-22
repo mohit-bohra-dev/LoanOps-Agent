@@ -260,3 +260,14 @@ Use these instead of treating every open checkbox as equal priority.
 - [x] Knowledge Studio `LearningsStage` tab (`types.ts`, `api.ts`, `KnowledgeStudio.tsx`, `LearningsStage.tsx`)
 - [x] Cursor hooks (`.cursor/hooks.json`, `learning_session.py`), skill + `capture_context.py`, and commands (`/learn`, `/learn-search`, `/learn-fix`, `/learn-decision`)
 - [x] Tests, `docs/CURSOR_LEARNING_WORKFLOW.md`, `ADR-040`, and verification gates
+
+## Live MCP vs Graph Cost Proof (ADR-042)
+
+- [x] **ADR-042** approved and appended to `decisions.md` (`EXTERNAL_MCP__*` settings, `CredentialBroker` secrets, read-only v1 arms, PII/CI policy)
+- [x] **`provider_contracts` lockstep**: `CompositeToolsClientProvider` + `ToolDescriptor` + re-export in `LoanOps.Common` + contract tests
+- [x] **Composite external MCP client**: `ExternalMcpServerClient` + `build_composite_tools_client` + `StreamableHttpMcpSession` token getter & descriptors
+- [x] **Request arms, modes, and metrics**: `ChatRequest` (`mode`, `arm`, `allowed_tools`, `price_rates`, `isolated`), `_metrics.py`, `_agent.py` enforcement + DirectMCP fail-closed, `AuditRecord.cost_usd` nullable (no fake `$0`)
+- [x] **Chat side-by-side compare UI**: `CompareResultCard.tsx` + `ChatPane.tsx` Mode/Arm/Compare/Rates/Tool-override controls + cancel abort
+- [x] **Eval harness**: `data/mcp_vs_graph_golden.jsonl` + `packages/eval/mcp_vs_graph.py` (keeps existing `run_eakg_token_benchmark` untouched)
+- [x] **Review fixes**: CredentialBroker contract getter, fail-closed empty DirectMCP, `/chat` `resolve_role_for_arm` elevate for DirectMCP, golden JSONL on disk, `APP_TOKEN_JIRA_MCP`/`APP_TOKEN_GITLAB_MCP` docs
+- [ ] Manual live smoke (post-config): run 5 golden prompts against live Jira/GitLab MCP with `CredentialBroker` secrets and capture report artifact

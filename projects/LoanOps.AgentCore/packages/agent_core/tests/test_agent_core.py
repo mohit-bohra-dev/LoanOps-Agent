@@ -566,7 +566,8 @@ async def test_agent_turn_via_mcp_tools_client(
     assert session.calls == [("search_sse_apis", {"query": "loan summary"})]
 
 
-def test_eakg_tools_are_advertised() -> None:
+@pytest.mark.asyncio
+async def test_eakg_tools_are_advertised() -> None:
     from packages.agent_core._agent import _SSE_ANSWER_TOOLS, _tools_for_client
     from packages.common.scopes import tools_for_role
 
@@ -584,7 +585,9 @@ def test_eakg_tools_are_advertised() -> None:
     class _Scoped:
         allowed_tools = tools_for_role("system")
 
-    filtered = {t.name for t in _tools_for_client(_Scoped())}  # type: ignore[arg-type]
+    tool_defs, err = await _tools_for_client(_Scoped())  # type: ignore[arg-type]
+    assert err is None
+    filtered = {t.name for t in tool_defs}
     for expected in (
         "describe_application",
         "search_capabilities",

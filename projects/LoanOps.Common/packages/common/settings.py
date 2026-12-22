@@ -470,6 +470,33 @@ class PastExperienceConfig(BaseModel):
     max_http_calls_per_discovery: int = Field(default=30, ge=1, le=500)
 
 
+class ExternalMcpConfig(BaseModel):
+    """External Streamable HTTP MCP servers for DirectMCP comparison (ADR-042).
+
+    Env vars (approved under ADR-042):
+      EXTERNAL_MCP__ENABLED=false
+      EXTERNAL_MCP__JIRA_URL=
+      EXTERNAL_MCP__JIRA_AUDIENCE=jira_mcp
+      EXTERNAL_MCP__JIRA_ALLOWED_TOOLS=[]
+      EXTERNAL_MCP__GITLAB_URL=
+      EXTERNAL_MCP__GITLAB_AUDIENCE=gitlab_mcp
+      EXTERNAL_MCP__GITLAB_ALLOWED_TOOLS=[]
+      EXTERNAL_MCP__TIMEOUT_SECONDS=30.0
+    CredentialBroker application_ids are jira_mcp / gitlab_mcp → secrets
+    APP_TOKEN_JIRA_MCP / APP_TOKEN_GITLAB_MCP. /chat arm=direct_mcp elevates
+    tool scope to dev when AGENT_ROLE lacks wiki.jira/gitlab (ADR-042).
+    """
+
+    enabled: bool = False
+    jira_url: str = ""
+    jira_audience: str = "jira_mcp"
+    jira_allowed_tools: list[str] = Field(default_factory=list)
+    gitlab_url: str = ""
+    gitlab_audience: str = "gitlab_mcp"
+    gitlab_allowed_tools: list[str] = Field(default_factory=list)
+    timeout_seconds: float = Field(default=30.0, gt=0)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -506,6 +533,7 @@ class Settings(BaseSettings):
     issue_tracker: IssueTrackerConfig = Field(default_factory=IssueTrackerConfig)
     scm: ScmConfig = Field(default_factory=ScmConfig)
     past_experience: PastExperienceConfig = Field(default_factory=PastExperienceConfig)
+    external_mcp: ExternalMcpConfig = Field(default_factory=ExternalMcpConfig)
     agent_role: str = Field(default="system", validation_alias="AGENT_ROLE")
 
 

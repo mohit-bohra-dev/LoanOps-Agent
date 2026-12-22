@@ -11,6 +11,16 @@ from fastapi import APIRouter, HTTPException
 from packages.common.providers.eval_store import ReviewLabel
 from packages.common.providers.factory import get_eval_store_provider
 from packages.common.settings import get_settings
+from packages.eval.benchmarks import (
+    DEFAULT_BENCHMARK_DIR,
+    DEFAULT_FIXTURE_ROOT,
+    GraphBenchmarkReport,
+    list_available_fixtures,
+    list_benchmark_reports,
+    load_benchmark_report,
+    run_eakg_token_benchmark,
+    save_benchmark_report,
+)
 from packages.eval.governance.promote import promote_candidates
 from packages.eval.taxonomy import FeedbackRequest, is_promotable_label
 from packages.eval.traces import list_agent_traces, load_agent_trace, load_review_records
@@ -345,3 +355,52 @@ async def post_promote(body: PromoteBody) -> PromoteResponse:
         written=report.written,
         draft_registry_rows=report.draft_registry_rows,
     )
+
+
+class BenchmarksListResponse(BaseModel):
+    reports: list[GraphBenchmarkReport] = Field(default_factory=list)
+    fixtures: list[str] = Field(default_factory=list)
+
+
+class RunBenchmarkBody(BaseModel):
+    fixture: str = "scale-small"
+    max_queries: int | None = Field(default=None, ge=1, le=500)
+    input_price_per_1m_usd: float = Field(default=2.5, ge=0.0, le=500.0)
+
+
+@router.get("/benchmarks", response_model=BenchmarksListResponse)
+async def get_benchmarks() -> BenchmarksListResponse:
+    """List saved Graph vs Flat token benchmark reports and available fixtures."""
+    return BenchmarksListResponse(
+        reports=list_benchmark_reports(out_dir=DEFAULT_BENCHMARK_DIR),
+        fixtures=list_available_fixtures(root=DEFAULT_FIXTURE_ROOT),
+    )
+
+
+@router.get("/benchmarks/{report_id}", response_model=GraphBenchmarkReport)
+async def get_benchmark(report_id: str) -> GraphBenchmarkReport:
+    """Load a single saved benchmark report by ID."""
+    report = load_benchmark_report(report_id, out_dir=DEFAULT_BENCHMARK_DIR)
+    if report is None:
+        raise HTTPException(status_code=404, detail="benchmark report not found")
+    return report
+
+
+@router.post("/benchmarks/run", response_model=GraphBenchmarkReport)
+async def post_run_benchmark(body: RunBenchmarkBody) -> GraphBenchmarkReport:
+    """Run deterministic EAKG Graph vs Flat Catalog token benchmark and save report."""
+    fixtures = list_available_fixtures(root=DEFAULT_FIXTURE_ROOT)
+    if body.fixture not in fixtures:
+        raise HTTPException(status_code=404, detail=f"fixture '{body.fixture}' not found")
+    fixture_dir = DEFAULT_FIXTURE_ROOT / body.fixture
+    try:
+        report = run_eakg_token_benchmark(
+            fixture_dir,
+            fixture_name=body.fixture,
+            max_queries=body.max_queries,
+            input_price_per_1m_usd=body.input_price_per_1m_usd,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    save_benchmark_report(report, out_dir=DEFAULT_BENCHMARK_DIR)
+    return report

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { BenchmarksView } from "../eval/BenchmarksView";
 import { EvalInsightsBar } from "../eval/EvalInsightsBar";
 import { EvalSpreadsheet } from "../eval/EvalSpreadsheet";
 import { DEMO_SCENARIOS } from "../eval/mockData";
@@ -23,7 +24,7 @@ type Health = {
   release_gate: { ready?: boolean; reasons?: string[] };
 };
 
-type View = "scenarios" | "matrix" | "insights" | "candidates" | "pipelines" | "studio" | "vocab";
+type View = "scenarios" | "matrix" | "insights" | "benchmarks" | "candidates" | "pipelines" | "studio" | "vocab";
 
 function normalizeApiRow(raw: Record<string, unknown>, idx: number): EvalMatrixRow {
   return {
@@ -152,6 +153,7 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
               ["scenarios", "Scenarios"],
               ["matrix", "Spreadsheet Matrix"],
               ["insights", "Insights & Layers"],
+              ["benchmarks", "Benchmarks"],
               ["candidates", "Golden Candidates"],
               ["pipelines", "Pipelines"],
               ["studio", "Knowledge Studio"],
@@ -193,6 +195,8 @@ export function EvalPortal({ onClose }: { onClose: () => void }) {
 
       <div className="flex-1 min-h-0 flex flex-col gap-3 p-3 overflow-hidden">
         {view === "scenarios" && <ScenarioBoard reviewer={reviewer} />}
+
+        {view === "benchmarks" && <BenchmarksView />}
 
         {(view === "matrix" || view === "insights") && (
           <EvalInsightsBar

@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 from mcp.types import CallToolResult, TextContent
 from packages.common.scopes import tools_for_role
-from packages.common.providers.tools_client import ToolCall, ToolResult, ToolsClientProvider
+from packages.common.providers.tools_client import (
+    ToolCall,
+    ToolDescriptor,
+    ToolResult,
+    ToolsClientProvider,
+)
 
 
 class McpSessionHooks(Protocol):
@@ -44,19 +50,28 @@ class StreamableHttpMcpSession:
         self,
         *,
         url: str,
-        auth_token: str,
+        auth_token: str = "",
+        auth_token_getter: Callable[[], Awaitable[str]] | None = None,
         timeout: float = 30.0,
         user: str | None = None,
         tenant: str | None = None,
     ) -> None:
         self._url = url
         self._auth_token = auth_token
+        self._auth_token_getter = auth_token_getter
         self._timeout = timeout
         self._user = user
         self._tenant = tenant
 
-    def _headers(self) -> dict[str, str]:
-        headers = {"Authorization": f"Bearer {self._auth_token}"}
+    async def _headers(self) -> dict[str, str]:
+        token = (
+            await self._auth_token_getter()
+            if self._auth_token_getter is not None
+            else self._auth_token
+        )
+        headers: dict[str, str] = {}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
         if self._user:
             headers["x-loanops-user"] = self._user
         if self._tenant:
@@ -64,19 +79,39 @@ class StreamableHttpMcpSession:
         return headers
 
     async def list_tool_names(self) -> list[str]:
+        headers = await self._headers()
         async with streamablehttp_client(
             self._url,
-            headers=self._headers(),
+            headers=headers,
             timeout=self._timeout,
         ) as (read, write, _session_id), ClientSession(read, write) as session:
             await session.initialize()
             listed = await session.list_tools()
             return [t.name for t in listed.tools]
 
-    async def call_tool(self, name: str, arguments: dict[str, Any]) -> tuple[bool, str]:
+    async def list_tool_descriptors(self) -> list[ToolDescriptor]:
+        headers = await self._headers()
         async with streamablehttp_client(
             self._url,
-            headers=self._headers(),
+            headers=headers,
+            timeout=self._timeout,
+        ) as (read, write, _session_id), ClientSession(read, write) as session:
+            await session.initialize()
+            listed = await session.list_tools()
+            return [
+                ToolDescriptor(
+                    name=t.name,
+                    description=t.description or "",
+                    parameters=dict(getattr(t, "inputSchema", None) or {}),
+                )
+                for t in listed.tools
+            ]
+
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> tuple[bool, str]:
+        headers = await self._headers()
+        async with streamablehttp_client(
+            self._url,
+            headers=headers,
             timeout=self._timeout,
         ) as (read, write, _session_id), ClientSession(read, write) as session:
             await session.initialize()

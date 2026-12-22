@@ -1269,3 +1269,42 @@ multi-sense SKOS publishing and contextual resolution.
    - `SCM__WEBHOOK_SECRET`: gates `POST /webhooks/gitlab/merge-request` (constant-time token compare, payload size cap, idempotent upsert; disabled when unset so `make demo` stays zero-cred).
 6. **Out of scope for v1 (revisit trigger):** Semantic/contextual matching (method P) and Cursor conversation correlation (method J) stay out of v1. Reopen when confirmed-link precision on a live SEF/SSCSP sample is measured and a false-positive budget is agreed.
 7. **Studio manual confirm/reject:** Add `POST /ingest/links` and `POST /ingest/links/{link_id}/decide` and extend `IngestStage.tsx` with candidate discovery and sticky Confirm/Reject controls. Read-only outward (no write-back to Jira or GitLab).
+
+---
+
+## ADR-042 — Multi-MCP Federation & Live MCP vs EAKG Graph Comparison
+
+**Status:** Accepted (2026-12-22)
+
+**Decision:** Prove (or disprove) whether live Jira/GitLab MCP beats indexed EAKG graph retrieval on wall time and token cost for the same tasks, using request-scoped arm routing, isolated side-by-side chat comparison, and a replayable eval harness:
+
+1. **Multi-MCP federation behind `ToolsClientProvider` (lockstep):**
+   - Extend `provider_contracts.tools_client` first with multi-server tool listing/calling (`CompositeToolsClientProvider`), mock, and contract tests.
+   - Re-export through `LoanOps.Common` (`packages/common/providers/tools_client.py` and `testing.py`); domain packages never import vendor MCP SDKs directly.
+   - Implement a composite client in `LoanOps.Tools` merging LoanOps MCP with configured external Streamable HTTP MCP servers, namespacing external tools as `jira.*` and `gitlab.*` to avoid collisions.
+   - Fail closed with an explicit error when `arm=direct_mcp` is requested and a required external server is unreachable (no silent fallback to local stubs or EAKG).
+2. **`CredentialBroker` secrets:**
+   - Resolve Jira and GitLab MCP bearer tokens via `get_credential_broker()` using configured audience keys (`EXTERNAL_MCP__JIRA_AUDIENCE`, `EXTERNAL_MCP__GITLAB_AUDIENCE`). Never accept or return raw secrets in `/chat` payloads.
+3. **Read-only v1 compare arms:**
+   - Both `graph` and `direct_mcp` arms are strictly read-only. Mutating Jira/GitLab tools are filtered out and blocked at dispatch.
+   - `arm=graph` exposes only `EAKG_TOOL_NAMES` (from `scopes.py`) with no live Jira/GitLab MCP calls.
+   - `arm=direct_mcp` exposes only namespaced read-only `jira.*` / `gitlab.*` tools with no EAKG discovery tools.
+   - Tool advertisement and invocation enforce `role ∩ mode ∩ arm ∩ selection`.
+4. **PII & CI data policy:**
+   - Live comparison runs use approved non-prod Jira/GitLab projects or scrubbed fixtures only; tool outputs remain subject to existing PII/safety middleware.
+   - Default CI runs use deterministic recorded mocks and a fixture graph — zero external credentials required.
+5. **Env vars (`packages/common/settings.py`, `EXTERNAL_MCP__*`):**
+   - `EXTERNAL_MCP__ENABLED` (default `false`)
+   - `EXTERNAL_MCP__JIRA_URL` (default `""`)
+   - `EXTERNAL_MCP__JIRA_AUDIENCE` (default `"jira_mcp"`)
+   - `EXTERNAL_MCP__JIRA_ALLOWED_TOOLS` (default `[]` — deny unless allow-listed)
+   - `EXTERNAL_MCP__GITLAB_URL` (default `""`)
+   - `EXTERNAL_MCP__GITLAB_AUDIENCE` (default `"gitlab_mcp"`)
+   - `EXTERNAL_MCP__GITLAB_ALLOWED_TOOLS` (default `[]` — deny unless allow-listed)
+   - `EXTERNAL_MCP__TIMEOUT_SECONDS` (default `30.0`)
+6. **Role scopes (`packages/common/scopes.py`):**
+   - Align `wiki.jira` with read-only `jira.*` tools and `wiki.gitlab` with read-only `gitlab.*` tools so `pm`/`dev` can use `direct_mcp`. `system`/`user` defaults stay unchanged on `arm=default` (no live `jira.*`/`gitlab.*` leak).
+   - `/chat` with `arm=direct_mcp` elevates tool scope via `resolve_role_for_arm(..., elevate_direct_mcp=True)` to `dev` when `AGENT_ROLE` lacks wiki scopes, so Compare works under the product default. Explicit eval `role=system` does not elevate (fail-closed assertion).
+   - Static broker secrets: `APP_TOKEN_JIRA_MCP` / `APP_TOKEN_GITLAB_MCP` for `application_id` `jira_mcp` / `gitlab_mcp`.
+7. **Cost & usage reporting:**
+   - Aggregate prompt/completion tokens across tool-loop LLM calls and wall-clock latency per turn; replace hardcoded `cost_usd=0.0` in `main.py` with computed USD from editable $/1M rates, or mark unavailable when usage or rates are missing (never fake `$0`).
