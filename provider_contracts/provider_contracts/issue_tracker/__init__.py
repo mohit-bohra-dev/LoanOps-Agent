@@ -5,6 +5,7 @@ from ._base import (
     AbstractIssueTrackerProvider,
     IssueComment,
     IssueRecord,
+    IssueRemoteLink,
     IssueTrackerError,
     IssueTrackerUnavailable,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "FixtureIssueTrackerProvider",
     "IssueComment",
     "IssueRecord",
+    "IssueRemoteLink",
     "IssueTrackerError",
     "IssueTrackerUnavailable",
     "JiraIssueTrackerProvider",

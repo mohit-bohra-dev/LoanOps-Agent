@@ -9,14 +9,29 @@ Read routes are open; mutating routes enforce scopes via the shared
 
 from __future__ import annotations
 
-from typing import Any
+import logging
+from typing import Any, Literal
 
 from apps.agent_api.api_keys_store import require_scope, resolve_actor
 from fastapi import APIRouter, Header, HTTPException, Query
-from packages.common.providers.factory import get_graph_store
+from packages.common.providers.factory import (
+    get_graph_store,
+    get_issue_tracker_provider,
+    get_pii_provider,
+    get_scm_provider,
+)
 from packages.common.settings import get_settings
 from packages.eakg import process_graph
 from packages.eakg import review as eakg_review
+from packages.eakg.link_discovery import (
+    LinkDiscoveryService,
+    create_manual_link,
+    decide_link,
+    is_valid_jira_key,
+    list_links,
+)
+
+_logger = logging.getLogger(__name__)
 from packages.eakg.ingest.batches import (
     BatchValidationError,
     create_batch,
@@ -83,6 +98,22 @@ class ProcessApproveBody(BaseModel):
 
 class PublishCatalogBody(BaseModel):
     reviewer: str = "anonymous"
+
+
+class DiscoverLinksBody(BaseModel):
+    issue_key: str
+    project_id: str | None = None
+    mr_iid: str | None = None
+    manual: bool = False
+    reviewer: str = "anonymous"
+    note: str = ""
+    persist: bool = True
+
+
+class LinkDecideBody(BaseModel):
+    decision: Literal["confirm", "reject"]
+    reviewer: str = "anonymous"
+    note: str = ""
 
 
 def _catalog_specs_map(environment: str = "dev") -> dict[str, dict[str, Any]]:
@@ -385,3 +416,106 @@ async def get_ingest_batch_diff(batch_id: str) -> dict[str, Any]:
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# ── Issue ↔ MR Link Discovery (ADR-041) ─────────────────────────────────────
+
+
+@router.get("/links")
+async def get_ingest_links(
+    issue_key: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> dict[str, Any]:
+    require_scope(x_api_key, "ontology.review")
+    if issue_key is not None and issue_key.strip() and not is_valid_jira_key(issue_key):
+        raise HTTPException(
+            status_code=422, detail=f"Invalid issue_key format: {issue_key!r}"
+        )
+    valid_statuses = ("candidate", "auto_confirmed", "human_confirmed", "rejected")
+    if status is not None and status not in valid_statuses:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid status {status!r}; expected one of {', '.join(valid_statuses)}",
+        )
+    gs = get_graph_store()
+    links = await list_links(gs, issue_key=issue_key, status=status)  # type: ignore[arg-type]
+    return {"links": [link.to_dict() for link in links]}
+
+
+@router.post("/links")
+async def post_ingest_links(
+    body: DiscoverLinksBody,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> dict[str, Any]:
+    record = require_scope(x_api_key, "ontology.review")
+    reviewer = resolve_actor(body.reviewer, record)
+    cfg = get_settings()
+    gs = get_graph_store()
+
+    issue_key = body.issue_key.strip().upper()
+    if not is_valid_jira_key(issue_key):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid issue_key format: {body.issue_key!r}",
+        )
+
+    if body.manual:
+        if not body.project_id or not body.mr_iid:
+            raise HTTPException(
+                status_code=422,
+                detail="project_id and mr_iid are required for manual link creation",
+            )
+        link = await create_manual_link(
+            gs,
+            issue_key=issue_key,
+            project_id=body.project_id,
+            mr_iid=body.mr_iid,
+            reviewer=reviewer,
+            note=body.note,
+        )
+        return {"links": [link.to_dict()], "manual": True}
+
+    issue_tracker = get_issue_tracker_provider()
+    scm = get_scm_provider()
+    pii: Any | None = None
+    try:
+        pii = get_pii_provider()
+    except Exception as exc:  # noqa: BLE001 — degrade with warning
+        _logger.warning("PII provider unavailable during link discovery: %s", exc)
+
+    lds = LinkDiscoveryService(
+        issue_tracker,
+        scm,
+        graph_store=gs,
+        jira_project_to_gitlab=cfg.past_experience.jira_project_to_gitlab,
+        max_http_calls=cfg.past_experience.max_http_calls_per_discovery,
+        pii_provider=pii,
+    )
+    candidates = await lds.discover_links_for_issue(issue_key, persist=body.persist)
+    stored = await list_links(gs, issue_key=issue_key) if body.persist else candidates
+    return {"links": [c.to_dict() for c in stored], "discovered": len(candidates)}
+
+
+@router.post("/links/{link_id}/decide")
+async def post_decide_ingest_link(
+    link_id: str,
+    body: LinkDecideBody,
+    x_api_key: str | None = Header(default=None, alias="X-API-Key"),
+) -> dict[str, Any]:
+    record = require_scope(x_api_key, "ontology.review")
+    reviewer = resolve_actor(body.reviewer, record)
+    gs = get_graph_store()
+    try:
+        updated = await decide_link(
+            gs,
+            link_id,
+            decision=body.decision,
+            reviewer=reviewer,
+            note=body.note,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"status": "ok", "link": updated.to_dict()}

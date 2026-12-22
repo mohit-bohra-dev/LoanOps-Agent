@@ -109,7 +109,9 @@ async def test_find_merge_requests_for_issue_returns_records() -> None:
     mrs = await provider.find_merge_requests_for_issue("ESC-101")
     assert len(mrs) == 1
     mr = mrs[0]
-    assert mr.id == "401"
+    assert mr.id == "10!401"
+    assert mr.project_id == "10"
+    assert mr.iid == "401"
     assert mr.state == "merged"
     assert mr.merged_at == "2026-10-01T11:45:00Z"
     assert "src/escrow/AnnualAnalysisController.cs" in mr.changed_files
@@ -168,7 +170,9 @@ async def test_get_merge_request_by_project_colon_iid() -> None:
     provider = _make_provider(routes)
     mr = await provider.get_merge_request("10:401")
     assert mr is not None
-    assert mr.id == "401"
+    assert mr.id == "10!401"
+    assert mr.project_id == "10"
+    assert mr.iid == "401"
 
 
 @pytest.mark.asyncio
@@ -260,7 +264,7 @@ async def test_bearer_auth_mode() -> None:
         transport=_build_transport(routes),
     )
     mrs = await provider.find_merge_requests_for_issue("ESC-101")
-    assert mrs[0].id == "401"
+    assert mrs[0].id == "10!401"
     await provider.aclose()
 
 

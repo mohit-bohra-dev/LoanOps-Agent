@@ -1240,3 +1240,32 @@ multi-sense SKOS publishing and contextual resolution.
 2. **Evidence verification & secret/PII scrubbing:** Verbatim transcript quotes are verified via `verify_quoted_span`; code/git/test items are structurally validated; LLM prose without backing evidence is tagged `unverified_claims` / `hypothesis=True`. Secret patterns and PII (`get_pii_provider()`) are scrubbed before persistence.
 3. **Two-person HITL governance:** Submissions require `developer_confirmed=True` (`422` otherwise) and enter `pending_review`. Distinct human stewards approve/reject via `POST /learnings/{id}/decide` (`governance.py` `REVIEWER_DENYLIST` + no self-approval) or Knowledge Studio's `Learnings` tab.
 4. **Read-only MCP search:** `search_learnings` (under `eakg.read` and `_READ_ONLY_TOOLS`) hides unapproved items by default (`include_unapproved=False`), while `find_similar_issues` merges approved `"fix"` learnings (`entry_type="learning"`).
+
+---
+
+## ADR-041 — Jira–GitLab Link Discovery (amends ADR-039 join rule)
+
+**Status:** Accepted (2026-12-22)  
+**Spec:** `.ai/specs/past-experience-issue-analysis/`
+
+**Decision:** Amend ADR-039's sole title/description `fixedBy` join rule with a multi-strategy **Link Discovery Service** (`packages/eakg/link_discovery/`), a sibling **`past-experience-links`** named graph, composite MR identity, Studio manual confirm/reject UI, and secret-gated GitLab webhook ingestion:
+
+1. **Two-graph write model:**
+   - `named_graph_iri("past-experience")` — batch ingest owns `past:Issue`, `past:MergeRequest`, `past:RootCause`, and `past:Learning` nodes via `replace_named_graph`. **Stops emitting `past:fixedBy`.**
+   - `named_graph_iri("past-experience-links")` — sibling named graph, merge/upsert only. Holds reified `past:IssueMrLink` nodes (`past:linksIssue`, `past:linksMr`, `past:discoveryMethod`, `loanops:confidence`, `past:verificationStatus`, `loanops:hasEvidence`) and confirmed `past:fixedBy` edges (written only when status ∈ `{auto_confirmed, human_confirmed}`).
+   - `find_similar_issues` and unlinked-MR queries join **both** graphs. Unknown issue keys arriving via webhook store candidate links only (no stub `past:Issue` nodes).
+2. **Composite MR identity (schema-breaking):** Canonical id is `{project_id}!{iid}` (slug-safe IRI: `past:mr/{project_id}-{iid}`). `MergeRequestRecord` gains `project_id: str` (defaulting `""` only for legacy callers during transition; providers populate it), `iid: str`, `source_branch: str`, and `commit_messages: tuple[str, ...]`.
+3. **Evidence source classes, confidence, and sticky human decisions:**
+   - Source classes: `mr_text` (title + description combined as one class), `branch`, `commit`, `jira_side` (remote link, description URL, comment), `gitlab_meta` (related/closing issue refs), `webhook` (inherits source class of payload fields), `manual`.
+   - Auto-confirm: explicit URL & Jira remote link → `auto_confirmed` after parse check; other automated strategies → `auto_confirmed` iff **≥ 2 distinct evidence source classes** agree; else `candidate`.
+   - Decision precedence: `rejected` > `human_confirmed` > `auto_confirmed` > `candidate`. Automated rediscovery and webhooks never overwrite `human_confirmed` or `rejected`.
+   - `find_similar_issues` consumes only `auto_confirmed` / `human_confirmed` links (via `past:fixedBy` in the links graph).
+4. **Provider contract extensions (lockstep):**
+   - `issue_tracker`: add `IssueRemoteLink` DTO + `get_remote_links(issue_key)`. No undocumented `dev-status` API in v1.
+   - `scm`: add `project_id`, `iid`, `source_branch`, `commit_messages` to `MergeRequestRecord`; add `find_merge_requests_by_branch_key`, `search_commits_for_issue`, `get_related_issues_for_mr`. Keep `find_merge_requests_for_issue` as title/description-only for backward compatibility.
+   - PII hygiene: strip `Co-authored-by:` / `Signed-off-by:` trailers and scrub excerpts through `get_pii_provider()` before persisting evidence.
+5. **Env vars & cost controls:**
+   - `PAST_EXPERIENCE__JIRA_PROJECT_TO_GITLAB` (dict mapping Jira project key → GitLab `project_id` list): branch & commit strategies run only inside mapped projects (skipped if unmapped).
+   - `SCM__WEBHOOK_SECRET`: gates `POST /webhooks/gitlab/merge-request` (constant-time token compare, payload size cap, idempotent upsert; disabled when unset so `make demo` stays zero-cred).
+6. **Out of scope for v1 (revisit trigger):** Semantic/contextual matching (method P) and Cursor conversation correlation (method J) stay out of v1. Reopen when confirmed-link precision on a live SEF/SSCSP sample is measured and a false-positive budget is agreed.
+7. **Studio manual confirm/reject:** Add `POST /ingest/links` and `POST /ingest/links/{link_id}/decide` and extend `IngestStage.tsx` with candidate discovery and sticky Confirm/Reject controls. Read-only outward (no write-back to Jira or GitLab).

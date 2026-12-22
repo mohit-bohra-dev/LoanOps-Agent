@@ -284,6 +284,16 @@ async def _run_past_experience_ingest(params: dict[str, Any]) -> dict[str, Any]:
     issue_tracker = get_issue_tracker_provider()
     scm = get_scm_provider()
     graph_store = get_graph_store()
+    from packages.common.providers.factory import get_pii_provider
+    from packages.common.settings import get_settings
+
+    cfg = get_settings()
+    pii_provider: Any | None = None
+    try:
+        pii_provider = get_pii_provider()
+    except Exception:  # noqa: BLE001 — non-fatal fallback if PII provider unconfigured
+        logger.warning("PII provider unavailable during past_experience_ingest")
+
     counts = await ingest_past_experience(
         issue_tracker,
         scm,
@@ -291,6 +301,9 @@ async def _run_past_experience_ingest(params: dict[str, Any]) -> dict[str, Any]:
         include_open=include_open,
         include_unlinked_mrs=include_unlinked_mrs,
         issue_keys=issue_keys,
+        jira_project_to_gitlab=cfg.past_experience.jira_project_to_gitlab,
+        max_http_calls=cfg.past_experience.max_http_calls_per_discovery,
+        pii_provider=pii_provider,
     )
     return {
         "status": "ok",

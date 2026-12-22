@@ -36,6 +36,19 @@ class MergeRequestRecord:
     changed_files: tuple[str, ...] = ()
     notes: tuple[MergeRequestNote, ...] = ()
     merged_at: str | None = None
+    project_id: str = ""
+    iid: str = ""
+    source_branch: str = ""
+    commit_messages: tuple[str, ...] = ()
+    related_issue_keys: tuple[str, ...] = ()
+    updated_at: str | None = None
+
+    @property
+    def composite_id(self) -> str:
+        """Canonical composite MR identifier ``{project_id}!{iid}`` (falls back to ``id``)."""
+        if self.project_id and self.iid:
+            return f"{self.project_id}!{self.iid}"
+        return self.id
 
 
 class AbstractScmProvider(ABC):
@@ -65,6 +78,28 @@ class AbstractScmProvider(ABC):
     @abstractmethod
     async def get_changed_files(self, mr_id: str) -> list[str]:
         """Return changed file paths for ``mr_id`` (empty list if not found)."""
+
+    async def find_merge_requests_by_branch_key(
+        self,
+        issue_key: str,
+        *,
+        project_ids: tuple[str, ...] | list[str] = (),
+    ) -> list[MergeRequestRecord]:
+        """Return MRs whose source branch references ``issue_key`` (optionally scoped to projects)."""
+        return []
+
+    async def search_commits_for_issue(
+        self,
+        issue_key: str,
+        *,
+        project_ids: tuple[str, ...] | list[str] = (),
+    ) -> list[MergeRequestRecord]:
+        """Return MRs whose commit messages reference ``issue_key`` (optionally scoped to projects)."""
+        return []
+
+    async def get_related_issues_for_mr(self, mr_id: str) -> list[str]:
+        """Return Jira issue keys declared as related/closing on ``mr_id``."""
+        return []
 
     async def aclose(self) -> None:
         """Release any underlying resources (optional)."""

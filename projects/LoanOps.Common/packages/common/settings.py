@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -454,6 +454,20 @@ class ScmConfig(BaseModel):
     auth_mode: Literal["private_token", "bearer"] = "private_token"
     project_ids: list[int] = Field(default_factory=list)
     timeout_seconds: float = 30.0
+    # ADR-041: webhook secret for POST /webhooks/gitlab/merge-request (disabled when empty)
+    webhook_secret: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    webhook_max_bytes: int = 1_048_576
+
+
+class PastExperienceConfig(BaseModel):
+    """Past-experience link discovery configuration (ADR-041).
+
+    New env var (approved under ADR-041):
+      PAST_EXPERIENCE__JIRA_PROJECT_TO_GITLAB={"ESC": ["10"], "FEE": ["20"]}
+    """
+
+    jira_project_to_gitlab: dict[str, list[str]] = Field(default_factory=dict)
+    max_http_calls_per_discovery: int = Field(default=30, ge=1, le=500)
 
 
 class Settings(BaseSettings):
@@ -491,6 +505,7 @@ class Settings(BaseSettings):
     agent_runtime: AgentRuntimeConfig = Field(default_factory=AgentRuntimeConfig)
     issue_tracker: IssueTrackerConfig = Field(default_factory=IssueTrackerConfig)
     scm: ScmConfig = Field(default_factory=ScmConfig)
+    past_experience: PastExperienceConfig = Field(default_factory=PastExperienceConfig)
     agent_role: str = Field(default="system", validation_alias="AGENT_ROLE")
 
 

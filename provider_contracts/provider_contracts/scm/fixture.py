@@ -27,8 +27,15 @@ def _parse_note(raw: dict[str, Any]) -> MergeRequestNote:
 def _parse_mr(raw: dict[str, Any]) -> MergeRequestRecord:
     notes = tuple(_parse_note(n) for n in raw.get("notes", []))
     files = tuple(str(f) for f in raw.get("changed_files", []))
+    commits = tuple(str(c) for c in raw.get("commit_messages", []))
+    related = tuple(str(k) for k in raw.get("related_issue_keys", []))
+    project_id = str(raw.get("project_id", ""))
+    iid = str(raw.get("iid", ""))
+    raw_id = str(raw.get("id", ""))
+    if not raw_id and project_id and iid:
+        raw_id = f"{project_id}!{iid}"
     return MergeRequestRecord(
-        id=str(raw["id"]),
+        id=raw_id,
         title=str(raw["title"]),
         description=str(raw.get("description", "")),
         state=str(raw.get("state", "opened")),
@@ -36,15 +43,25 @@ def _parse_mr(raw: dict[str, Any]) -> MergeRequestRecord:
         changed_files=files,
         notes=notes,
         merged_at=str(raw["merged_at"]) if raw.get("merged_at") is not None else None,
+        project_id=project_id,
+        iid=iid,
+        source_branch=str(raw.get("source_branch", "")),
+        commit_messages=commits,
+        related_issue_keys=related,
+        updated_at=str(raw["updated_at"]) if raw.get("updated_at") is not None else None,
     )
 
 
-def _contains_issue_key(mr: MergeRequestRecord, issue_key: str) -> bool:
+def _text_has_issue_key(text: str, issue_key: str) -> bool:
     key = issue_key.strip()
-    if not key:
+    if not key or not text:
         return False
     pattern = re.compile(rf"(?<![A-Za-z0-9]){re.escape(key)}(?![A-Za-z0-9])", re.IGNORECASE)
-    return bool(pattern.search(mr.title) or pattern.search(mr.description))
+    return bool(pattern.search(text))
+
+
+def _contains_issue_key(mr: MergeRequestRecord, issue_key: str) -> bool:
+    return _text_has_issue_key(mr.title, issue_key) or _text_has_issue_key(mr.description, issue_key)
 
 
 class FixtureScmProvider(AbstractScmProvider):
@@ -97,10 +114,42 @@ class FixtureScmProvider(AbstractScmProvider):
     async def get_merge_request(self, mr_id: str) -> MergeRequestRecord | None:
         target = mr_id.strip().upper()
         for mr in self._load_all():
-            if mr.id.strip().upper() == target:
+            if mr.id.strip().upper() == target or mr.composite_id.strip().upper() == target:
                 return mr
         return None
 
     async def get_changed_files(self, mr_id: str) -> list[str]:
         mr = await self.get_merge_request(mr_id)
         return list(mr.changed_files) if mr is not None else []
+
+    async def find_merge_requests_by_branch_key(
+        self,
+        issue_key: str,
+        *,
+        project_ids: tuple[str, ...] | list[str] = (),
+    ) -> list[MergeRequestRecord]:
+        allowed = {str(p).strip() for p in project_ids if str(p).strip()}
+        return [
+            mr
+            for mr in self._load_all()
+            if (not allowed or mr.project_id in allowed)
+            and _text_has_issue_key(mr.source_branch, issue_key)
+        ]
+
+    async def search_commits_for_issue(
+        self,
+        issue_key: str,
+        *,
+        project_ids: tuple[str, ...] | list[str] = (),
+    ) -> list[MergeRequestRecord]:
+        allowed = {str(p).strip() for p in project_ids if str(p).strip()}
+        return [
+            mr
+            for mr in self._load_all()
+            if (not allowed or mr.project_id in allowed)
+            and any(_text_has_issue_key(msg, issue_key) for msg in mr.commit_messages)
+        ]
+
+    async def get_related_issues_for_mr(self, mr_id: str) -> list[str]:
+        mr = await self.get_merge_request(mr_id)
+        return list(mr.related_issue_keys) if mr is not None else []

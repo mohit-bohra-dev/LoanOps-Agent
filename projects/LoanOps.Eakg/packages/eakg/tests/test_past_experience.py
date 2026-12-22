@@ -29,7 +29,12 @@ async def test_ingest_and_query_fixtures_end_to_end() -> None:
     scm = FixtureScmProvider(root / "data/fixtures/gitlab")
     graph_store = FakeGraphStore()
 
-    counts = await ingest_past_experience(issue_tracker, scm, graph_store)
+    counts = await ingest_past_experience(
+        issue_tracker,
+        scm,
+        graph_store,
+        jira_project_to_gitlab={"ESC": ["10"], "FEE": ["20"]},
+    )
     assert counts["issues"] == 6  # 6 resolved; ESC-104 is Open
     assert counts["merge_requests"] == 5  # ESC-103 has no MR
     assert counts["root_causes"] == 5  # FEE-202 has no root cause

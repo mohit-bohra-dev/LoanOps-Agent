@@ -17,6 +17,15 @@ from packages.common.providers.issue_tracker import (
     IssueRecord,
 )
 from packages.common.providers.scm import AbstractScmProvider, MergeRequestRecord
+from packages.eakg.link_discovery import (
+    CONFIRMED_STATUSES,
+    PAST_LINKS_GRAPH_NAME,
+    LinkCandidate,
+    LinkDiscoveryService,
+    mr_iri_slug,
+    split_mr_id,
+    upsert_links,
+)
 
 PAST_NS = "https://loanops.local/ontology/past#"
 EAKG_CAP_NS = "https://loanops.local/ontology/capability/"
@@ -185,6 +194,13 @@ def _slug(value: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_-]+", "-", value).strip("-") or "item"
 
 
+def _mr_iri(mr: MergeRequestRecord) -> str:
+    pid, iid = split_mr_id(mr.composite_id, mr.project_id)
+    if mr.iid:
+        iid = mr.iid
+    return f"<{PAST_NS}mr/{mr_iri_slug(pid, iid)}>"
+
+
 def build_source_map(issue: IssueRecord, mrs: list[MergeRequestRecord]) -> dict[str, str]:
     """Map canonical sourceRef strings to exact source text for quote verification."""
     sources: dict[str, str] = {
@@ -193,9 +209,14 @@ def build_source_map(issue: IssueRecord, mrs: list[MergeRequestRecord]) -> dict[
     for comment in issue.comments:
         sources[f"jira:{issue.key}#{comment.id}"] = comment.body
     for mr in mrs:
-        sources[f"gitlab:{mr.id}#description"] = mr.description
+        cid = mr.composite_id
+        sources[f"gitlab:{cid}#description"] = mr.description
         for note in mr.notes:
-            sources[f"gitlab:{mr.id}#{note.id}"] = note.body
+            sources[f"gitlab:{cid}#{note.id}"] = note.body
+        if cid != mr.id:
+            sources[f"gitlab:{mr.id}#description"] = mr.description
+            for note in mr.notes:
+                sources[f"gitlab:{mr.id}#{note.id}"] = note.body
     return sources
 
 
@@ -332,8 +353,18 @@ async def ingest_past_experience(
     include_open: bool = False,
     include_unlinked_mrs: bool = False,
     issue_keys: Sequence[str] | None = None,
+    jira_project_to_gitlab: dict[str, list[str]] | None = None,
+    max_http_calls: int = 30,
+    pii_provider: Any | None = None,
+    discovery_service: LinkDiscoveryService | None = None,
 ) -> dict[str, int]:
-    """Ingest issues, MRs (linked or standalone), and verified RootCause/Learning nodes."""
+    """Ingest issues, MRs, links (into ``past-experience-links``), and RootCause/Learning nodes.
+
+    Two-graph write model (ADR-041):
+    - ``past-experience`` holds Issue / MR / RootCause / Learning nodes (NO ``past:fixedBy``).
+    - ``past-experience-links`` holds ``past:IssueMrLink`` nodes and confirmed ``past:fixedBy``
+      edges via merge/upsert so batch re-ingest never wipes webhook or manual decisions.
+    """
     if issue_keys is not None:
         requested = list(dict.fromkeys(str(k).strip() for k in issue_keys if str(k).strip()))
         resolved_by_key: dict[str, IssueRecord] = {}
@@ -354,10 +385,20 @@ async def ingest_past_experience(
         "",
     ]
 
+    lds = discovery_service or LinkDiscoveryService(
+        issue_tracker,
+        scm,
+        graph_store=graph_store,
+        jira_project_to_gitlab=jira_project_to_gitlab,
+        max_http_calls=max_http_calls,
+        pii_provider=pii_provider,
+    )
+
     issue_count = 0
     mr_count = 0
     rc_count = 0
     learning_count = 0
+    all_candidates: list[LinkCandidate] = []
     seen_mr_ids: set[str] = set()
 
     for issue in issues:
@@ -375,19 +416,33 @@ async def ingest_past_experience(
         if issue.resolved_at:
             lines.append(f"  past:resolvedAt {_sparql_literal(issue.resolved_at)} ;")
 
-        raw_mrs = await scm.find_merge_requests_for_issue(issue.key)
-        linked_mrs = (
-            list(raw_mrs)
-            if include_open
-            else [mr for mr in raw_mrs if mr.state.strip().lower() == "merged"]
-        )
+        candidates = await lds.discover_links_for_issue_record(issue, persist=False)
+        all_candidates.extend(candidates)
+
+        linked_mrs: list[MergeRequestRecord] = []
+        seen_issue_mr: set[str] = set()
+        for cand in candidates:
+            if cand.verification_status not in CONFIRMED_STATUSES:
+                continue
+            mr = await scm.get_merge_request(cand.mr_id)
+            if mr is None and cand.mr_iid:
+                mr = await scm.get_merge_request(cand.mr_iid)
+            if mr is None:
+                continue
+            if not include_open and mr.state.strip().lower() != "merged":
+                continue
+            cid = mr.composite_id
+            if cid in seen_issue_mr:
+                continue
+            seen_issue_mr.add(cid)
+            linked_mrs.append(mr)
 
         cap_iris: dict[str, CapabilityRef] = {}
         for mr in linked_mrs:
-            mr_count += 1
-            seen_mr_ids.add(mr.id)
-            mr_iri = f"<{PAST_NS}mr/{_slug(mr.id)}>"
-            lines.append(f"  past:fixedBy {mr_iri} ;")
+            cid = mr.composite_id
+            if cid not in seen_mr_ids:
+                mr_count += 1
+                seen_mr_ids.add(cid)
             for cap in match_files_to_capabilities(mr.changed_files, issue.app_hint, capabilities):
                 cap_iris[cap.iri] = cap
 
@@ -413,9 +468,16 @@ async def ingest_past_experience(
         lines.append("")
 
         for mr in linked_mrs:
-            mr_iri = f"<{PAST_NS}mr/{_slug(mr.id)}>"
+            mr_iri = _mr_iri(mr)
+            pid, iid = split_mr_id(mr.composite_id, mr.project_id)
+            if mr.iid:
+                iid = mr.iid
             lines.append(f"{mr_iri} a past:MergeRequest ;")
-            lines.append(f"  past:mrId {_sparql_literal(mr.id)} ;")
+            lines.append(f"  past:mrId {_sparql_literal(mr.composite_id)} ;")
+            if pid:
+                lines.append(f"  past:projectId {_sparql_literal(pid)} ;")
+            if iid:
+                lines.append(f"  past:mrIid {_sparql_literal(iid)} ;")
             lines.append(f"  past:title {_sparql_literal(mr.title)} ;")
             lines.append(f"  past:state {_sparql_literal(mr.state)} ;")
             lines.append(f"  past:webUrl {_sparql_literal(mr.web_url)} ;")
@@ -454,18 +516,26 @@ async def ingest_past_experience(
     if include_unlinked_mrs:
         all_mrs = await scm.search_merge_requests()
         for mr in all_mrs:
-            if mr.id in seen_mr_ids:
+            cid = mr.composite_id
+            if cid in seen_mr_ids:
                 continue
             if not include_open and mr.state.strip().lower() != "merged":
                 continue
             mr_count += 1
-            seen_mr_ids.add(mr.id)
+            seen_mr_ids.add(cid)
             mr_caps = match_files_to_capabilities(mr.changed_files, None, capabilities)
             if not mr_caps:
                 mr_caps = match_files_to_capabilities([mr.title, mr.description], None, capabilities)
-            mr_iri = f"<{PAST_NS}mr/{_slug(mr.id)}>"
+            mr_iri = _mr_iri(mr)
+            pid, iid = split_mr_id(cid, mr.project_id)
+            if mr.iid:
+                iid = mr.iid
             lines.append(f"{mr_iri} a past:MergeRequest ;")
-            lines.append(f"  past:mrId {_sparql_literal(mr.id)} ;")
+            lines.append(f"  past:mrId {_sparql_literal(cid)} ;")
+            if pid:
+                lines.append(f"  past:projectId {_sparql_literal(pid)} ;")
+            if iid:
+                lines.append(f"  past:mrIid {_sparql_literal(iid)} ;")
             lines.append(f"  past:title {_sparql_literal(mr.title)} ;")
             lines.append(f"  past:state {_sparql_literal(mr.state)} ;")
             lines.append(f"  past:webUrl {_sparql_literal(mr.web_url)} ;")
@@ -481,11 +551,14 @@ async def ingest_past_experience(
 
     turtle = "\n".join(lines)
     await graph_store.replace_named_graph(named_graph_iri(PAST_GRAPH_NAME), turtle)
+    if all_candidates:
+        await upsert_links(graph_store, all_candidates)
     return {
         "issues": issue_count,
         "merge_requests": mr_count,
         "root_causes": rc_count,
         "learnings": learning_count,
+        "links": len(all_candidates),
     }
 
 
@@ -581,6 +654,7 @@ async def find_similar_issues(
 ) -> PastExperienceResult:
     """Query GraphStore for issues and/or standalone MRs matching a symptom or capability."""
     graph_iri = named_graph_iri(PAST_GRAPH_NAME)
+    links_graph_iri = named_graph_iri(PAST_LINKS_GRAPH_NAME)
     sparql = f"""
     PREFIX past: <{PAST_NS}>
     SELECT ?issueKey ?summary ?description ?status ?env ?resolvedAt
@@ -599,12 +673,6 @@ async def find_similar_issues(
         OPTIONAL {{ ?issue past:affects ?cap . }}
         OPTIONAL {{ ?issue past:capabilityLabel ?capLabel . }}
         OPTIONAL {{
-          ?issue past:fixedBy ?mr .
-          ?mr past:mrId ?mrId ;
-              past:title ?mrTitle .
-          OPTIONAL {{ ?mr past:changedFile ?changedFile . }}
-        }}
-        OPTIONAL {{
           ?issue past:causedBy ?rc .
           ?rc past:summary ?rcSummary ;
               past:category ?rcCategory ;
@@ -616,6 +684,23 @@ async def find_similar_issues(
                    past:lesson ?lesson ;
                    past:preventionRule ?preventionRule ;
                    past:reviewState ?learnReview .
+          }}
+        }}
+      }}
+      OPTIONAL {{
+        GRAPH <{links_graph_iri}> {{
+          ?issue past:fixedBy ?mr .
+        }}
+        {{
+          GRAPH <{graph_iri}> {{
+            ?mr past:mrId ?mrId ;
+                past:title ?mrTitle .
+            OPTIONAL {{ ?mr past:changedFile ?changedFile . }}
+          }}
+        }} UNION {{
+          GRAPH <{links_graph_iri}> {{
+            ?mr past:mrId ?mrId ;
+                past:title ?mrTitle .
           }}
         }}
       }}
@@ -772,11 +857,13 @@ async def find_similar_issues(
                 past:mrId ?mrId ;
                 past:title ?mrTitle ;
                 past:state ?mrState .
-            FILTER NOT EXISTS {{ ?anyIssue past:fixedBy ?mr . }}
             OPTIONAL {{ ?mr past:mergedAt ?mergedAt . }}
             OPTIONAL {{ ?mr past:changedFile ?changedFile . }}
             OPTIONAL {{ ?mr past:affects ?cap . }}
             OPTIONAL {{ ?mr past:capabilityLabel ?capLabel . }}
+          }}
+          FILTER NOT EXISTS {{
+            GRAPH <{links_graph_iri}> {{ ?anyIssue past:fixedBy ?mr . }}
           }}
         }}
         """

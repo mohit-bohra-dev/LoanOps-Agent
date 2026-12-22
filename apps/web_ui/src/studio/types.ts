@@ -387,3 +387,34 @@ export type KnowledgeDiff = {
   };
   by_family: Record<string, DiffFamilySubtotal>;
 };
+
+export type LinkVerificationStatus =
+  | "candidate"
+  | "auto_confirmed"
+  | "human_confirmed"
+  | "rejected";
+
+export type LinkEvidence = {
+  source_class: string;
+  discovery_method: string;
+  source_ref: string;
+  excerpt_hash: string;
+  excerpt: string;
+  retrieved_at: string;
+};
+
+export type IssueMrLink = {
+  link_id: string;
+  issue_key: string;
+  project_id: string;
+  mr_iid: string;
+  mr_id: string;
+  discovery_methods: string[];
+  source_classes: string[];
+  evidence: LinkEvidence[];
+  confidence: number;
+  verification_status: LinkVerificationStatus;
+  mr_updated_at?: string | null;
+  reviewer?: string | null;
+  note?: string;
+};

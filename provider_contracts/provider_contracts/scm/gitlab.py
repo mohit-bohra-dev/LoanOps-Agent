@@ -72,9 +72,14 @@ def _parse_mr(
     raw: dict[str, Any],
     changed_files: tuple[str, ...] = (),
     notes: tuple[MergeRequestNote, ...] = (),
+    commit_messages: tuple[str, ...] = (),
+    related_issue_keys: tuple[str, ...] = (),
 ) -> MergeRequestRecord:
+    project_id = str(raw.get("project_id") or "")
+    iid = str(raw.get("iid") or raw.get("id") or "")
+    composite = f"{project_id}!{iid}" if project_id and iid else iid
     return MergeRequestRecord(
-        id=str(raw.get("iid") or raw.get("id") or ""),
+        id=composite,
         title=str(raw.get("title") or ""),
         description=str(raw.get("description") or ""),
         state=str(raw.get("state") or ""),
@@ -82,6 +87,12 @@ def _parse_mr(
         changed_files=changed_files,
         notes=notes,
         merged_at=raw.get("merged_at"),
+        project_id=project_id,
+        iid=iid,
+        source_branch=str(raw.get("source_branch") or ""),
+        commit_messages=commit_messages,
+        related_issue_keys=related_issue_keys,
+        updated_at=raw.get("updated_at"),
     )
 
 
@@ -330,9 +341,10 @@ class GitLabScmProvider(AbstractScmProvider):
         ``"{project_id}:{iid}"``; falls back to treating it as a bare iid in
         the global namespace (not supported by GitLab API — returns None).
         """
-        # Try "project_id:iid" format first
-        if ":" in mr_id:
-            pid_str, iid = mr_id.split(":", 1)
+        # Try "project_id!iid" or "project_id:iid" format first
+        sep = "!" if "!" in mr_id else (":" if ":" in mr_id else None)
+        if sep is not None:
+            pid_str, iid = mr_id.split(sep, 1)
             pid = int(pid_str)
             url = self._api_url(
                 f"projects/{self._encode_project(pid)}/merge_requests/{iid}"
@@ -365,6 +377,102 @@ class GitLabScmProvider(AbstractScmProvider):
     async def get_changed_files(self, mr_id: str) -> list[str]:
         mr = await self.get_merge_request(mr_id)
         return list(mr.changed_files) if mr is not None else []
+
+    async def _fetch_mr_commits(self, project_id: int, mr_iid: str) -> tuple[str, ...]:
+        url = self._api_url(
+            f"projects/{self._encode_project(project_id)}/merge_requests/{mr_iid}/commits"
+        )
+        data = await self._get_all_pages(url, max_pages=3)
+        return tuple(
+            str(c.get("message") or c.get("title") or "")
+            for c in data
+            if isinstance(c, dict) and (c.get("message") or c.get("title"))
+        )
+
+    async def find_merge_requests_by_branch_key(
+        self,
+        issue_key: str,
+        *,
+        project_ids: tuple[str, ...] | list[str] = (),
+    ) -> list[MergeRequestRecord]:
+        # Only search explicitly mapped project_ids (never fall back to self._project_ids).
+        pids = [int(p) for p in project_ids if str(p).strip().isdigit()]
+        if not pids:
+            return []
+        results: list[MergeRequestRecord] = []
+        for pid in pids:
+            url = self._api_url(f"projects/{self._encode_project(pid)}/merge_requests")
+            raw_mrs = await self._get_all_pages(url, params={"scope": "all"}, max_pages=3)
+            for raw in raw_mrs:
+                branch = str(raw.get("source_branch") or "")
+                if not _references_key(branch, issue_key):
+                    continue
+                iid_str = str(raw.get("iid") or raw.get("id") or "")
+                changed_files = tuple(await self._fetch_mr_changes(pid, iid_str))
+                raw_notes = await self._fetch_mr_notes(pid, iid_str)
+                notes = tuple(_parse_note(n) for n in raw_notes if isinstance(n, dict))
+                results.append(_parse_mr(raw, changed_files=changed_files, notes=notes))
+        return results
+
+    async def search_commits_for_issue(
+        self,
+        issue_key: str,
+        *,
+        project_ids: tuple[str, ...] | list[str] = (),
+    ) -> list[MergeRequestRecord]:
+        # Only search explicitly mapped project_ids (never fall back to self._project_ids).
+        pids = [int(p) for p in project_ids if str(p).strip().isdigit()]
+        if not pids:
+            return []
+        results: list[MergeRequestRecord] = []
+        max_commits = 25
+        for pid in pids:
+            search_url = self._api_url(f"projects/{self._encode_project(pid)}/search")
+            raw_commits = await self._get_all_pages(
+                search_url, params={"scope": "commits", "search": issue_key}, max_pages=2
+            )
+            seen_iids: set[str] = set()
+            for commit in raw_commits[:max_commits]:
+                sha = str(commit.get("id") or "")
+                if not sha:
+                    continue
+                mr_url = self._api_url(
+                    f"projects/{self._encode_project(pid)}/repository/commits/{sha}/merge_requests"
+                )
+                mrs = await self._get_json(mr_url)
+                if not isinstance(mrs, list):
+                    continue
+                for raw in mrs:
+                    if not isinstance(raw, dict):
+                        continue
+                    iid_str = str(raw.get("iid") or "")
+                    if not iid_str or iid_str in seen_iids:
+                        continue
+                    seen_iids.add(iid_str)
+                    commits = await self._fetch_mr_commits(pid, iid_str)
+                    results.append(_parse_mr(raw, commit_messages=commits))
+        return results
+
+    async def get_related_issues_for_mr(self, mr_id: str) -> list[str]:
+        sep = "!" if "!" in mr_id else (":" if ":" in mr_id else None)
+        if sep is None:
+            return []
+        pid_str, iid = mr_id.split(sep, 1)
+        if not pid_str.strip().isdigit():
+            return []
+        url = self._api_url(
+            f"projects/{self._encode_project(int(pid_str))}/merge_requests/{iid}/closes_issues"
+        )
+        data = await self._get_json(url)
+        keys: list[str] = []
+        if isinstance(data, list):
+            for item in data:
+                if isinstance(item, dict):
+                    ref = str(item.get("references", {}).get("full") or item.get("title") or "")
+                    for match in re.findall(r"\b[A-Z][A-Z0-9]+-\d+\b", ref):
+                        if match not in keys:
+                            keys.append(match)
+        return keys
 
     async def aclose(self) -> None:
         await self._client.aclose()

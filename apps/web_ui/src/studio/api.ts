@@ -4,6 +4,7 @@ import type {
   HistoryEvent,
   IngestionBatch,
   IngestPipelineSummary,
+  IssueMrLink,
   KnowledgeDiff,
   LearningKind,
   LearningRecord,
@@ -575,4 +576,58 @@ export async function decideLearning(
     body: JSON.stringify(body),
   });
   return parse<LearningRecord>(res);
+}
+
+export async function listIngestLinks(
+  apiKey: string,
+  params?: {
+    issue_key?: string;
+    status?: string;
+  },
+): Promise<IssueMrLink[]> {
+  const qs = new URLSearchParams();
+  if (params?.issue_key) qs.set("issue_key", params.issue_key);
+  if (params?.status) qs.set("status", params.status);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const res = await fetch(`${API}/ingest/links${suffix}`, {
+    headers: authHeaders(apiKey),
+  });
+  const body = await parse<{ links: IssueMrLink[] }>(res);
+  return body.links ?? [];
+}
+
+export async function discoverIngestLinks(
+  apiKey: string,
+  payload: {
+    issue_key: string;
+    project_id?: string;
+    mr_iid?: string;
+    manual?: boolean;
+    reviewer?: string;
+    note?: string;
+  },
+): Promise<{ links: IssueMrLink[]; discovered?: number; manual?: boolean }> {
+  const res = await fetch(`${API}/ingest/links`, {
+    method: "POST",
+    headers: authHeaders(apiKey),
+    body: JSON.stringify(payload),
+  });
+  return parse<{ links: IssueMrLink[]; discovered?: number; manual?: boolean }>(res);
+}
+
+export async function decideIngestLink(
+  apiKey: string,
+  linkId: string,
+  body: { decision: "confirm" | "reject"; reviewer?: string; note?: string },
+): Promise<IssueMrLink> {
+  const res = await fetch(
+    `${API}/ingest/links/${encodeURIComponent(linkId)}/decide`,
+    {
+      method: "POST",
+      headers: authHeaders(apiKey),
+      body: JSON.stringify(body),
+    },
+  );
+  const out = await parse<{ link: IssueMrLink }>(res);
+  return out.link;
 }

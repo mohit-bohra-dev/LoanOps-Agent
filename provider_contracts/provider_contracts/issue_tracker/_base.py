@@ -27,6 +27,17 @@ class IssueComment:
 
 
 @dataclass(frozen=True)
+class IssueRemoteLink:
+    """Single remote link on an issue (from Jira REST remotelink endpoint)."""
+
+    id: str
+    url: str
+    title: str = ""
+    relationship: str = ""
+    application_name: str = ""
+
+
+@dataclass(frozen=True)
 class IssueRecord:
     """Read-only representation of an issue from an issue tracker."""
 
@@ -40,6 +51,7 @@ class IssueRecord:
     resolved_at: str | None = None
     comments: tuple[IssueComment, ...] = ()
     linked_keys: tuple[str, ...] = ()
+    remote_links: tuple[IssueRemoteLink, ...] = ()
     root_cause_seed: dict[str, str] | None = None
     learning_seed: dict[str, str] | None = None
 
@@ -69,6 +81,10 @@ class AbstractIssueTrackerProvider(ABC):
     @abstractmethod
     async def get_issue(self, key: str) -> IssueRecord | None:
         """Return a single issue by key (e.g. 'ESC-101'), or None if not found."""
+
+    async def get_remote_links(self, issue_key: str) -> list[IssueRemoteLink]:
+        """Return remote links attached to ``issue_key`` (empty list if none/unsupported)."""
+        return []
 
     async def aclose(self) -> None:
         """Release any underlying resources (optional)."""

@@ -11,8 +11,23 @@ from ._base import (
     AbstractIssueTrackerProvider,
     IssueComment,
     IssueRecord,
+    IssueRemoteLink,
     IssueTrackerUnavailable,
 )
+
+
+def _parse_remote_link(raw: dict[str, Any]) -> IssueRemoteLink:
+    raw_obj = raw.get("object")
+    obj: dict[str, Any] = raw_obj if isinstance(raw_obj, dict) else raw
+    raw_app = raw.get("application")
+    app: dict[str, Any] = raw_app if isinstance(raw_app, dict) else {}
+    return IssueRemoteLink(
+        id=str(raw.get("id", "")),
+        url=str(obj.get("url", raw.get("url", ""))),
+        title=str(obj.get("title", raw.get("title", ""))),
+        relationship=str(raw.get("relationship", "")),
+        application_name=str(app.get("name", raw.get("application_name", ""))),
+    )
 
 
 def _parse_comment(raw: dict[str, Any]) -> IssueComment:
@@ -27,6 +42,9 @@ def _parse_comment(raw: dict[str, Any]) -> IssueComment:
 def _parse_issue(raw: dict[str, Any]) -> IssueRecord:
     comments = tuple(_parse_comment(c) for c in raw.get("comments", []))
     linked = tuple(str(k) for k in raw.get("linked_keys", []))
+    remote_links = tuple(
+        _parse_remote_link(rl) for rl in raw.get("remote_links", []) if isinstance(rl, dict)
+    )
     rc_seed = raw.get("root_cause_seed")
     learn_seed = raw.get("learning_seed")
     return IssueRecord(
@@ -40,6 +58,7 @@ def _parse_issue(raw: dict[str, Any]) -> IssueRecord:
         resolved_at=str(raw["resolved_at"]) if raw.get("resolved_at") is not None else None,
         comments=comments,
         linked_keys=linked,
+        remote_links=remote_links,
         root_cause_seed=dict(rc_seed) if isinstance(rc_seed, dict) else None,
         learning_seed=dict(learn_seed) if isinstance(learn_seed, dict) else None,
     )
@@ -100,3 +119,7 @@ class FixtureIssueTrackerProvider(AbstractIssueTrackerProvider):
             if issue.key.strip().upper() == target:
                 return issue
         return None
+
+    async def get_remote_links(self, issue_key: str) -> list[IssueRemoteLink]:
+        issue = await self.get_issue(issue_key)
+        return list(issue.remote_links) if issue is not None else []

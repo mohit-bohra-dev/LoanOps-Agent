@@ -35,7 +35,7 @@ isProject: false
 
 | Field | Value |
 |-------|-------|
-| **Status** | Draft (awaiting approvals before Phase 1) |
+| **Status** | Accepted — ADR-039 complete; ADR-041 Link Discovery implementing (2026-12-22) |
 | **Version** | 1.0.0 |
 | **Created** | 2026-12-04 |
 | **User Stories** | [past-experience-issue-analysis.story.md](./past-experience-issue-analysis.story.md) |

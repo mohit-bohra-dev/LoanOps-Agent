@@ -2,18 +2,29 @@
 
 from __future__ import annotations
 
-from ._base import RESOLVED_STATUSES, AbstractIssueTrackerProvider, IssueRecord
+from ._base import RESOLVED_STATUSES, AbstractIssueTrackerProvider, IssueRecord, IssueRemoteLink
 
 
 class MockIssueTrackerProvider(AbstractIssueTrackerProvider):
     """Deterministic in-memory issue tracker provider."""
 
-    def __init__(self, issues: list[IssueRecord] | None = None) -> None:
+    def __init__(
+        self,
+        issues: list[IssueRecord] | None = None,
+        remote_links: dict[str, list[IssueRemoteLink]] | None = None,
+    ) -> None:
         self._issues: list[IssueRecord] = list(issues or [])
+        self._remote_links: dict[str, list[IssueRemoteLink]] = {
+            k.strip().upper(): list(v) for k, v in (remote_links or {}).items()
+        }
 
     def seed(self, issues: list[IssueRecord]) -> None:
         """Replace stored issues with a new list."""
         self._issues = list(issues)
+
+    def seed_remote_links(self, issue_key: str, links: list[IssueRemoteLink]) -> None:
+        """Set remote links returned for ``issue_key``."""
+        self._remote_links[issue_key.strip().upper()] = list(links)
 
     async def search_issues(
         self,
@@ -52,3 +63,10 @@ class MockIssueTrackerProvider(AbstractIssueTrackerProvider):
             if issue.key.strip().upper() == target:
                 return issue
         return None
+
+    async def get_remote_links(self, issue_key: str) -> list[IssueRemoteLink]:
+        target = issue_key.strip().upper()
+        if target in self._remote_links:
+            return list(self._remote_links[target])
+        issue = await self.get_issue(target)
+        return list(issue.remote_links) if issue is not None else []

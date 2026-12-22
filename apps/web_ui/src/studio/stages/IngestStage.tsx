@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createIngestBatch,
   createIngestSource,
+  decideIngestLink,
   deleteIngestSource,
+  discoverIngestLinks,
   formatApiError,
+  listIngestLinks,
   listIngestPipelines,
   listIngestRepositories,
   listIngestSources,
@@ -15,6 +18,7 @@ import {
 import type {
   IngestionBatch,
   IngestPipelineSummary,
+  IssueMrLink,
   SourceKind,
   SourceRef,
   StudioContext,
@@ -55,6 +59,69 @@ export function IngestStage({ domain, reviewer, apiKey, setNote, onBatchStarted 
   const [newRepoId, setNewRepoId] = useState("");
   const [newRepoApp, setNewRepoApp] = useState("");
   const [newRepoUrl, setNewRepoUrl] = useState("");
+  const [linkIssueKey, setLinkIssueKey] = useState("");
+  const [discoveredLinks, setDiscoveredLinks] = useState<IssueMrLink[]>([]);
+
+  async function onDiscoverLinks(targetKey?: string) {
+    const issueKey = (targetKey ?? linkIssueKey).trim().toUpperCase();
+    if (!issueKey) return;
+    if (!apiKey) {
+      setNote("Set X-API-Key with ontology.review scope to run link discovery.");
+      return;
+    }
+    setBusy(true);
+    try {
+      setLinkIssueKey(issueKey);
+      const out = await discoverIngestLinks(apiKey, {
+        issue_key: issueKey,
+        reviewer,
+      });
+      setDiscoveredLinks(out.links);
+      setNote(`Discovered ${out.links.length} link(s) for ${issueKey}`);
+    } catch (err) {
+      setNote(formatApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onLoadStoredLinks(issueKey?: string) {
+    if (!apiKey) {
+      setNote("Set X-API-Key with ontology.review scope to load stored links.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const links = await listIngestLinks(
+        apiKey,
+        issueKey ? { issue_key: issueKey } : undefined,
+      );
+      setDiscoveredLinks(links);
+    } catch (err) {
+      setNote(formatApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDecideLink(linkId: string, decision: "confirm" | "reject") {
+    if (!apiKey) {
+      setNote("Set X-API-Key with ontology.review scope to confirm or reject links.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const updated = await decideIngestLink(apiKey, linkId, { decision, reviewer });
+      setDiscoveredLinks((prev) =>
+        prev.map((l) => (l.link_id === updated.link_id ? updated : l)),
+      );
+      setNote(`Link ${updated.issue_key} ↔ ${updated.mr_id} marked ${updated.verification_status}`);
+    } catch (err) {
+      setNote(formatApiError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -395,6 +462,17 @@ export function IngestStage({ domain, reviewer, apiKey, setNote, onBatchStarted 
                       >
                         Validate
                       </button>
+                      {s.kind === "jira_issue" ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label={`Discover MR links for ${s.reference}`}
+                          className="underline text-brand-300 disabled:opacity-40"
+                          onClick={() => void onDiscoverLinks(s.reference)}
+                        >
+                          Links
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         className="underline text-rose-300"
@@ -646,6 +724,102 @@ export function IngestStage({ domain, reviewer, apiKey, setNote, onBatchStarted 
               ) : null}
             </div>
           ) : null}
+        </div>
+
+        <div className="border border-surface-3 rounded p-3 bg-surface-1 flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-text-primary">4. Issue ↔ MR Link Discovery</h3>
+            <button
+              type="button"
+              disabled={busy || !apiKey}
+              className="underline text-text-secondary disabled:opacity-40"
+              onClick={() => void onLoadStoredLinks(linkIssueKey.trim() || undefined)}
+            >
+              Load stored
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              aria-label="Jira issue key for link discovery"
+              className="flex-1 min-w-36 bg-surface-0 border border-surface-3 rounded px-2 py-1 text-text-primary"
+              placeholder="ESC-101"
+              value={linkIssueKey}
+              onChange={(e) => setLinkIssueKey(e.target.value)}
+            />
+            <button
+              type="button"
+              disabled={busy || !linkIssueKey.trim()}
+              className="px-2.5 py-1 rounded bg-brand-600 text-white disabled:opacity-50"
+              onClick={() => void onDiscoverLinks()}
+            >
+              Discover Links
+            </button>
+          </div>
+          <div className="flex flex-col gap-1.5 max-h-56 overflow-auto">
+            {discoveredLinks.length === 0 ? (
+              <p className="text-text-muted">No link candidates loaded yet.</p>
+            ) : (
+              discoveredLinks.map((lnk) => (
+                <div
+                  key={lnk.link_id}
+                  className="border border-surface-3 rounded px-2 py-1.5 bg-surface-0 flex flex-col gap-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-text-primary">
+                      {lnk.issue_key} ↔ {lnk.mr_id}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-text-secondary">
+                        conf {lnk.confidence.toFixed(2)}
+                      </span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded ${
+                          lnk.verification_status === "human_confirmed"
+                            ? "bg-emerald-500/20 text-emerald-300"
+                            : lnk.verification_status === "auto_confirmed"
+                              ? "bg-sky-500/20 text-sky-300"
+                              : lnk.verification_status === "rejected"
+                                ? "bg-rose-500/20 text-rose-300"
+                                : "bg-amber-500/20 text-amber-200"
+                        }`}
+                      >
+                        {lnk.verification_status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-text-muted">
+                    classes: {lnk.source_classes.join(", ") || "none"} · methods:{" "}
+                    {lnk.discovery_methods.join(", ")}
+                  </div>
+                  {lnk.evidence[0]?.excerpt ? (
+                    <div className="text-[10px] text-text-secondary truncate">
+                      {lnk.evidence[0].source_ref}: {lnk.evidence[0].excerpt}
+                    </div>
+                  ) : null}
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      disabled={busy || lnk.verification_status === "human_confirmed"}
+                      aria-label={`Confirm link between ${lnk.issue_key} and ${lnk.mr_id}`}
+                      className="text-[10px] px-2 py-0.5 rounded border border-emerald-500/50 text-emerald-300 disabled:opacity-40"
+                      onClick={() => void onDecideLink(lnk.link_id, "confirm")}
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || lnk.verification_status === "rejected"}
+                      aria-label={`Reject link between ${lnk.issue_key} and ${lnk.mr_id}`}
+                      className="text-[10px] px-2 py-0.5 rounded border border-rose-500/50 text-rose-300 disabled:opacity-40"
+                      onClick={() => void onDecideLink(lnk.link_id, "reject")}
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

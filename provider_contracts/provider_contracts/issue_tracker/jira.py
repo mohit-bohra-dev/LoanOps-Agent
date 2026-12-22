@@ -19,6 +19,7 @@ from ._base import (
     AbstractIssueTrackerProvider,
     IssueComment,
     IssueRecord,
+    IssueRemoteLink,
     IssueTrackerError,
     IssueTrackerUnavailable,
 )
@@ -28,6 +29,14 @@ from ._base import (
 # ---------------------------------------------------------------------------
 
 _WORD_RE = re.compile(r"[^a-zA-Z0-9]+")
+_JIRA_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+
+
+def _validate_issue_key(key: str) -> str:
+    norm = key.strip().upper()
+    if not _JIRA_KEY_RE.match(norm):
+        raise IssueTrackerError(f"Invalid Jira issue key format: {key!r}")
+    return norm
 
 
 def _role_handle(account_id: str | None) -> str:
@@ -314,7 +323,8 @@ class JiraIssueTrackerProvider(AbstractIssueTrackerProvider):
 
     async def get_issue(self, key: str) -> IssueRecord | None:
         """Fetch a single issue by key (GET /rest/api/{v}/issue/{key})."""
-        url = self._api_url(f"issue/{key.strip().upper()}")
+        norm = _validate_issue_key(key)
+        url = self._api_url(f"issue/{norm}")
         fields = (
             "summary,description,status,resolution,resolutiondate,"
             "comment,issuelinks,components,labels,environment,customfield_10000"
@@ -323,6 +333,35 @@ class JiraIssueTrackerProvider(AbstractIssueTrackerProvider):
         if data is None:
             return None
         return _parse_issue(data)
+
+    async def get_remote_links(self, issue_key: str) -> list[IssueRemoteLink]:
+        """Fetch documented remote links (GET /rest/api/{v}/issue/{key}/remotelink)."""
+        norm = _validate_issue_key(issue_key)
+        url = self._api_url(f"issue/{norm}/remotelink")
+        data = await self._get_json(url)
+        if not isinstance(data, list):
+            return []
+        links: list[IssueRemoteLink] = []
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            raw_obj = item.get("object")
+            obj: dict[str, Any] = raw_obj if isinstance(raw_obj, dict) else {}
+            raw_app = item.get("application")
+            app: dict[str, Any] = raw_app if isinstance(raw_app, dict) else {}
+            url_val = str(obj.get("url") or item.get("url") or "")
+            if not url_val:
+                continue
+            links.append(
+                IssueRemoteLink(
+                    id=str(item.get("id", "")),
+                    url=url_val,
+                    title=str(obj.get("title") or item.get("title") or ""),
+                    relationship=str(item.get("relationship") or ""),
+                    application_name=str(app.get("name") or ""),
+                )
+            )
+        return links
 
     async def aclose(self) -> None:
         await self._client.aclose()

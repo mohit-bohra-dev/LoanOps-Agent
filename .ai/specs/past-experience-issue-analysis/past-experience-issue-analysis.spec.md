@@ -2,7 +2,15 @@
 
 **Related User Stories**: [past-experience-issue-analysis.story.md](./past-experience-issue-analysis.story.md)  
 **Created**: 2026-12-04  
-**Status**: Draft  
+**Status**: Accepted (amended 2026-12-22 by ADR-041 Link Discovery)  
+
+> **ADR-041 Amendment (2026-12-22):** Replaces the sole title/description `fixedBy` join rule with:
+> - `packages/eakg/link_discovery/` (`LinkDiscoveryService`, deterministic strategies, source-class independence scoring, sticky decision precedence).
+> - Two-graph write model: `past-experience` (batch ingest, no `fixedBy`) + `past-experience-links` (upsert-only `past:IssueMrLink` + confirmed `past:fixedBy`).
+> - Composite MR identity `{project_id}!{iid}` (`past:mr/{project_id}-{iid}`).
+> - Provider extensions: `issue_tracker.get_remote_links`, `scm.{find_merge_requests_by_branch_key,search_commits_for_issue,get_related_issues_for_mr}`, `MergeRequestRecord.{project_id,iid,source_branch,commit_messages}`.
+> - Studio manual confirm/reject (`POST /ingest/links`, `POST /ingest/links/{id}/decide`) and secret-gated GitLab webhook (`POST /webhooks/gitlab/merge-request`).
+> - New settings: `PAST_EXPERIENCE__JIRA_PROJECT_TO_GITLAB`, `SCM__WEBHOOK_SECRET`.
 
 ---
 

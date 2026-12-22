@@ -28,6 +28,7 @@ from apps.agent_api.kg_routes import router as kg_router
 from apps.agent_api.ontology_routes import router as ontology_router
 from apps.agent_api.pipeline_routes import router as pipeline_router
 from apps.agent_api.vocab_routes import router as vocab_router
+from apps.agent_api.webhook_routes import router as webhook_router
 from apps.agent_api.models import (
     AuditRecord,
     ChatMemoryResponse,
@@ -181,6 +182,7 @@ app.include_router(vocab_router)
 app.include_router(kg_router)
 app.include_router(ingest_router)
 app.include_router(learning_router)
+app.include_router(webhook_router)
 
 
 # ---------------------------------------------------------------------------
