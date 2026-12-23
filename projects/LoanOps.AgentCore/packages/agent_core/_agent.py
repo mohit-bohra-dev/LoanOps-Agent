@@ -611,48 +611,6 @@ async def run_agent_turn(
             await load_system_prompt(prompt_store, _SYSTEM_PROMPT_NAME)
         )
 
-        _TEXT_ONLY_PREAMBLE = (
-            "IMPORTANT: This is a TEXT-ONLY conversation. There are no images, "
-            "files, or attachments. Do not reference or request images. "
-            "You MUST respond with ONLY valid JSON matching the OUTPUT CONTRACT.\n"
-            "Available tools ONLY: search_sse_apis, list_sse_apis, call_sse_api, "
-            "describe_application, search_capabilities, explain_capability, "
-            "find_providers, impact_of_change, search_code, search_docs. "
-            "Do not invent tool names (no lookup_loan, get_escrow_breakdown, "
-            "get_escrow_data, search_policy).\n"
-            "For outbound proxies, packages, or topics of an application: call "
-            "describe_application with application_id (loanservices). Do not use "
-            "search_docs for that.\n"
-            "Which app owns X / explain X: find_providers or explain_capability. "
-            "Who depends on X: impact_of_change. Facades / classes in an app: "
-            "search_code with application_id. Capability discovery: "
-            "search_capabilities. Not search_docs for graph questions.\n"
-            "Final JSON fields: answer (string prose, not an object), citations "
-            "(list), confidence (0.0-1.0 number), refusal (string or null), "
-            "requires_human_approval (always true).\n"
-            "For live loan facts: search_sse_apis then call_sse_api with the "
-            "operation_id from search (query params for GetEscrowByLoanNumber "
-            "go in query/query_params or path_params — both are accepted).\n\n"
-        )
-        mode_instructions = ""
-        if mode == "plan":
-            mode_instructions = (
-                "\nMODE: PLAN (read-only). Discover context and propose a clear step-by-step "
-                "plan. Do NOT claim any mutating action was executed.\n"
-            )
-        elif mode == "analyze":
-            mode_instructions = (
-                "\nMODE: ANALYZE. Investigate using the allowed tools and return structured "
-                "findings, citations, and explicit knowledge gaps.\n"
-            )
-        full_system_prompt = _TEXT_ONLY_PREAMBLE + mode_instructions + system_prompt
-
-        messages = [
-            LLMMessage(role="system", content=full_system_prompt),
-            *(history or []),
-            LLMMessage(role="user", content=prompt),
-        ]
-
         tools_def, tool_err = await _tools_for_client(
             tools_client,
             role=role,
@@ -681,6 +639,69 @@ async def run_agent_turn(
                 ),
                 trace_id,
             )
+
+        # Preamble must match the tools actually advertised for this arm (ADR-042).
+        # A hardcoded SSE-only list made DirectMCP/Graph refuse live jira.*/gitlab.* tools.
+        # Bedrock Converse rejects '.' in toolSpec.name — list wire-safe aliases ('.' → '__')
+        # so the preamble matches what BedrockProvider advertises; execution still uses
+        # canonical dotted names after the provider reverses the map.
+        tool_names = [t.name for t in tools_def]
+        tools_csv = (
+            ", ".join(n.replace(".", "__") for n in tool_names) if tool_names else "(none)"
+        )
+        if arm == "direct_mcp":
+            arm_guidance = (
+                "ARM: DirectMCP. Use only the live namespaced tools listed below "
+                "(jira__* / gitlab__*). Do not invent EAKG or SSE tool names.\n"
+            )
+        elif arm == "graph":
+            arm_guidance = (
+                "ARM: Graph (EAKG). Use only the graph/capability tools listed below. "
+                "Do not invent live jira__* / gitlab__* tool names.\n"
+            )
+        else:
+            arm_guidance = (
+                "For outbound proxies, packages, or topics of an application: call "
+                "describe_application with application_id (loanservices). Do not use "
+                "search_docs for that.\n"
+                "Which app owns X / explain X: find_providers or explain_capability. "
+                "Who depends on X: impact_of_change. Facades / classes in an app: "
+                "search_code with application_id. Capability discovery: "
+                "search_capabilities. Not search_docs for graph questions.\n"
+                "For live loan facts: search_sse_apis then call_sse_api with the "
+                "operation_id from search (query params for GetEscrowByLoanNumber "
+                "go in query/query_params or path_params — both are accepted).\n"
+            )
+        text_only_preamble = (
+            "IMPORTANT: This is a TEXT-ONLY conversation. There are no images, "
+            "files, or attachments. Do not reference or request images. "
+            "You MUST respond with ONLY valid JSON matching the OUTPUT CONTRACT.\n"
+            f"Available tools ONLY: {tools_csv}. "
+            "Do not invent tool names (no lookup_loan, get_escrow_breakdown, "
+            "get_escrow_data, search_policy).\n"
+            f"{arm_guidance}"
+            "Final JSON fields: answer (string prose, not an object), citations "
+            "(list), confidence (0.0-1.0 number), refusal (string or null), "
+            "requires_human_approval (always true).\n\n"
+        )
+        mode_instructions = ""
+        if mode == "plan":
+            mode_instructions = (
+                "\nMODE: PLAN (read-only). Discover context and propose a clear step-by-step "
+                "plan. Do NOT claim any mutating action was executed.\n"
+            )
+        elif mode == "analyze":
+            mode_instructions = (
+                "\nMODE: ANALYZE. Investigate using the allowed tools and return structured "
+                "findings, citations, and explicit knowledge gaps.\n"
+            )
+        full_system_prompt = text_only_preamble + mode_instructions + system_prompt
+
+        messages = [
+            LLMMessage(role="system", content=full_system_prompt),
+            *(history or []),
+            LLMMessage(role="user", content=prompt),
+        ]
 
         effective_tool_names: frozenset[str] | None = (
             frozenset(t.name for t in tools_def)

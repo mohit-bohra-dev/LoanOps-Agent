@@ -23,6 +23,21 @@ _DEFAULT_MODEL = "us.amazon.nova-pro-v1:0"
 _DEFAULT_REGION = "us-east-1"
 # Bedrock API-key endpoint — must be bedrock-RUNTIME for inference (Converse API)
 _BEDROCK_API_KEY_ENDPOINT = "https://bedrock-runtime.{region}.amazonaws.com"
+# Converse toolSpec.name allows only [a-zA-Z0-9_-]+ — dots (jira.*/gitlab.*) must be mapped.
+_BEDROCK_DOT_ESCAPE = "__"
+
+
+def _to_bedrock_tool_name(name: str) -> str:
+    """Map a canonical tool name to a Bedrock-safe toolSpec.name."""
+    return name.replace(".", _BEDROCK_DOT_ESCAPE)
+
+
+def _from_bedrock_tool_name(name: str, forward_map: dict[str, str]) -> str:
+    """Restore a canonical tool name from a Bedrock wire name."""
+    if name in forward_map:
+        return forward_map[name]
+    # Fallback when the model echoes an escaped name we did not advertise.
+    return name.replace(_BEDROCK_DOT_ESCAPE, ".")
 
 
 class BedrockProvider(AbstractLLMProvider):
@@ -113,19 +128,38 @@ class BedrockProvider(AbstractLLMProvider):
             )
         return system, chat_msgs
 
-    def _to_bedrock_tools(self, tools: list[ToolDefinition]) -> dict[str, Any]:
-        return {
-            "tools": [
+    def _to_bedrock_tools(
+        self, tools: list[ToolDefinition]
+    ) -> tuple[dict[str, Any], dict[str, str]]:
+        """Build Converse toolConfig and a wire→canonical name map.
+
+        Bedrock rejects ``.`` in toolSpec.name (``[a-zA-Z0-9_-]+``). External MCP
+        tools are namespaced as ``jira.*`` / ``gitlab.*``; escape dots for the wire
+        and restore canonical names when parsing toolUse blocks.
+        """
+        wire_to_canonical: dict[str, str] = {}
+        specs: list[dict[str, Any]] = []
+        for tool in tools:
+            wire = _to_bedrock_tool_name(tool.name)
+            if wire in wire_to_canonical and wire_to_canonical[wire] != tool.name:
+                raise ValueError(
+                    f"Bedrock tool name collision: '{tool.name}' and "
+                    f"'{wire_to_canonical[wire]}' both map to '{wire}'"
+                )
+            wire_to_canonical[wire] = tool.name
+            desc = tool.description or ""
+            if wire != tool.name and tool.name not in desc:
+                desc = f"[canonical: {tool.name}] {desc}".strip()
+            specs.append(
                 {
                     "toolSpec": {
-                        "name": tool.name,
-                        "description": tool.description,
+                        "name": wire,
+                        "description": desc,
                         "inputSchema": {"json": tool.parameters},
                     }
                 }
-                for tool in tools
-            ]
-        }
+            )
+        return {"tools": specs}, wire_to_canonical
 
     def _extract_text(self, content_blocks: list[dict[str, Any]]) -> str:
         text_chunks: list[str] = []
@@ -134,7 +168,13 @@ class BedrockProvider(AbstractLLMProvider):
                 text_chunks.append(block["text"])
         return "\n".join(text_chunks)
 
-    def _parse_tool_calls(self, content_blocks: list[dict[str, Any]]) -> list[ToolCallRequest]:
+    def _parse_tool_calls(
+        self,
+        content_blocks: list[dict[str, Any]],
+        *,
+        wire_to_canonical: dict[str, str] | None = None,
+    ) -> list[ToolCallRequest]:
+        forward = wire_to_canonical or {}
         tool_calls: list[ToolCallRequest] = []
         for block in content_blocks:
             if "toolUse" not in block:
@@ -144,7 +184,12 @@ class BedrockProvider(AbstractLLMProvider):
             if not name:
                 continue
             input_data = tool_use.get("input", {})
-            tool_calls.append(ToolCallRequest(name=name, arguments=input_data))
+            tool_calls.append(
+                ToolCallRequest(
+                    name=_from_bedrock_tool_name(name, forward),
+                    arguments=input_data,
+                )
+            )
         return tool_calls
 
     async def complete(
@@ -209,8 +254,10 @@ class BedrockProvider(AbstractLLMProvider):
         )
         if system:
             kwargs["system"] = system
+        wire_to_canonical: dict[str, str] = {}
         if tools:
-            kwargs["toolConfig"] = self._to_bedrock_tools(tools)
+            tool_config, wire_to_canonical = self._to_bedrock_tools(tools)
+            kwargs["toolConfig"] = tool_config
 
         _log.debug("bedrock.chat kwargs: %s", {k: v for k, v in kwargs.items() if k != "system"})
         _log.debug("bedrock.chat messages count: %d", len(chat_msgs))
@@ -243,7 +290,9 @@ class BedrockProvider(AbstractLLMProvider):
                 "prompt_tokens": usage.get("inputTokens", 0),
                 "completion_tokens": usage.get("outputTokens", 0),
             },
-            tool_calls=self._parse_tool_calls(content_blocks),
+            tool_calls=self._parse_tool_calls(
+                content_blocks, wire_to_canonical=wire_to_canonical
+            ),
         )
 
     def stream(

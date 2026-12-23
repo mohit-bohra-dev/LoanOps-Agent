@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [int[]]$Ports = @(8000, 8001, 5173),
+    [int[]]$Ports = @(8000, 8001, 8010, 5173),
     [switch]$IncludeGraphDb
 )
 

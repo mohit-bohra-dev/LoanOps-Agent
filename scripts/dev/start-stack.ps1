@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
   Start local LoanOps stack: SSO, SSE M2M, GraphDB, MCP, Agent API, Web UI.
@@ -25,14 +25,44 @@ param(
     [switch]$SkipM2m,
     [switch]$SkipGraphDb,
     [switch]$SkipMcp,
+    [switch]$SkipGitlabBridge,
     [switch]$SkipAgent,
     [switch]$NoUi,
     [switch]$RefreshIndex,
-    [int]$WaitTimeoutSec = 120
+    [int]$WaitTimeoutSec = 120,
+    [int]$GitlabBridgePort = 8010
 )
 
 $ErrorActionPreference = "Stop"
 Set-Location $RepoRoot
+
+# APP_TOKEN_* / Cursor-only tokens must NOT live in .env (Settings extra=forbid).
+# Load sidecar into process env so EnvSecretsProvider / CredentialBroker can read them.
+function Import-EnvSecretsFile {
+    param([string]$Path)
+    if (-not (Test-Path $Path)) {
+        Write-Output "  .env.secrets missing (ok if no APP_TOKEN_* needed)"
+        return
+    }
+    $count = 0
+    Get-Content $Path | ForEach-Object {
+        $line = $_.Trim()
+        if (-not $line -or $line.StartsWith("#")) { return }
+        $eq = $line.IndexOf("=")
+        if ($eq -lt 1) { return }
+        $name = $line.Substring(0, $eq).Trim()
+        $value = $line.Substring($eq + 1).Trim()
+        if (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'"))) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+        Set-Item -Path "Env:$name" -Value $value
+        $count++
+    }
+    Write-Output "  loaded $count keys from .env.secrets into process env"
+}
+
+Write-Output "Loading secrets sidecar..."
+Import-EnvSecretsFile (Join-Path $RepoRoot ".env.secrets")
 
 function Test-PortOpen([int]$Port) {
     try {
@@ -107,44 +137,69 @@ else {
 $uv = (Get-Command uv -ErrorAction Stop).Source
 if (-not $SkipMcp) {
     if (Test-PortOpen 8001) {
-        Write-Output "[4/7] MCP :8001 up - recycling to load .env"
+        Write-Output "[4/8] MCP :8001 up - recycling to load .env"
         Get-NetTCPConnection -LocalPort 8001 -ErrorAction SilentlyContinue |
             ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
         Start-Sleep -Seconds 1
     }
     else {
-        Write-Output "[4/7] starting MCP :8001"
+        Write-Output "[4/8] starting MCP :8001"
     }
     Start-LoggedProcess -Name "mcp" -FilePath $uv -ArgumentList @("run", "python", "-m", "packages.mcp_server") -LogName "mcp" | Out-Null
 }
 else {
-    Write-Output "[4/7] MCP skipped"
+    Write-Output "[4/8] MCP skipped"
 }
 
-# 5) Agent API :8000
-if (-not $SkipAgent) {
-    if (Test-PortOpen 8000) {
-        Write-Output "[5/7] Agent API already on :8000"
+# 4b) Local GitLab MCP bridge :8010 (REST shim for Compare when official /api/v4/mcp rejects glpat)
+if (-not $SkipGitlabBridge) {
+    $env:GITLAB_MCP_BRIDGE_PORT = "$GitlabBridgePort"
+    if (-not $env:GITLAB_MCP_BRIDGE_HOST) { $env:GITLAB_MCP_BRIDGE_HOST = "127.0.0.1" }
+    if (-not $env:GITLAB_MCP_BRIDGE_PATH) { $env:GITLAB_MCP_BRIDGE_PATH = "/mcp" }
+    if (Test-PortOpen $GitlabBridgePort) {
+        Write-Output "[4b/8] GitLab bridge :$GitlabBridgePort up - recycling"
+        Get-NetTCPConnection -LocalPort $GitlabBridgePort -ErrorAction SilentlyContinue |
+            ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 1
     }
     else {
-        Write-Output "[5/7] starting Agent API :8000"
-        # python -m uvicorn: `uv run uvicorn` fails under Start-Process redirect ("canonicalize script path").
-        Start-LoggedProcess -Name "agent" -FilePath $uv `
-            -ArgumentList @("run", "python", "-m", "uvicorn", "apps.agent_api.main:app", "--host", "127.0.0.1", "--port", "8000") `
-            -LogName "agent" | Out-Null
+        Write-Output "[4b/8] starting GitLab MCP bridge :$GitlabBridgePort"
     }
+    Start-LoggedProcess -Name "gitlab_bridge" -FilePath $uv `
+        -ArgumentList @("run", "python", "scripts/dev/gitlab_mcp_bridge.py") `
+        -LogName "gitlab_bridge" | Out-Null
 }
 else {
-    Write-Output "[5/7] Agent skipped"
+    Write-Output "[4b/8] GitLab bridge skipped"
+}
+
+# 5) Agent API :8000 — recycle when up so .env / .env.secrets reloads
+if (-not $SkipAgent) {
+    if (Test-PortOpen 8000) {
+        Write-Output "[5/8] Agent API :8000 up - recycling to load .env"
+        Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue |
+            ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Seconds 1
+    }
+    else {
+        Write-Output "[5/8] starting Agent API :8000"
+    }
+    # python -m uvicorn: `uv run uvicorn` fails under Start-Process redirect ("canonicalize script path").
+    Start-LoggedProcess -Name "agent" -FilePath $uv `
+        -ArgumentList @("run", "python", "-m", "uvicorn", "apps.agent_api.main:app", "--host", "127.0.0.1", "--port", "8000") `
+        -LogName "agent" | Out-Null
+}
+else {
+    Write-Output "[5/8] Agent skipped"
 }
 
 # 6) Web UI
 if (-not $NoUi) {
     if (Test-PortOpen 5173) {
-        Write-Output "[6/7] Web UI already on :5173"
+        Write-Output "[6/8] Web UI already on :5173"
     }
     else {
-        Write-Output "[6/7] starting Vite :5173"
+        Write-Output "[6/8] starting Vite :5173"
         # Prefer npm.cmd: Get-Command npm resolves to npm.ps1, which Start-Process cannot launch.
         $npm = (Get-Command npm.cmd -ErrorAction Stop).Source
         # Bind 127.0.0.1 so stack_ops (IPv4) sees the port; Vite default can be ::1-only on Windows.
@@ -154,16 +209,16 @@ if (-not $NoUi) {
     }
 }
 else {
-    Write-Output "[6/7] UI skipped"
+    Write-Output "[6/8] UI skipped"
 }
 
 # 7) Optional ApiIndex refresh
 if ($RefreshIndex) {
-    Write-Output "[7/7] ApiIndex refresh (may take minutes)"
+    Write-Output "[7/8] ApiIndex refresh (may take minutes)"
     & $uv run python (Join-Path $RepoRoot "scripts\dev\stack_ops.py") refresh-index --env dev
 }
 else {
-    Write-Output "[7/7] ApiIndex refresh skipped (pass -RefreshIndex)"
+    Write-Output "[7/8] ApiIndex refresh skipped (pass -RefreshIndex)"
 }
 
 Write-Output "Waiting for ports (timeout ${WaitTimeoutSec}s)..."

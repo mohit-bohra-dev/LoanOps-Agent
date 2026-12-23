@@ -11,6 +11,7 @@ from packages.common.providers.credential_broker import (
     CachingCredentialBroker,
     CredentialNotConfigured,
     MockCredentialBroker,
+    PreferStaticCredentialBroker,
     StaticCredentialBroker,
 )
 from packages.common.providers.testing import MockSecretsProvider
@@ -162,3 +163,17 @@ class TestStaticSharedApps:
         assert tok.token.get_secret_value() == "shared"
         with pytest.raises(CredentialNotConfigured):
             await broker.get_token("other", "aud")
+
+
+class TestPreferStaticCredentialBroker:
+    async def test_static_wins_then_falls_back(
+        self, secrets: MockSecretsProvider
+    ) -> None:
+        static = StaticCredentialBroker(secrets)
+        await static.prime(["fees", "jira_mcp"])
+        primary = MockCredentialBroker(tokens={"only_primary": "from-primary"})
+        broker = PreferStaticCredentialBroker(static, primary)
+        fees = await broker.get_token("fees", "aud")
+        assert fees.token.get_secret_value() == "token-fees"
+        primary_tok = await broker.get_token("only_primary", "aud")
+        assert primary_tok.token.get_secret_value() == "from-primary"

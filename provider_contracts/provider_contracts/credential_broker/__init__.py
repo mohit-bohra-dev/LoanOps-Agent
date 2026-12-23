@@ -14,7 +14,11 @@ from ._base import (
 )
 from .auth0_m2m import Auth0M2MCredentialBroker
 from .mock import MockCredentialBroker
-from .static import CachingCredentialBroker, StaticCredentialBroker
+from .static import (
+    CachingCredentialBroker,
+    PreferStaticCredentialBroker,
+    StaticCredentialBroker,
+)
 
 __all__ = [
     "AbstractCredentialBroker",
@@ -27,6 +31,7 @@ __all__ = [
     "CredentialNotConfigured",
     "CredentialUnavailable",
     "MockCredentialBroker",
+    "PreferStaticCredentialBroker",
     "Principal",
     "StaticCredentialBroker",
     "TokenSource",

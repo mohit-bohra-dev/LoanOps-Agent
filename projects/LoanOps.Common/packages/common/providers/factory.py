@@ -432,6 +432,7 @@ def get_credential_broker() -> AbstractCredentialBroker:
         Auth0M2MCredentialBroker,
         CachingCredentialBroker,
         MockCredentialBroker,
+        PreferStaticCredentialBroker,
         StaticCredentialBroker,
     )
 
@@ -469,15 +470,20 @@ def get_credential_broker() -> AbstractCredentialBroker:
             if env is None or not env.base_url:
                 continue
             destinations[record.application_id] = resolve_destination(env.base_url)
-        return CachingCredentialBroker(
-            Auth0M2MCredentialBroker(
-                token_url=token_url,
-                client_id=cred.auth0_client_id,
-                client_secret=cred.auth0_client_secret,
-                audience=cred.auth0_audience or "https://pennymac",
-                destinations=destinations,
-            )
+        # APP_TOKEN_* (e.g. jira_mcp / gitlab_mcp) wins before Auth0 destinations (ADR-042).
+        static = StaticCredentialBroker(
+            get_secrets_provider(),
+            shared_token=cfg.sse.api_key,
+            shared_apps=set(cfg.credentials.static_shared_apps),
         )
+        m2m = Auth0M2MCredentialBroker(
+            token_url=token_url,
+            client_id=cred.auth0_client_id,
+            client_secret=cred.auth0_client_secret,
+            audience=cred.auth0_audience or "https://pennymac",
+            destinations=destinations,
+        )
+        return CachingCredentialBroker(PreferStaticCredentialBroker(static, m2m))
     raise ProviderConfigError(f"Unknown credentials provider: {cfg.credentials.provider}")
 
 

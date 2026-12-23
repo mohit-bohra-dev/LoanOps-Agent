@@ -101,6 +101,53 @@ class StaticCredentialBroker(AbstractCredentialBroker):
         return CredentialCheck(application_id=application_id, state="missing")
 
 
+class PreferStaticCredentialBroker(AbstractCredentialBroker):
+    """Try ``StaticCredentialBroker`` (APP_TOKEN_*) first, then *primary*.
+
+    Lets ``CREDENTIALS__PROVIDER=auth0_m2m`` keep Plaisse destinations while
+    External MCP apps (``jira_mcp`` / ``gitlab_mcp``, ADR-042) resolve from
+    ``APP_TOKEN_JIRA_MCP`` / ``APP_TOKEN_GITLAB_MCP`` without Auth0 mapping.
+    """
+
+    def __init__(
+        self,
+        static: AbstractCredentialBroker,
+        primary: AbstractCredentialBroker,
+    ) -> None:
+        self._static = static
+        self._primary = primary
+
+    async def prime(self, application_ids: Sequence[str]) -> None:
+        await self._static.prime(application_ids)
+        await self._primary.prime(application_ids)
+
+    async def get_token(
+        self,
+        application_id: str,
+        audience: str,
+        *,
+        principal: Principal | None = None,
+    ) -> AccessToken:
+        try:
+            return await self._static.get_token(
+                application_id, audience, principal=principal
+            )
+        except CredentialNotConfigured:
+            return await self._primary.get_token(
+                application_id, audience, principal=principal
+            )
+
+    async def invalidate(self, application_id: str, audience: str) -> None:
+        await self._static.invalidate(application_id, audience)
+        await self._primary.invalidate(application_id, audience)
+
+    async def check(self, application_id: str, audience: str) -> CredentialCheck:
+        static_check = await self._static.check(application_id, audience)
+        if static_check.state == "configured":
+            return static_check
+        return await self._primary.check(application_id, audience)
+
+
 class CachingCredentialBroker(AbstractCredentialBroker):
     """Single-flight token cache wrapping an inner broker."""
 

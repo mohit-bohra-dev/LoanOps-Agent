@@ -128,6 +128,47 @@ async def test_chat_tool_calls(
 
 
 @pytest.mark.asyncio
+async def test_chat_escapes_dotted_tool_names_for_bedrock(
+    provider: BedrockProvider, mock_session: MagicMock
+) -> None:
+    """Converse toolSpec.name is [a-zA-Z0-9_-]+ — dotted MCP names must be escaped."""
+    client = await mock_session.client.return_value.__aenter__()
+    client.converse.return_value = {
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {
+                        "toolUse": {
+                            "name": "gitlab__get_user",
+                            "input": {},
+                        }
+                    }
+                ],
+            }
+        },
+        "usage": {"inputTokens": 5, "outputTokens": 5},
+    }
+
+    tools = [
+        ToolDefinition(
+            name="gitlab.get_user",
+            description="Current GitLab user",
+            parameters={"type": "object", "properties": {}},
+        )
+    ]
+    messages = [LLMMessage(role="user", content="Who am I on GitLab?")]
+    result = await provider.chat(messages, tools=tools)
+
+    kwargs = client.converse.call_args[1]
+    spec = kwargs["toolConfig"]["tools"][0]["toolSpec"]
+    assert spec["name"] == "gitlab__get_user"
+    assert "gitlab.get_user" in spec["description"]
+    assert len(result.tool_calls) == 1
+    assert result.tool_calls[0].name == "gitlab.get_user"
+
+
+@pytest.mark.asyncio
 async def test_stream_yields_strings(
     provider: BedrockProvider, mock_session: MagicMock
 ) -> None:
