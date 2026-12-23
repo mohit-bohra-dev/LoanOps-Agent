@@ -60,7 +60,9 @@ def test_property_3_issue_keys_filtering_set_equality(
 
     requested = [*known_subset, *unknown_subset]
     counts = asyncio.run(
-        ingest_past_experience(issue_tracker, scm, gs, issue_keys=requested)
+        ingest_past_experience(
+            issue_tracker, scm, gs, issue_keys=requested, include_open=False
+        )
     )
     ingested = asyncio.run(_ingested_issue_keys(gs))
 
@@ -75,7 +77,9 @@ def test_past_experience_absent_issue_keys_ingests_all_resolvable() -> None:
     scm = FixtureScmProvider(_ROOT / "data/fixtures/gitlab")
     gs = FakeGraphStore()
 
-    counts = asyncio.run(ingest_past_experience(issue_tracker, scm, gs))
+    counts = asyncio.run(
+        ingest_past_experience(issue_tracker, scm, gs, include_open=False)
+    )
     ingested = asyncio.run(_ingested_issue_keys(gs))
     assert ingested == set(_KNOWN_RESOLVED_KEYS)
     assert counts["issues"] == len(_KNOWN_RESOLVED_KEYS)

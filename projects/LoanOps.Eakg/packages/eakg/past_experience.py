@@ -350,7 +350,7 @@ async def ingest_past_experience(
     *,
     chat_provider: ChatProvider | None = None,
     capabilities: tuple[CapabilityRef, ...] = DEFAULT_EAKG_CAPABILITIES,
-    include_open: bool = False,
+    include_open: bool = True,
     include_unlinked_mrs: bool = False,
     issue_keys: Sequence[str] | None = None,
     jira_project_to_gitlab: dict[str, list[str]] | None = None,
@@ -649,7 +649,7 @@ async def find_similar_issues(
     capability_id: str | None = None,
     capabilities: tuple[CapabilityRef, ...] = DEFAULT_EAKG_CAPABILITIES,
     top_k: int = 5,
-    include_open: bool = False,
+    include_open: bool = True,
     include_standalone_mrs: bool = False,
 ) -> PastExperienceResult:
     """Query GraphStore for issues and/or standalone MRs matching a symptom or capability."""

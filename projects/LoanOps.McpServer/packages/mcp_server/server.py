@@ -607,10 +607,11 @@ def create_app(cfg: Settings | None = None) -> Starlette:
     @mcp.tool(
         name="find_similar_issues",
         description=(
-            "Find past resolved Jira bugs, fixing GitLab MRs, verified RootCause, "
-            "and Learning precedent for a new issue symptom or capability. "
-            "Returns ranked matches with confidence, what differs, and citations, "
-            "or abstains when no resolved precedent exists."
+            "Find past Jira bugs (open and done by default), fixing GitLab MRs, "
+            "verified RootCause, and Learning precedent for a new issue symptom "
+            "or capability. Returns ranked matches with confidence, what differs, "
+            "and citations, or abstains when no precedent exists. "
+            "Pass include_open=false to limit to resolved/done/closed only."
         ),
         annotations=_READ_ONLY,
     )
@@ -618,7 +619,7 @@ def create_app(cfg: Settings | None = None) -> Starlette:
         query: str,
         capability_id: str | None = None,
         top_k: int = 5,
-        include_open: bool = False,
+        include_open: bool = True,
         include_standalone_mrs: bool = False,
     ) -> str:
         args: dict[str, Any] = {

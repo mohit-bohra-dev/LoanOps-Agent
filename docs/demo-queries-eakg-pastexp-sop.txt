@@ -1,0 +1,79 @@
+# Demo queries — EAKG / Past Experience / SOP
+# Paste into /chat, Cursor LoanOps MCP, or tool runners.
+# Updated: 2026-12-14
+# Defaults: find_similar_issues include_open=true (open + done)
+
+========================================================================
+1. EAKG — find_providers
+========================================================================
+Chat / UI:
+  Which application provides GetLoanSummary? Include code evidence.
+
+MCP / tool:
+  tool: find_providers
+  query: GetLoanSummary
+
+Expect:
+  loanservices · LoansController.GetLoanSummary · Roslyn / code evidence
+
+------------------------------------------------------------------------
+Alt EAKG:
+  tool: describe_application
+  application_id: loanservices
+
+  tool: explain_capability
+  capability_id: get_loan_summary
+
+========================================================================
+2. Past Experience — find_similar_issues
+========================================================================
+Chat / UI:
+  Find similar past issues: SSCSP can't save Business Owner or PMO Contact
+  the first time when a client has no Primary contact.
+
+MCP / tool (SEF-12073-style):
+  tool: find_similar_issues
+  query: SSCSP: Can't save Business Owner / PMO Contact the first time when a client has no Primary contact. Blank Primary stub type 0 servicer 0 rejected by Loan Services.
+  top_k: 5
+  # include_open defaults true — pass false for done/resolved/closed only
+
+Short smoke query (also used in session):
+  query: SSCSP Primary contact not updating after change
+  top_k: 5
+  # tip: top_k=15 surfaces open (dev/qa/to do) below stronger done hits
+
+Expect:
+  ranked SEF tickets + eakg:sscsp/* citations; may include gitlab MRs
+  open statuses appear when they score into top_k (e.g. SEF-12232 dev)
+
+========================================================================
+3. SOP — search_docs
+========================================================================
+Chat / UI:
+  According to SOPs, how does escrow annual analysis explain a shortage?
+
+MCP / tool:
+  tool: search_docs
+  query: escrow annual analysis shortage
+  top_k: 3
+
+Alt:
+  query: What is escrow annual analysis and how is shortage calculated?
+
+Expect:
+  policy:escrow/annual-analysis.md (or similar SOP hit)
+  Needs AWS SSO / Bedrock embeddings when not on local embed path
+
+------------------------------------------------------------------------
+Alt SOP (role-scoped; may fail on system role for query_sop_knowledge):
+  tool: query_sop_knowledge
+  query: escrow shortage annual analysis
+  domain: escrow
+  limit: 5
+
+========================================================================
+Quick re-test checklist
+========================================================================
+1. find_providers      query=GetLoanSummary
+2. find_similar_issues query=<SEF-12073 text> top_k=5
+3. search_docs         query=escrow annual analysis shortage top_k=3

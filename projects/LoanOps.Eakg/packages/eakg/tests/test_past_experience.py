@@ -33,6 +33,7 @@ async def test_ingest_and_query_fixtures_end_to_end() -> None:
         issue_tracker,
         scm,
         graph_store,
+        include_open=False,
         jira_project_to_gitlab={"ESC": ["10"], "FEE": ["20"]},
     )
     assert counts["issues"] == 6  # 6 resolved; ESC-104 is Open
@@ -43,6 +44,7 @@ async def test_ingest_and_query_fixtures_end_to_end() -> None:
     res = await find_similar_issues(
         "Escrow annual analysis shortage off by 1 cent rounding",
         graph_store=graph_store,
+        include_open=False,
     )
     assert res.abstained is False
     keys = [m.issue_key for m in res.results]
@@ -68,12 +70,13 @@ async def test_no_linked_mr_and_abstain_cases() -> None:
     issue_tracker = FixtureIssueTrackerProvider(root / "data/fixtures/jira")
     scm = FixtureScmProvider(root / "data/fixtures/gitlab")
     graph_store = FakeGraphStore()
-    await ingest_past_experience(issue_tracker, scm, graph_store)
+    await ingest_past_experience(issue_tracker, scm, graph_store, include_open=False)
 
     # Bug with no linked MR (ESC-103) still surfaces with mr_status=no_linked_mr
     no_mr = await find_similar_issues(
         "SecretsManager ClearCache returns 500 when cache key absent",
         graph_store=graph_store,
+        include_open=False,
     )
     assert no_mr.abstained is False
     esc103 = next(m for m in no_mr.results if m.issue_key == "ESC-103")
@@ -84,6 +87,7 @@ async def test_no_linked_mr_and_abstain_cases() -> None:
     abstain = await find_similar_issues(
         "disaster-relief escrow deferral webhook timeout on partner gateway",
         graph_store=graph_store,
+        include_open=False,
     )
     assert abstain.abstained is True
     assert abstain.results == ()
@@ -220,14 +224,15 @@ async def test_any_ticket_or_mr_combo_open_and_standalone() -> None:
     assert counts["issues"] == 1
     assert counts["merge_requests"] == 1
 
-    # Default (resolved-only) abstains on open ticket + open standalone MR
+    # Resolved-only filter abstains on open ticket + open standalone MR
     resolved_only = await find_similar_issues(
         "Escrow annual analysis batch calculation slow",
         graph_store=graph_store,
+        include_open=False,
     )
     assert resolved_only.abstained is True
 
-    # With include_open=True & include_standalone_mrs=True, both the in-progress ticket and standalone MR surface
+    # Default include_open=True + include_standalone_mrs=True surfaces open ticket + standalone MR
     any_combo = await find_similar_issues(
         "Escrow annual analysis batch calculation slow",
         graph_store=graph_store,

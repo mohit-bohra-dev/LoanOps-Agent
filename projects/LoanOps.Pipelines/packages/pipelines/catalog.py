@@ -278,8 +278,8 @@ async def _run_past_experience_ingest(params: dict[str, Any]) -> dict[str, Any]:
             return {"status": "failed", "error": "issue_keys must be a list of issue keys"}
         issue_keys = parsed
 
-    include_open = bool(params.get("include_open") or False)
-    include_unlinked_mrs = bool(params.get("include_unlinked_mrs") or False)
+    include_open = bool(params.get("include_open", True))
+    include_unlinked_mrs = bool(params.get("include_unlinked_mrs", False))
 
     issue_tracker = get_issue_tracker_provider()
     scm = get_scm_provider()
@@ -870,7 +870,7 @@ PIPELINES: dict[str, PipelineSpec] = {
         entrypoint=_run_past_experience_ingest,
         default_params={
             "issue_keys": None,
-            "include_open": False,
+            "include_open": True,
             "include_unlinked_mrs": False,
         },
         long_running=True,
